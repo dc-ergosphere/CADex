@@ -14,6 +14,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use tempfile::{Builder, NamedTempFile};
+mod bundled;
 
 #[derive(Parser)]
 #[command(
@@ -115,12 +116,12 @@ enum Command {
     SolveSketch { file: PathBuf },
     /// Return a complete starter project JSON document.
     Example {
-        #[arg(value_parser=["plate","fixture","rotary-slide","sheet-bracket","welded-frame","four-bar","gear-train","conveyor","axial-endplay"])]
+        #[arg(value_parser=bundled::names(bundled::EXAMPLES))]
         name: String,
     },
     /// Read bundled authoring documentation.
     Guide {
-        #[arg(default_value="overview",value_parser=["overview","parts","assemblies","drawings","fabrication","gears","conveyor","inspection","step","viewer","verification"])]
+        #[arg(default_value="overview",value_parser=bundled::names(bundled::GUIDES))]
         topic: String,
     },
     /// Measure a developed sheet-metal blank and optionally export its flat DXF.
@@ -605,33 +606,13 @@ fn execute(cmd: Command) -> Result<Value> {
             return Ok(json!({}));
         }
         Example { name } => {
-            return Ok(serde_json::from_str(match name.as_str() {
-                "plate" => include_str!("../examples/plate.json"),
-                "fixture" => include_str!("../examples/fixture.json"),
-                "sheet-bracket" => include_str!("../examples/sheet-bracket.json"),
-                "welded-frame" => include_str!("../examples/welded_frame.json"),
-                "gear-train" => include_str!("../examples/gear_train.json"),
-                "axial-endplay" => include_str!("../examples/axial_endplay.json"),
-                "conveyor" => include_str!("../examples/conveyor.json"),
-                "four-bar" => include_str!("../examples/four-bar.json"),
-                _ => include_str!("../examples/rotary_slide.json"),
-            })?);
+            return Ok(serde_json::from_str(bundled::get(
+                bundled::EXAMPLES,
+                name,
+            )?)?);
         }
         Guide { topic } => {
-            let markdown = match topic.as_str() {
-                "parts" => include_str!("../docs/parts.md"),
-                "assemblies" => include_str!("../docs/assemblies.md"),
-                "drawings" => include_str!("../docs/drawings.md"),
-                "fabrication" => include_str!("../docs/fabrication.md"),
-                "gears" => include_str!("../docs/gears.md"),
-                "axial-endplay" => include_str!("../examples/axial_endplay.json"),
-                "conveyor" => include_str!("../docs/conveyor.md"),
-                "inspection" => include_str!("../docs/inspection.md"),
-                "step" => include_str!("../docs/step.md"),
-                "viewer" => include_str!("../docs/viewer.md"),
-                "verification" => include_str!("../docs/verification.md"),
-                _ => include_str!("../README.md"),
-            };
+            let markdown = bundled::get(bundled::GUIDES, topic)?;
             return Ok(json!({"topic":topic, "markdown":markdown}));
         }
         DiagnoseStep { file } => {

@@ -1,0 +1,55 @@
+use anyhow::{Context, Result};
+use clap::builder::PossibleValuesParser;
+
+type Catalog = &'static [(&'static str, &'static str)];
+
+pub const EXAMPLES: Catalog = &[
+    ("plate", include_str!("../examples/plate.json")),
+    ("fixture", include_str!("../examples/fixture.json")),
+    (
+        "rotary-slide",
+        include_str!("../examples/rotary_slide.json"),
+    ),
+    (
+        "sheet-bracket",
+        include_str!("../examples/sheet-bracket.json"),
+    ),
+    (
+        "welded-frame",
+        include_str!("../examples/welded_frame.json"),
+    ),
+    ("four-bar", include_str!("../examples/four-bar.json")),
+    ("gear-train", include_str!("../examples/gear_train.json")),
+    ("conveyor", include_str!("../examples/conveyor.json")),
+    (
+        "axial-endplay",
+        include_str!("../examples/axial_endplay.json"),
+    ),
+    ("xy-stage", include_str!("../examples/xy-stage.json")),
+];
+pub const GUIDES: Catalog = &[
+    ("overview", include_str!("../README.md")),
+    ("parts", include_str!("../docs/parts.md")),
+    ("assemblies", include_str!("../docs/assemblies.md")),
+    ("drawings", include_str!("../docs/drawings.md")),
+    ("fabrication", include_str!("../docs/fabrication.md")),
+    ("gears", include_str!("../docs/gears.md")),
+    ("conveyor", include_str!("../docs/conveyor.md")),
+    ("xy-stage", include_str!("../docs/xy-stage.md")),
+    ("inspection", include_str!("../docs/inspection.md")),
+    ("step", include_str!("../docs/step.md")),
+    ("viewer", include_str!("../docs/viewer.md")),
+    ("verification", include_str!("../docs/verification.md")),
+];
+
+pub fn names(catalog: Catalog) -> PossibleValuesParser {
+    PossibleValuesParser::new(catalog.iter().map(|(key, _)| *key))
+}
+
+pub fn get(catalog: Catalog, name: &str) -> Result<&'static str> {
+    catalog
+        .iter()
+        .find(|(key, _)| *key == name)
+        .map(|(_, text)| *text)
+        .with_context(|| format!("Unknown catalog entry {name}"))
+}
