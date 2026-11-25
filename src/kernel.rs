@@ -101,7 +101,7 @@ impl Shape {
             "right" => (DVec3::X, DVec3::Z),
             _ => return Err(format!("Unknown view {view}")),
         };
-        Ok(crate::projection::project(&self.mesh()?, direction, up))
+        crate::projection::project(self, direction, up)
     }
 
     pub fn measurements(&self) -> Value {
@@ -117,4 +117,42 @@ impl Shape {
             "volume_mm3":self.volume(),"area_mm2":self.0.iter().map(Solid::area).sum::<f64>(),
             "solids":self.0.len(),"cylindrical_faces":cylinders})
     }
+}
+
+pub(crate) fn triangle_faces(faces: &[u64], triangles: &[u64]) -> anyhow::Result<Vec<usize>> {
+    use anyhow::{Context, ensure};
+    use std::collections::HashMap;
+
+    // cadrum walks native faces in TopExp_Explorer order. Its pointer IDs
+    // identify TShapes, so two located copies of one surface share an ID and
+    // the same underlying Poly_Triangulation. Each copy contributes the same
+    // number of triangles, in one contiguous block, even for adjacent copies.
+    let mut counts: HashMap<u64, (usize, usize)> = HashMap::new();
+    for &id in faces {
+        counts.entry(id).or_default().0 += 1;
+    }
+    for id in triangles {
+        counts.get_mut(id).context("Unknown tessellated face")?.1 += 1;
+    }
+    let mut ordinals = Vec::with_capacity(triangles.len());
+    for (ordinal, id) in faces.iter().enumerate() {
+        let (uses, total) = counts[id];
+        ensure!(
+            total % uses == 0,
+            "Inconsistent triangle count for repeated face at ordinal {ordinal}"
+        );
+        let end = ordinals.len() + total / uses;
+        ensure!(
+            triangles
+                .get(ordinals.len()..end)
+                .is_some_and(|block| block.iter().all(|t| t == id)),
+            "Tessellation does not follow the solid face order at ordinal {ordinal}"
+        );
+        ordinals.resize(end, ordinal);
+    }
+    ensure!(
+        ordinals.len() == triangles.len(),
+        "Incomplete mesh face map"
+    );
+    Ok(ordinals)
 }
