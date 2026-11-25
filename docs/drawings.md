@@ -46,6 +46,8 @@ If an anchor misses, the diagnostic gives the nearest projected point in model m
 
 ## Dimensions and leaders
 
+A linear dimension can set `"auto_place": true` to keep its label readable after a parameter change. Its `at` remains the preferred line position in model coordinates. The renderer first tries that position, then searches outward in 1 mm increments on paper for space inside the same view. It keeps the label clear of projected edges and previously drawn text, arrows and lines. Equal-distance choices prefer the outside of the view. Both anchors and the measured value stay tied to the geometry. A crowded view with no clear position produces a drawing diagnostic. Omitting `auto_place` uses the authored line position exactly.
+
 The following excerpts are fields within a drawing definition. The points must suit the drawing's model.
 
 ```json

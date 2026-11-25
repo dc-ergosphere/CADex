@@ -6,6 +6,7 @@ mod inset;
 mod isometric;
 mod model_dimensions;
 mod pdf;
+mod placement;
 mod section;
 use crate::kernel::Shape;
 pub use book::write_book;
@@ -361,7 +362,15 @@ fn custom_annotations(
                         num(a.max(b))
                     ));
                 }
-                sheet.dimension(view.point(a), view.point(b), axis, line_at, &label, right);
+                let draw = |sheet: &mut Sheet, at| {
+                    sheet.dimension(view.point(a), view.point(b), axis, at, &label, right);
+                };
+                if boolean(item, "auto_place", false)? {
+                    placement::place_label(sheet, view.zone, [min, max], line_at, draw)
+                        .map_err(|why| format!("{name}[{index}].at: {view_name} {why}"))?;
+                } else {
+                    draw(sheet, line_at);
+                }
                 sheet.record_dimension(
                     view,
                     start,

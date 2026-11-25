@@ -216,7 +216,7 @@
       "hidden_lines": false,
       "dimensions": [
         {"view": "top", "axis": "x", "from": [17, -37], "to": [103, -37], "at": -49, "tolerance": "+/-0.05"},
-        {"view": "top", "axis": "y", "from": [107, -33], "to": [107, 33], "at": {"expr": "length+8"}, "tolerance": "+/-0.05"},
+        {"view": "top", "axis": "y", "from": [107, -33], "to": [107, 33], "at": {"expr": "length+8"}, "tolerance": "+/-0.05", "auto_place": true},
         {"view": "front", "axis": "x", "from": [0, 32], "to": [10, 32], "at": 40, "tolerance": "+/-0.03"}
       ],
       "datum_flags": [

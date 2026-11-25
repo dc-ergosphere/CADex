@@ -2,6 +2,14 @@
 
 CADex uses separate checks for geometric integrity, design intent, interchange and shop-sheet output. This record includes the original Windows x86-64 release and subsequent design qualifications.
 
+## Instrument-stage change order and dimensional stack, CADex 1.4.0
+
+An independent agent used the CLI to extend the manual X–Y stage from 60 to 110 mm of X travel. It checked the original bench mounting pattern, the 25 mm square payload interface, the M6 × 1 screw leads and the 40 mm Y travel on the issued model. A separate STEP reader inspected all 22 solids at five operating positions. The revised 13-sheet book exposed a 66 mm dimension label crossing two housing outlines. A guarded change to its line position cleared both outlines on the independently issued drawing. [Mechanical design and physical commissioning checks](xy-stage.md)
+
+The bundled stage now uses adaptive placement for this dimension. A PDF reader measured its printed glyph bounds at every 5 mm of X stroke from 60 through 110 mm. All eleven drawings kept the dimension text clear of vector lines. In the fixed-position X110 control, the outline crossings were at 197.1 and 207.1 mm on the page. With adaptive placement the text occupied X = 176.100–193.863 mm. The dimension continued to measure 66.00 mm with an authored ±0.05 mm tolerance. [Dimension placement](drawings.md)
+
+For the roller-endplay project, FreeCAD read the installed plane separations of 30.30, 28.00, 1.00 and 1.00 mm. Independently enumerating 16 tolerance corners gave a nominal 0.30 mm and extrema of 0.21 and 0.40 mm, within the specified 0.20–0.42 mm. Lengthening the roller by 0.05 mm failed the minimum-endplay requirement and preserved the original guarded revision. [Tolerance stack analysis](inspection.md)
+
 ## Direct supplier STEP repair, CADex 1.3.0
 
 The original SolidWorks union holder failed strict import. With a 0.001 mm numerical edge-deviation limit, CADex corrected 12 face-parameter relations and rebuilt four edges along intersecting cylinders. It preserved all 20 cylindrical and 17 planar faces, 95 edges and 60 vertices. The reported upper bound on paired spatial edges after serialization was 0.000873738 mm. A 0.0008 mm limit rejected the same input. In a separate trimmed-face comparison, 7,321 samples in each direction gave maximum distances of 0.000873101 mm from source to repaired and 0.000132119 mm in reverse. The original file and checked copy retain distinct SHA-256 digests. [STEP repair commands and evidence](step.md)

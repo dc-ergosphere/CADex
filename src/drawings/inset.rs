@@ -2,7 +2,7 @@ use super::{Curve, Mark, Point, Result, Sheet, View, field, point};
 use serde_json::Value;
 
 // Liang-Barsky clipping keeps only the part of a projected edge inside the crop.
-fn clip(a: Point, b: Point, rect: [f64; 4]) -> Option<[Point; 2]> {
+pub(super) fn clip(a: Point, b: Point, rect: [f64; 4]) -> Option<[Point; 2]> {
     let mut t0: f64 = 0.;
     let mut t1: f64 = 1.;
     for axis in 0..2 {
