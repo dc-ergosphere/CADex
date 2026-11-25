@@ -21,6 +21,7 @@ pub mod profile;
 pub mod project;
 mod projection;
 pub mod purchasing;
+pub mod section;
 pub mod sheet_metal;
 pub mod step;
 pub mod step_import;

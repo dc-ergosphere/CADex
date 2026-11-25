@@ -3,6 +3,8 @@ use std::{env, fs::File, io::BufReader, path::PathBuf};
 fn main() {
     const ARCHIVE: &str = "native/occt-8.0.1-headers.tar.xz";
     println!("cargo:rerun-if-changed=native/check_solid.cpp");
+    println!("cargo:rerun-if-changed=native/section.cpp");
+    println!("cargo:rerun-if-changed=native/bridge.hxx");
     println!("cargo:rerun-if-changed=native/step_trim.cpp");
     println!("cargo:rerun-if-changed=native/step_trim.hxx");
     println!("cargo:rerun-if-changed={ARCHIVE}");
@@ -22,7 +24,11 @@ fn main() {
         .cpp(true)
         .std("c++17")
         .include(out.join("inc"))
-        .files(["native/check_solid.cpp", "native/step_trim.cpp"]);
+        .files([
+            "native/check_solid.cpp",
+            "native/section.cpp",
+            "native/step_trim.cpp",
+        ]);
     if build.get_compiler().is_like_msvc() {
         build
             .flag("/EHsc")

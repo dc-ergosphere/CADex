@@ -12,10 +12,10 @@ use serde_json::{Value, json};
 use std::{collections::HashMap, io::Write};
 
 #[derive(Clone, Copy)]
-struct Segment {
-    from: DVec2,
-    to: DVec2,
-    bulge: f64,
+pub(crate) struct Segment {
+    pub from: DVec2,
+    pub to: DVec2,
+    pub bulge: f64,
 }
 impl Segment {
     fn reversed(self) -> Self {
@@ -25,7 +25,7 @@ impl Segment {
             bulge: -self.bulge,
         }
     }
-    fn signed_area(self, reference: DVec2) -> f64 {
+    pub(crate) fn signed_area(self, reference: DVec2) -> f64 {
         let cross = (self.from - reference).perp_dot(self.to - reference) * 0.5;
         if self.bulge.abs() < 1e-10 {
             return cross;
@@ -218,6 +218,22 @@ pub fn write(
         (drawn_area - face.area()).abs() <= 1e-6 + 2. * deflection * boundary_length,
         "DXF boundary area disagrees with the selected face"
     );
+    cut_dxf(
+        circles.iter().copied(),
+        loops.iter().map(Vec::as_slice),
+        writer,
+    )?;
+    Ok(
+        json!({"origin_mm":origin.to_array(),"x_axis":x.to_array(),"y_axis":y.to_array(),"normal":n.to_array(),"units":"mm","scale":1,
+        "loops":areas.len(),"circles":circles.len(),"faceted_edges":chord_edges,"chord_tolerance_mm":deflection,"face_area_mm2":face.area(),"dxf_area_mm2":drawn_area}),
+    )
+}
+
+pub(crate) fn cut_dxf<'a>(
+    circles: impl IntoIterator<Item = (DVec2, f64)>,
+    loops: impl IntoIterator<Item = &'a [Segment]>,
+    mut writer: impl Write,
+) -> Result<()> {
     let mut d = Drawing::new();
     d.header.version = AcadVersion::R2007;
     d.header.default_drawing_units = Units::Millimeters;
@@ -231,14 +247,14 @@ pub fn write(
         entity.common.layer = "CUT".into();
         d.add_entity(entity);
     };
-    for (center, radius) in &circles {
+    for (center, radius) in circles {
         add(EntityType::Circle(Circle {
             center: Point::new(center.x, center.y, 0.),
-            radius: *radius,
+            radius,
             ..Default::default()
         }));
     }
-    for wire in &loops {
+    for wire in loops {
         let mut poly = LwPolyline {
             vertices: wire
                 .iter()
@@ -254,10 +270,6 @@ pub fn write(
         poly.set_is_closed(true);
         add(EntityType::LwPolyline(poly));
     }
-    let mut writer = writer;
     d.save(&mut writer)?;
-    Ok(
-        json!({"origin_mm":origin.to_array(),"x_axis":x.to_array(),"y_axis":y.to_array(),"normal":n.to_array(),"units":"mm","scale":1,
-        "loops":areas.len(),"circles":circles.len(),"faceted_edges":chord_edges,"chord_tolerance_mm":deflection,"face_area_mm2":face.area(),"dxf_area_mm2":drawn_area}),
-    )
+    Ok(())
 }

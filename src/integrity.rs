@@ -45,7 +45,10 @@ unsafe extern "C" {
 
 /// Non-triangulated OCCT extrema, without adding the body's topological tolerances.
 pub(crate) fn optimal_bounds(solid: &Solid) -> Result<[cadrum::DVec3; 2]> {
-    let bytes = brep(solid)?;
+    optimal_bounds_from_brep(&brep(solid)?)
+}
+
+pub(crate) fn optimal_bounds_from_brep(bytes: &[u8]) -> Result<[cadrum::DVec3; 2]> {
     let mut bounds = [f64::NAN; 6];
     let mut message = [0 as c_char; 256];
     // OCCT writes exactly six coordinates and a bounded error message.
@@ -86,13 +89,13 @@ pub(crate) fn topology_tolerance(solid: &Solid) -> Result<f64> {
     Ok(tolerance)
 }
 
-fn brep(solid: &Solid) -> Result<Vec<u8>> {
+pub(crate) fn brep(solid: &Solid) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
     Solid::write_brep([solid], &mut bytes)?;
     Ok(bytes)
 }
 
-fn native_result(ok: bool, message: &[c_char]) -> Result<()> {
+pub(crate) fn native_result(ok: bool, message: &[c_char]) -> Result<()> {
     if !ok {
         // The caller initializes the buffer to zeros and run_occt writes with snprintf.
         let error = unsafe { CStr::from_ptr(message.as_ptr()) };
