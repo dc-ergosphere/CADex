@@ -1,0 +1,37 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {"installation_tilt": 30},
+  "parts": [{
+    "id": "drill_block",
+    "parameters": {"pattern_shift": 0},
+    "features": [
+      {"id": "stock", "op": "box", "size": [76, 48, 16]},
+      {"id": "register", "op": "cylinder", "origin": [37, 14, 16], "diameter": 8, "length": 3},
+      {"id": "through_bore", "op": "holes", "axis": [0,0,-1], "centers": [["12+pattern_shift",10,16]], "diameter": 5},
+      {"id": "cap_screw_seat", "op": "holes", "axis": [0,0,-1], "centers": [["56+pattern_shift",12,16]], "diameter": 6.5, "counterbore": {"diameter":11.5,"depth":5.5}},
+      {"id": "flat_head_seat", "op": "holes", "axis": [0,0,-1], "centers": [["22+pattern_shift",34,16]], "diameter":4.5, "countersink":{"diameter":10,"angle":90}},
+      {"id": "blind_socket", "op": "holes", "axis": [0,0,-1], "centers": [["60+pattern_shift",34,16]], "diameter":7, "depth":9},
+      {"id": "back_socket", "op": "holes", "axis": [0,0,1], "centers": [[42,29,0],["60+pattern_shift",34,0]], "diameter":6, "depth":5}
+    ]
+  }],
+  "assemblies": [{
+    "id":"inclined_station",
+    "instances":[{"id":"working_block","ref":"drill_block","rotation":{"axis":[0,1,0],"degrees":{"expr":"installation_tilt"}},"translation":[120,25,40]}]
+  }],
+  "hole_setups": [
+    {"id":"top_setup","ref":"drill_block","number":"DB-201","title":"Drill block / top setup",
+     "face_point":[35,42,16],"origin":[72,4,16],"outward":[0,0,1],"x_direction":[0,1,0]},
+    {"id":"installed_setup","ref":"inclined_station","occurrence":"working_block","number":"DB-202","title":"Inclined station / installed top setup",
+     "face_point":["120+35*cos(installation_tilt)+16*sin(installation_tilt)",67,"40-35*sin(installation_tilt)+16*cos(installation_tilt)"],
+     "origin":["120+72*cos(installation_tilt)+16*sin(installation_tilt)",29,"40-72*sin(installation_tilt)+16*cos(installation_tilt)"],
+     "outward":["sin(installation_tilt)",0,"cos(installation_tilt)"],"x_direction":[0,1,0]}
+  ],
+  "drawings": [{
+    "id":"block_sheet","ref":"drill_block","title":"Inclined mounting block","number":"DB-101","revision":"A",
+    "material":"6061-T6 aluminium","finish":"Deburr machined edges","tolerance":"±0.10 mm unless specified",
+    "scale_to_fit":true,
+    "notes":[["Top drilling coordinates and depths per setup ",{"hole_setup_number":"top_setup"},"."],
+             ["Installed coordinates per setup ",{"hole_setup_number":"installed_setup"},"."]]
+  }]
+}

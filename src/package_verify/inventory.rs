@@ -19,6 +19,7 @@ pub(super) struct Inventory<'a> {
     pub assembly_ids: BTreeSet<&'a str>,
     pub flats: BTreeMap<&'a str, (&'a str, bool)>,
     pub internals: BTreeSet<&'a str>,
+    pub hole_setups: BTreeMap<&'a str, Value>,
 }
 
 impl<'a> Inventory<'a> {
@@ -46,6 +47,56 @@ impl<'a> Inventory<'a> {
             if let Some(buy) = Purchase::from_definition(obj)? {
                 purchases.insert(name, buy);
             }
+        }
+        let mut hole_setups = BTreeMap::new();
+        let mut setup_names = BTreeSet::new();
+        for setup in &p.hole_setups {
+            let name = id(setup)?;
+            ensure!(
+                setup_names.insert(name.to_ascii_lowercase()),
+                "Duplicate hole setup {name}"
+            );
+            let subject = setup["ref"].as_str().context("Missing hole setup ref")?;
+            ensure!(
+                sheets.contains_key(subject),
+                "Hole setup {name} references unknown definition {subject}"
+            );
+            let path = setup
+                .get("occurrence")
+                .map(|v| v.as_str().context("Invalid setup occurrence"))
+                .transpose()?
+                .unwrap_or(subject);
+            if p.parts.iter().any(|part| part["id"] == subject) {
+                ensure!(
+                    path == subject,
+                    "Unknown occurrence {path} in part {subject}"
+                );
+            } else {
+                ensure!(
+                    setup["occurrence"].is_string(),
+                    "An assembly hole setup requires an explicit leaf occurrence"
+                );
+                let mut owner = subject;
+                for segment in path.split('/') {
+                    owner = p
+                        .assemblies
+                        .iter()
+                        .find(|a| a["id"] == owner)
+                        .and_then(|a| a["instances"].as_array())
+                        .and_then(|it| it.iter().find(|i| i["id"] == segment))
+                        .and_then(|i| i["ref"].as_str())
+                        .with_context(|| format!("Unknown setup occurrence {path} in {subject}"))?;
+                }
+                ensure!(
+                    p.parts.iter().any(|part| part["id"] == owner),
+                    "Setup requires a leaf occurrence"
+                );
+            }
+            let csv = format!("setups/{name}.csv");
+            let pdf = format!("setups/{name}.pdf");
+            required.insert(csv.clone());
+            required.insert(pdf.clone());
+            hole_setups.insert(name,json!({"ref":subject,"occurrence":path,"number":crate::hole_map::number(setup)?,"csv":csv,"pdf":pdf}));
         }
         let mut drawing_names = BTreeSet::new();
         for sheet in &p.drawings {
@@ -204,6 +255,7 @@ impl<'a> Inventory<'a> {
             assembly_ids,
             flats,
             internals,
+            hole_setups,
         })
     }
     pub fn flat_declarations(&self) -> Value {

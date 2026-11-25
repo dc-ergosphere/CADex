@@ -333,6 +333,14 @@ fn compare(checks: &mut Checks, name: &str, actual: &Value, expected: &Value) {
     );
 }
 fn declarations(manifest: &Value, inv: &Inventory<'_>, views: bool, checks: &mut Checks) {
+    if !inv.hole_setups.is_empty() || manifest.get("hole_setups").is_some() {
+        compare(
+            checks,
+            "manifest.hole_setups",
+            &manifest["hole_setups"],
+            &json!(inv.hole_setups),
+        );
+    }
     compare(
         checks,
         "manifest.drawing_coverage",
