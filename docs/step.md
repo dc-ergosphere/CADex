@@ -1,0 +1,46 @@
+# STEP exchange
+
+Import a vendor assembly into an existing project under a CADex ID. The example uses a fixture supplied with the source distribution.
+
+```sh
+cadex init vendor.json
+cadex import-step vendor.json jig tests/fixtures/freecad-nested.step
+cadex bom vendor.json jig
+cadex measure vendor.json jig
+cadex export vendor.json jig jig.step
+```
+
+`result.imported` reports the root ID, created part and assembly IDs, solid occurrence count, source SHA-256 and hierarchy status. Check the status before relying on the BOM to count repeated products.
+
+| `hierarchy` | Result |
+| --- | --- |
+| `preserved` | Each STEP product definition becomes one CADex part or assembly. Instances reference their shared definitions and retain their parent-relative rotation and translation. |
+| `single_part` | A single product with one solid becomes a part under the requested ID. |
+| `flattened` | Each solid from the kernel's whole-file import becomes a part in its placed coordinates. Multiple solids are grouped under the requested root. The `fallback_reason` field explains which relationship or check prevented named import. |
+
+The root's `step_import` field records the status, fallback reason and original master hash. `step_assets` embeds the original bytes and, for preserved assemblies, a local STEP asset for each unique leaf product. The project can rebuild after the external file moves. You can append machining features to an imported part, change an assembly placement, or use the part as a drawing reference. Upstream feature history, constraints, colors, materials and product manufacturing information require separate authoring in CADex.
+
+Imported definitions have a portable CADex ID and their original `step_product_name`. The exporter writes the source product label back to STEP. The root takes the ID specified on the command line. Other IDs are derived from product labels, avoiding reserved names and existing IDs. Instance paths use usage names, with the reference designator and usage ID as fallbacks. Repeated sibling labels gain a numeric suffix. Embedded slashes become a Unicode division slash so each instance occupies one path segment.
+
+## Supported assembly geometry
+
+The Rust reader follows single-root product-definition trees in a Part 21 DATA section. It associates each immediate child usage (`NEXT_ASSEMBLY_USAGE_OCCURRENCE`) with its `CONTEXT_DEPENDENT_SHAPE_REPRESENTATION`. A `REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION` and its `ITEM_DEFINED_TRANSFORMATION` relate a pair of local 3D axis placements. Origins use the length unit of their respective representations. CADex composes parent and child transforms in millimetres. The ISO implementation guide describes this representation and the alternative mapped-item representation. [ISO/TS 10303-1345, Annex F](https://www.steptools.com/stds/smrl/data/modules/item_definition_structure/sys/f_guide.htm)
+
+Open CASCADE reads every leaf B-rep in definition coordinates and independently translates the complete input. A local leaf asset omits auxiliary occurrence axes from the representation's direct geometry list so the standalone reader applies each placement only once. Before accepting the tree, CADex matches the located leaves against the whole-file translation by count, volume, surface area, center of mass and axis-aligned bounds. A mismatch triggers the reported flat import. Untranslated or empty files fail the import.
+
+The supported subset includes rigid placements, SI length units and conversion-based lengths such as inches. Product labels support direct text, apostrophes, literal backslashes and Part 21 Unicode escapes. Multiple top-level trees, complex products with several leaf solids, mapped-item-only assemblies, unsupported text encodings, and non-rigid relationships can trigger flat import when the kernel can read their solids. Externally referenced documents must be consolidated into a self-contained solid STEP master before import.
+
+## Qualification
+
+FreeCAD 1.0 with Open CASCADE 7.8 exported the same nested jig using AP203 `CONFIG_CONTROL_DESIGN` and AP214 `AUTOMOTIVE_DESIGN`. A 7 × 3 × 2 mm bar occurs twice in a cradle, and that cradle occurs twice in the jig. The two root occurrences rotate around different axes. Both inputs produce one part definition, two assembly definitions and four leaf occurrences.
+
+| Occurrence | FreeCAD center of mass in mm |
+| --- | --- |
+| Front/Left | (14.5, 3, 11.5) |
+| Front/Right | (27.5, 4, 14.5) |
+| Rear/Left | (−10, 10.5, 6.5) |
+| Rear/Right | (−11, 13.5, −6.5) |
+
+Integration tests check those centers within 0.0000001 mm and repeat the AP214 check after exchanging the project through the public export and import commands. Other cases check reversed representation relationships, offset and rotated source axes, conversion-based inch placement, Unicode usage labels and preservation of placed geometry in fallback imports. The expected centers for the offset source axes were also measured independently in FreeCAD. Run `cargo test --locked --test step_import` to reproduce the checks. [Integration tests](../tests/step_import.rs)
+
+A separate CLI exchange of the two-stage spur-gear demonstrator recovered seven solid occurrences and five distinct part definitions. The imported BOM counted three journals and one each of the bed, compound gear, input gear and output gear. [Transmission model](../examples/gear_train.json)

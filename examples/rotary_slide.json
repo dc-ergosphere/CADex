@@ -1,0 +1,65 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parts": [
+    {
+      "id":"guide_track",
+      "parameters":{"travel_length":100},
+      "features":[
+        {"id":"bed","op":"box","size":["travel_length",30,4]},
+        {"id":"neck","op":"box","origin":[0,11,4],"size":["travel_length",8,5]},
+        {"id":"rail_head","op":"box","origin":[0,8,9],"size":["travel_length",14,3]},
+        {"id":"stop_foot","op":"box","origin":[44,29,0],"size":[12,16,4]},
+        {"id":"park_stop","op":"cylinder","origin":[50,39,4],"diameter":8,"length":20}
+      ],
+      "datums":{"track_start":{"origin":[0,0,4],"z":[1,0,0],"x":[0,1,0]}}
+    },
+    {
+      "id":"carriage",
+      "features":[
+        {"id":"blank","op":"box","origin":[0,3,0],"size":[16,24,16]},
+        {"id":"stem_slot","op":"box","mode":"cut","origin":[-1,10.8,-1],"size":[18,8.4,6.15]},
+        {"id":"head_slot","op":"box","mode":"cut","origin":[-1,7.8,4.85],"size":[18,14.4,3.35]},
+        {"id":"pivot_pin","op":"cylinder","origin":[8,15,16],"diameter":5.98,"length":4}
+      ],
+      "datums":{
+        "slide_axis":{"z":[1,0,0],"x":[0,1,0]},
+        "pivot":{"origin":[8,15,16]}
+      }
+    },
+    {
+      "id":"swing_arm",
+      "features":[
+        {"id":"blank","op":"box","origin":[-5,-4,0],"size":[37,8,3]},
+        {"id":"pivot_bore","op":"holes","diameter":6.06,"centers":[[0,0,0]]}
+      ]
+    }
+  ],
+  "assemblies":[
+    {
+      "id":"rotary_slide",
+      "parameters":{"travel":42,"angle":0},
+      "instances":[
+        {"id":"track","ref":"guide_track"},
+        {"id":"slide","ref":"carriage","mate":{"to":"track","target":"track_start","source":"slide_axis","joint":{"kind":"slider","position":"travel","limits":[0,84]}}},
+        {"id":"arm","ref":"swing_arm","mate":{"to":"slide","target":"pivot","joint":{"kind":"revolute","position":"angle","limits":[-180,180]}}}
+      ]
+    }
+  ],
+  "drawings":[
+    {
+      "id":"slide_setup","ref":"rotary_slide","title":"Rotary slide travel study","number":"RS-100","revision":"A",
+      "material":"Assembly layout","finish":"Motion study","tolerance":"Nominal geometry",
+      "notes":[
+        "Feed the carriage onto the open end of the guide track. Lower the arm over the pivot.",
+        "The positive travel direction follows the guide toward the right. Positive arm rotation is counterclockwise in the top view.",
+        "The stop at XY (50,39) limits rotation for some carriage positions. The illustrated home pose sets travel to 42 and angle to 0 degrees.",
+        "Sweep angle through 0 to 180 degrees at the home travel position to inspect the contact with the stop. Sweeping at travel 0 clears the stop."
+      ]
+    }
+  ],
+  "checks":[
+    {"id":"home_clear","ref":"rotary_slide","metric":"interferences","expected":0},
+    {"id":"solid_count","ref":"rotary_slide","metric":"solids","expected":3}
+  ]
+}

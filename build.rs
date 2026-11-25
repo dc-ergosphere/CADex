@@ -1,0 +1,31 @@
+use std::{env, fs::File, io::BufReader, path::PathBuf};
+
+fn main() {
+    const ARCHIVE: &str = "native/occt-8.0.1-headers.tar.xz";
+    println!("cargo:rerun-if-changed=native/check_solid.cpp");
+    println!("cargo:rerun-if-changed={ARCHIVE}");
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("occt-headers");
+    let input = BufReader::new(File::open(ARCHIVE).expect("Missing pinned OCCT headers"));
+    let stream = lzma_rust2::XzReader::new(input, true);
+    let mut archive = tar::Archive::new(stream);
+    // The reproducible source archive uses Unix epoch mtimes. exFAT cannot
+    // represent those dates, and the compiler only needs the file contents.
+    archive.set_preserve_mtime(false);
+    archive
+        .unpack(&out)
+        .expect("Extracting pinned OCCT headers");
+
+    let mut build = cc::Build::new();
+    build
+        .cpp(true)
+        .std("c++17")
+        .include(out.join("inc"))
+        .file("native/check_solid.cpp");
+    if build.get_compiler().is_like_msvc() {
+        build
+            .flag("/EHsc")
+            .flag("/utf-8")
+            .define("_USE_STD_VECTOR_ALGORITHMS", "0");
+    }
+    build.compile("cadex_solid_check");
+}

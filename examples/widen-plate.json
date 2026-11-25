@@ -1,0 +1,4 @@
+[
+  {"op":"parameter.set","part":"plate","name":"width","value":140},
+  {"op":"parameter.set","part":"plate","name":"thickness","value":12}
+]

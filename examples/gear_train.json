@@ -1,0 +1,107 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {
+    "modulus": 1.5, "small": 18, "large": 36, "pressure_angle": 20,
+    "pair_backlash": 0.24, "running_bore": 6.04, "face_width": 6,
+    "axis_spacing": "modulus*(small+large)/2", "first_x": 20, "axis_y": 35,
+    "middle_x": "first_x+axis_spacing", "last_x": "middle_x+axis_spacing"
+  },
+  "parts": [
+    {
+      "id":"bed",
+      "features":[
+        {"id":"plate","op":"box","size":[140,70,8]},
+        {"id":"low_seat","op":"cylinder","origin":["first_x","axis_y",8],"diameter":12,"length":1},
+        {"id":"middle_seat","op":"cylinder","origin":["middle_x","axis_y",8],"diameter":12,"length":1},
+        {"id":"high_seat","op":"cylinder","origin":["last_x","axis_y",8],"diameter":12,"length":11},
+        {"id":"first_socket","op":"holes","axis":[0,0,-1],"centers":[["first_x","axis_y",9],["middle_x","axis_y",9]],"diameter":6.01,"depth":7},
+        {"id":"last_socket","op":"holes","axis":[0,0,-1],"centers":[["last_x","axis_y",19]],"diameter":6.01,"depth":17}
+      ],
+      "datums":{
+        "input_socket":{"origin":["first_x","axis_y",2]},
+        "intermediate_socket":{"origin":["middle_x","axis_y",2]},
+        "output_socket":{"origin":["last_x","axis_y",2]}
+      }
+    },
+    {
+      "id":"journal",
+      "features":[{"id":"round_bar","op":"cylinder","diameter":5.99,"length":25}],
+      "datums":{"lower_deck":{"origin":[0,0,7]},"upper_deck":{"origin":[0,0,17]}}
+    },
+    {
+      "id":"driver",
+      "features":[{"id":"pinion","op":"spur_gear","teeth":"small","module":"modulus","width":"face_width","pressure_angle_deg":"pressure_angle","backlash":"pair_backlash","bore_diameter":"running_bore"}]
+    },
+    {
+      "id":"cluster",
+      "features":[
+        {"id":"lower_wheel","op":"spur_gear","teeth":"large","module":"modulus","width":"face_width","pressure_angle_deg":"pressure_angle","backlash":"pair_backlash"},
+        {"id":"hub","op":"cylinder","origin":[0,0,"face_width"],"diameter":12,"length":4},
+        {"id":"upper_pinion","op":"spur_gear","origin":[0,0,"face_width+4"],"teeth":"small","module":"modulus","width":"face_width","pressure_angle_deg":"pressure_angle","backlash":"pair_backlash"},
+        {"id":"journal_fit","op":"holes","diameter":"running_bore","centers":[[0,0,0]]}
+      ]
+    },
+    {
+      "id":"driven",
+      "features":[{"id":"wheel","op":"spur_gear","teeth":"large","module":"modulus","width":"face_width","pressure_angle_deg":"pressure_angle","backlash":"pair_backlash","bore_diameter":"running_bore"}]
+    }
+  ],
+  "assemblies":[
+    {"id":"train","parameters":{"drive":0,"intermediate_angle":"180/large-drive*small/large","out_angle":"180/large-intermediate_angle*small/large"},
+      "instances":[
+        {"id":"frame","ref":"bed"},
+        {"id":"input_journal","ref":"journal","mate":{"to":"frame","target":"input_socket"}},
+        {"id":"intermediate_journal","ref":"journal","mate":{"to":"frame","target":"intermediate_socket"}},
+        {"id":"output_journal","ref":"journal","mate":{"to":"frame","target":"output_socket"}},
+        {"id":"input_gear","ref":"driver","mate":{"to":"input_journal","target":"lower_deck","joint":{"kind":"revolute","position":"drive"}}},
+        {"id":"compound_gear","ref":"cluster","mate":{"to":"intermediate_journal","target":"lower_deck","joint":{"kind":"revolute","position":"intermediate_angle"}}},
+        {"id":"output_gear","ref":"driven","mate":{"to":"output_journal","target":"upper_deck","joint":{"kind":"revolute","position":"out_angle"}}}
+      ]}
+  ],
+  "drawings":[
+    {"id":"train_assembly","ref":"train","title":"Two-stage tabletop spur drive","number":"GT-100","revision":"A","material":"See component sheets","finish":"Deburr before assembly","tolerance":"Nominal assembly layout",
+      "parts_list":true,"overall_dimensions":false,"hidden_lines":false,
+      "balloons":[
+        {"path":"frame","point":[0,0,8],"view":"top","offset_mm":[-10,8]},
+        {"path":"input_journal","point":[0,0,25],"view":"top","offset_mm":[-23,20]},
+        {"path":"input_gear","point":[-6,6,6],"view":"top","offset_mm":[-20,-18]},
+        {"path":"compound_gear","point":[3,6,16],"view":"top","offset_mm":[0,-36]},
+        {"path":"output_gear","point":[0,10,6],"view":"top","offset_mm":[8,-32]}
+      ],
+      "notes":["Bond three journals into the base sockets with retaining compound suitable for the substrate and fit. Bottom each journal and keep the running surfaces clean.",
+        "Drop gears over the journals in the illustrated order. Seat the large end of the compound on the lower deck. Gravity retains the lift-off gears for horizontal tabletop use.",
+        "Set the input tooth centre along +X. Rotate the compound 5 degrees and the output 2.5 degrees anticlockwise from a tooth pointing along +X, viewed from above.",
+        "One input revolution gives one quarter output revolution in the same direction. Turn by hand and check free movement through a full output turn."]},
+    {"id":"bed_sheet","ref":"bed","title":"Journal bed","number":"GT-101","revision":"A","material":"6061-T6 aluminium","finish":"Deburr, smooth thrust seats","tolerance":"±0.10 mm unless specified",
+      "section":{"axis":"y","at":35},"bore_table":true,
+      "notes":["Three journal axes on Y=35.00. Position each bore centre within ±0.015 of its tabulated coordinates from the left and lower plate edges in the top view.",
+        "All three thrust pads are diameter 12. Plate thickness 8.00. Left and middle pads rise 1.00 above the plate. Right pad rises 11.00.",
+        "Finish sockets to diameter 6.01 +0.01/-0.00 with flat floors. Bore axes perpendicular to the seating faces within 0.03 over 20."]},
+    {"id":"journal_sheet","ref":"journal","title":"Fixed journal","number":"GT-102","revision":"A","material":"Stainless steel round bar","finish":"Polish running surface","tolerance":"Length ±0.05 mm",
+      "overall_dimensions":false,
+      "radial_dimensions":[{"view":"top","center":[0,0],"anchor":[2.995,0],"kind":"diameter","offset_mm":[9,-8],"tolerance":"+0.00/-0.01"}],
+      "dimensions":[{"view":"front","axis":"y","from":[0,0],"to":[0,25],"at":-5}]},
+    {"id":"driver_sheet","ref":"driver","title":"Input pinion","number":"GT-103","revision":"A","material":"Acetal copolymer","finish":"Deburr and ream bore","tolerance":"±0.05 mm unless specified",
+      "overall_dimensions":false,"gear_data":true,"hidden_lines":false,
+      "callouts":[{"view":"top","bore_center":[0,0],"offset_mm":[38,-22],"tolerance":"+0.02/-0.00"}],
+      "notes":["Use the supplied STEP as the nominal tooth profile. Profile deviation ±0.02 mm normal to the working flanks. Break sharp face edges 0.1 maximum."]},
+    {"id":"cluster_sheet","ref":"cluster","title":"Compound wheel and pinion","number":"GT-104","revision":"A","material":"Acetal copolymer","finish":"Deburr and ream bore","tolerance":"±0.05 mm unless specified",
+      "overall_dimensions":false,"gear_data":true,"hidden_lines":false,"scale":1.5,
+      "section":{"axis":"y","at":0},
+      "callouts":[{"view":"top","bore_center":[0,0],"offset_mm":[42,-17],"tolerance":"+0.02/-0.00"}],
+      "notes":["Machine as one piece. The lower wheel and upper pinion share a tooth centreline along +X. The central web is diameter 12 and 4.00 long between toothed faces.",
+        "Use the supplied STEP as the nominal tooth profile. Profile deviation ±0.02 mm normal to working flanks."]},
+    {"id":"driven_sheet","ref":"driven","title":"Output wheel","number":"GT-105","revision":"A","material":"Acetal copolymer","finish":"Deburr and ream bore","tolerance":"±0.05 mm unless specified",
+      "overall_dimensions":false,"gear_data":true,"scale":1.5,"hidden_lines":false,
+      "callouts":[{"view":"top","bore_center":[0,0],"offset_mm":[42,-17],"tolerance":"+0.02/-0.00"}],
+      "notes":["Use the supplied STEP as the nominal tooth profile. Profile deviation ±0.02 mm normal to working flanks. Break sharp face edges 0.1 maximum."]}
+  ],
+  "checks":[
+    {"id":"seven_components","ref":"train","metric":"solids","expected":7},
+    {"id":"nominal_free","ref":"train","metric":"interferences","expected":0},
+    {"id":"bed_height","ref":"bed","metric":"z_mm","expected":19},
+    {"id":"pinion_face","ref":"driver","metric":"z_mm","expected":6},
+    {"id":"cluster_height","ref":"cluster","metric":"z_mm","expected":16}
+  ]
+}

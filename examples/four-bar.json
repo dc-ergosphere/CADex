@@ -1,0 +1,59 @@
+{
+  "format":"cadex/1", "units":"mm",
+  "parameters":{"ground_span":60,"crank_length":18,"coupler_length":40,"rocker_length":32,"pin_dia":4,"bore_dia":4.1},
+  "parts":[
+    {"id":"ground_link","features":[
+      {"id":"bed","op":"box","origin":[-5,-5,0],"size":["ground_span+10",10,3]},
+      {"id":"left_pin","op":"cylinder","origin":[0,0,3],"diameter":"pin_dia","length":3.4},
+      {"id":"right_pin","op":"cylinder","origin":["ground_span",0,3],"diameter":"pin_dia","length":3.4}
+    ],"datums":{"left":{"origin":[0,0,3.2]},"right":{"origin":["ground_span",0,3.2]}}},
+    {"id":"input_crank","features":[
+      {"id":"link","op":"extrude","length":3,"profile":{"start":[0,-4],"segments":[
+        {"to":["crank_length",-4]},{"via":["crank_length+4",0],"to":["crank_length",4]},
+        {"to":[0,4]},{"via":[-4,0],"to":[0,-4]}]}},
+      {"id":"pivot","op":"holes","centers":[[0,0,0]],"diameter":"bore_dia"},
+      {"id":"wrist_pin","op":"cylinder","origin":["crank_length",0,3],"diameter":"pin_dia","length":3.4}
+    ],"datums":{"wrist":{"origin":["crank_length",0,3.2]}}},
+    {"id":"output_rocker","features":[
+      {"id":"link","op":"extrude","length":3,"profile":{"start":[0,-4],"segments":[
+        {"to":["rocker_length",-4]},{"via":["rocker_length+4",0],"to":["rocker_length",4]},
+        {"to":[0,4]},{"via":[-4,0],"to":[0,-4]}]}},
+      {"id":"pivot","op":"holes","centers":[[0,0,0]],"diameter":"bore_dia"},
+      {"id":"wrist_pin","op":"cylinder","origin":["rocker_length",0,3],"diameter":"pin_dia","length":3.4}
+    ]},
+    {"id":"coupler_link","features":[
+      {"id":"link","op":"extrude","length":3,"profile":{"start":[0,-4],"segments":[
+        {"to":["coupler_length",-4]},{"via":["coupler_length+4",0],"to":["coupler_length",4]},
+        {"to":[0,4]},{"via":[-4,0],"to":[0,-4]}]}},
+      {"id":"bearing_bores","op":"holes","centers":[[0,0,0],["coupler_length",0,0]],"diameter":"bore_dia"}
+    ]}
+  ],
+  "assemblies":[{
+    "id":"four_bar","parameters":{
+      "crank_angle":25,
+      "bx":"crank_length*cos(crank_angle)","by":"crank_length*sin(crank_angle)",
+      "dx":"ground_span-bx","dy":"-by","d":"sqrt(dx*dx+dy*dy)",
+      "projection":"(coupler_length*coupler_length-rocker_length*rocker_length+d*d)/(2*d)",
+      "rise":"sqrt(coupler_length*coupler_length-projection*projection)",
+      "cx":"bx+(projection*dx-rise*dy)/d","cy":"by+(projection*dy+rise*dx)/d",
+      "rocker_angle":"atan2(cy,cx-ground_span)","coupler_angle":"atan2(cy-by,cx-bx)"
+    },
+    "instances":[
+      {"id":"base","ref":"ground_link"},
+      {"id":"crank","ref":"input_crank","mate":{"to":"base","target":"left","joint":{"kind":"revolute","position":"crank_angle"}}},
+      {"id":"rocker","ref":"output_rocker","mate":{"to":"base","target":"right","joint":{"kind":"revolute","position":"rocker_angle"}}},
+      {"id":"coupler","ref":"coupler_link","mate":{"to":"crank","target":"wrist","joint":{"kind":"revolute","position":"coupler_angle-crank_angle"}}}
+    ]
+  }],
+  "drawings":[{
+    "id":"linkage_setup","ref":"four_bar","number":"LK-100","revision":"A","title":"Four-bar demonstrator",
+    "material":"Mechanism layout","finish":"Nominal kinematics","tolerance":"Dimensions in mm",
+    "notes":["Ground pivot spacing is 60 mm.","Moving pivot pitches are 18, 40 and 32 mm.",
+             "Pin diameter 4.00. Bore diameter 4.10.","The upper closure branch is shown."]
+  }],
+  "checks":[
+    {"id":"count","ref":"four_bar","metric":"solids","expected":4},
+    {"id":"clear_motion","ref":"four_bar","metric":"interferences","expected":0},
+    {"id":"closed_pivot_gap","ref":"four_bar","metric":"clearance_mm","first":"rocker","second":"coupler","expected":0.05}
+  ]
+}

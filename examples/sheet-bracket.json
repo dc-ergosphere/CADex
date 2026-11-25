@@ -1,0 +1,32 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parts": [{
+    "id": "sensor_bracket",
+    "parameters": {"width": 30, "gauge": 2, "mount_diameter": 4.5},
+    "features": [{
+      "id": "fold", "op": "bent_strip",
+      "width": "width", "thickness": "gauge", "inner_radius": 3, "k_factor": 0.35,
+      "legs": [20,12,16],
+      "bends": [90,{"angle":-90,"inner_radius":5,"k_factor":0.45}],
+      "punches": [
+        {"leg":1,"along":8,"across":6,"diameter":"mount_diameter"},
+        {"leg":1,"along":8,"across":"width-6","diameter":"mount_diameter"},
+        {"leg":3,"along":8,"across":"width/2","diameter":6}
+      ]
+    }]
+  }],
+  "drawings": [{
+    "id":"bracket_detail","ref":"sensor_bracket","title":"Offset sensor bracket","number":"SM-101",
+    "revision":"A","material":"5052-H32 aluminium","finish":"Deburr all edges",
+    "tolerance":"Linear ±0.20 mm","precision":2,
+    "notes":["Cut blank and holes from supplied flat DXF.",
+             "Use DXF bend lines and bend schedule.",
+             "Bend angle tolerance ±1 degree."]
+  }],
+  "checks": [
+    {"id":"single_body","ref":"sensor_bracket","metric":"solids","expected":1},
+    {"id":"mounting_holes","ref":"sensor_bracket","metric":"cylindrical_face_count","diameter_mm":4.5,"expected":2},
+    {"id":"strip_width","ref":"sensor_bracket","metric":"y_mm","expected":30}
+  ]
+}

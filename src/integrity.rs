@@ -1,0 +1,76 @@
+//! Validate an owned B-rep without relying on the private ABI of cadrum::Solid.
+use anyhow::{Result, bail, ensure};
+use cadrum::Solid;
+use std::ffi::{CStr, c_char};
+
+unsafe extern "C" {
+    fn cadex_check_brep(
+        bytes: *const u8,
+        length: usize,
+        message: *mut c_char,
+        capacity: usize,
+    ) -> bool;
+    fn cadex_distance(
+        a: *const u8,
+        a_len: usize,
+        b: *const u8,
+        b_len: usize,
+        result: *mut f64,
+        message: *mut c_char,
+        capacity: usize,
+    ) -> bool;
+}
+
+fn brep(solid: &Solid) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    Solid::write_brep([solid], &mut bytes)?;
+    Ok(bytes)
+}
+
+fn native_result(ok: bool, message: &[c_char]) -> Result<()> {
+    if !ok {
+        // The caller initializes the buffer to zeros and run_occt writes with snprintf.
+        let error = unsafe { CStr::from_ptr(message.as_ptr()) };
+        bail!("{}", error.to_string_lossy());
+    }
+    Ok(())
+}
+
+pub fn validate(solid: &Solid) -> Result<()> {
+    let bytes = brep(solid)?;
+    let mut message = [0 as c_char; 256];
+    // Both buffers live throughout the call. C++ writes a bounded, NUL-terminated string on failure.
+    let ok = unsafe {
+        cadex_check_brep(
+            bytes.as_ptr(),
+            bytes.len(),
+            message.as_mut_ptr(),
+            message.len(),
+        )
+    };
+    native_result(ok, &message)
+}
+
+pub fn clearance(a: &Solid, b: &Solid) -> Result<(f64, [f64; 3], [f64; 3])> {
+    let (a, b) = (brep(a)?, brep(b)?);
+    let mut out = [f64::NAN; 7];
+    let mut message = [0 as c_char; 256];
+    // Input buffers and the seven output doubles remain live across the C call.
+    let ok = unsafe {
+        cadex_distance(
+            a.as_ptr(),
+            a.len(),
+            b.as_ptr(),
+            b.len(),
+            out.as_mut_ptr(),
+            message.as_mut_ptr(),
+            message.len(),
+        )
+    };
+    native_result(ok, &message)?;
+    ensure!(
+        out.iter().all(|x| x.is_finite()) && out[0] >= 0.,
+        "Invalid distance result"
+    );
+    Ok((out[0], [out[1], out[2], out[3]], [out[4], out[5], out[6]]))
+}

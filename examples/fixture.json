@@ -1,0 +1,135 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parts": [
+    {
+      "id": "fixture_base",
+      "parameters": {"width": 100, "depth": 60, "thickness": 10, "head_depth": 2},
+      "features": [
+        {"id": "blank", "op": "box", "size": ["width", "depth", "thickness"]},
+        {"id": "mounts", "op": "holes", "diameter": 6.6, "centers": [[6,6,0],["width-6",6,0],[6,"depth-6",0],["width-6","depth-6",0]]},
+        {"id": "guides", "op": "holes", "diameter": 6.02, "centers": [[20,30,0],[80,30,0]]},
+        {"id": "head_recesses", "op": "holes", "diameter": 10.1, "centers": [[20,30,0],[80,30,0]], "depth": "head_depth"}
+      ],
+      "datums": {
+        "left_seat": {"origin": [20,30,"head_depth"]},
+        "right_seat": {"origin": [80,30,"head_depth"]},
+        "nest_corner": {"origin": [10,10,"thickness"]}
+      }
+    },
+    {
+      "id": "locator_pin",
+      "parameters": {"head_dia": 10, "head_thickness": 1.9, "pin_dia": 5.98, "stem_length": 16},
+      "features": [
+        {"id": "turned_profile", "op": "revolve", "profile": [[0,0],["head_dia/2",0],["head_dia/2","head_thickness"],["pin_dia/2","head_thickness"],["pin_dia/2","head_thickness+stem_length"],[0,"head_thickness+stem_length"]]}
+      ],
+      "datums": {"shoulder": {"origin": [0,0,"head_thickness"]}}
+    },
+    {
+      "id": "locating_nest",
+      "parameters": {"width": 80, "depth": 40, "thickness": 8, "pocket_dia": 24.0, "pocket_depth": 4},
+      "features": [
+        {"id": "blank", "op": "box", "size": ["width","depth","thickness"]},
+        {"id": "left_guide", "op": "holes", "diameter": 6.06, "centers": [[10,20,0]]},
+        {"id": "right_guide", "op": "holes", "diameter": 6.4, "centers": [[70,20,0]]},
+        {"id": "puck_pocket", "op": "holes", "diameter": "pocket_dia", "centers": [["width/2","depth/2","thickness"]], "axis": [0,0,-1], "depth": "pocket_depth"}
+      ],
+      "datums": {"pocket_floor": {"origin": ["width/2","depth/2","thickness-pocket_depth"]}}
+    },
+    {
+      "id": "check_disc",
+      "parameters": {"diameter": 23.8, "height": 8},
+      "features": [{"id": "turned_blank", "op": "cylinder", "diameter": "diameter", "length": "height"}]
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "inspection_fixture",
+      "instances": [
+        {"id": "base", "ref": "fixture_base"},
+        {"id": "pin_L", "ref": "locator_pin", "mate": {"to": "base", "target": "left_seat", "source": "shoulder"}},
+        {"id": "pin_R", "ref": "locator_pin", "mate": {"to": "base", "target": "right_seat", "source": "shoulder"}},
+        {"id": "upper", "ref": "loaded_nest", "mate": {"to": "base", "target": "nest_corner"}}
+      ]
+    },
+    {
+      "id": "loaded_nest",
+      "instances": [
+        {"id": "nest", "ref": "locating_nest"},
+        {"id": "disc", "ref": "check_disc", "mate": {"to": "nest", "target": "pocket_floor"}}
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "base_sheet", "ref": "fixture_base", "title": "Inspection fixture base", "number": "IF-101", "revision": "A", "bore_table": true, "section_y": 30,
+      "material": "6061-T6 aluminium", "finish": "Machined and deburred", "tolerance": "+/-0.10 mm unless specified",
+      "notes": [
+        "XY coordinates refer to the left and lower edges of the top view. Machine top and bottom faces parallel within 0.05.",
+        "4X diameter 6.6 THRU. Hole axes 6.0 from adjacent outside edges at each corner.",
+        "2X diameter 6.02 +0.01/-0.00 THRU at XY (20,30) and (80,30). Guide centre coordinates +/-0.01.",
+        ["On bottom face, counterbore both guide holes diameter 10.10 +0.05/-0.00, depth ",{"expr":"head_depth"}," +/-0.02. Keep shoulders flat."],
+        "Break sharp edges 0.1 to 0.2."
+      ],
+      "callouts": [{"view": "top", "anchor": [23.01,30], "offset_mm": [4,-9], "text": "2X GUIDE / SEE NOTE 3"}]
+    },
+    {
+      "id": "pin_sheet", "ref": "locator_pin", "title": "Headed locator pin", "number": "IF-102", "revision": "A",
+      "material": "303 stainless steel", "finish": "Finish turn", "tolerance": "+/-0.05 mm unless specified",
+      "notes": [
+        ["Stem diameter ",{"expr":"pin_dia"}," +0.00/-0.01. Head diameter ",{"expr":"head_dia"}," +0.00/-0.03."],
+        ["Head thickness ",{"expr":"head_thickness"}," +/-0.02. Overall length controls. Keep stem concentric to head within 0.03 total runout."],
+        "Stem finish Ra 1.6 micrometres or better. Deburr without rounding the seating shoulder."
+      ],
+      "dimensions": [{"view":"front","axis":"y","from":[{"expr":"head_dia/2"},0],"to":[{"expr":"head_dia/2"},{"expr":"head_thickness"}],"at":9,"tolerance":"+/-0.02"}]
+    },
+    {
+      "id": "nest_sheet", "ref": "locating_nest", "title": "Lift-off inspection nest", "number": "IF-103", "revision": "A", "bore_table": true,
+      "material": "6061-T6 aluminium", "finish": "Machined and deburred", "tolerance": "+/-0.10 mm unless specified",
+      "notes": [
+        "XY coordinates measured from left and lower edges in the top view. Keep bottom face flat within 0.05.",
+        "Diameter 6.06 +0.02/-0.00 THRU at XY (10,20). Diameter 6.40 +0.05/-0.00 THRU at XY (70,20). Guide centre coordinates +/-0.01.",
+        ["Machine a flat-bottomed pocket diameter ",{"expr":"pocket_dia"}," +0.04/-0.00 at XY (",{"expr":"width/2"},",",{"expr":"depth/2"},"), depth ",{"expr":"pocket_depth"}," +/-0.05 from top. Floor finish Ra 3.2 micrometres."],
+        "Deburr both ends of guide holes. Break outside edges 0.1 to 0.2."
+      ],
+      "callouts": [{"view":"top","anchor":[{"expr":"width/2"},{"expr":"(depth+pocket_dia)/2"}],"offset_mm":[8,-8],"text":"POCKET / SEE NOTE 3"}]
+    },
+    {
+      "id": "disc_sheet", "ref": "check_disc", "title": "Removable setup disc", "number": "IF-104", "revision": "A",
+      "material": "303 stainless steel", "finish": "Finish turn", "tolerance": "+/-0.05 mm unless specified",
+      "notes": [
+        ["Turn outside diameter ",{"expr":"diameter"}," +0.00/-0.03. Keep end faces parallel within 0.03."],
+        "Face finish Ra 1.6 micrometres or better. Break both outside edges 0.1 to 0.2."
+      ]
+    },
+    {
+      "id": "installation_sheet", "ref": "inspection_fixture", "title": "Inspection fixture installation", "number": "IF-100", "revision": "A",
+      "material": "See component drawings", "finish": "Clean before assembly", "tolerance": "Part limits per IF-101 to IF-104",
+      "parts_list": true,
+      "overall_dimensions": false,
+      "exploded": {"upper":[0,0,20],"upper/disc":[0,0,14],"pin_L":[0,0,-23],"pin_R":[0,0,-23]},
+      "balloons": [
+        {"path":"upper/disc","view":"front","point":[0,-11.9,4],"offset_mm":[17,-9]},
+        {"path":"base","view":"front","point":[92,0,5],"offset_mm":[18,6]},
+        {"path":"upper/nest","view":"front","point":[10,0,4],"offset_mm":[-18,-7]},
+        {"path":"pin_L","view":"front","point":[0,-2.99,8],"offset_mm":[-14,4]}
+      ],
+      "notes": [
+        "Exploded for identification. Both pins seat from below. The nest and disc lift off from above.",
+        "Insert the pins from below. Seat both shoulders in the base counterbores. Heads must sit below the underside.",
+        "Mount the base on a flat backing plate to retain the pins. Use four M6 mounting screws, head diameter 10 max. Backing plate and mounting screws are installation items.",
+        "Lower the nest over both pins with its recess facing up. The nest seats on the base. Place the setup disc in its pocket.",
+        "Check that the disc seats flat and lifts out freely. Lift the nest vertically to remove it."
+      ]
+    }
+  ],
+  "checks": [
+    {"id":"base_mounts","ref":"fixture_base","metric":"cylindrical_face_count","diameter_mm":6.6,"expected":4},
+    {"id":"base_guides","ref":"fixture_base","metric":"cylindrical_face_count","diameter_mm":6.02,"expected":2},
+    {"id":"nest_pocket","ref":"locating_nest","metric":"cylindrical_face_count","diameter_mm":24,"expected":1},
+    {"id":"installed_items","ref":"inspection_fixture","metric":"solids","expected":5},
+    {"id":"installed_clearance","ref":"inspection_fixture","metric":"interferences","expected":0},
+    {"id":"footprint_x","ref":"inspection_fixture","metric":"x_mm","expected":100,"tolerance":0.001},
+    {"id":"footprint_y","ref":"inspection_fixture","metric":"y_mm","expected":60,"tolerance":0.001}
+  ]
+}

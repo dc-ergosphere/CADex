@@ -1,0 +1,3 @@
+# Keep the exact bytes of externally generated interoperability fixtures.
+tests/fixtures/*.step -text -whitespace
+native/*.xz -text

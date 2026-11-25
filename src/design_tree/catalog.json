@@ -1,0 +1,56 @@
+{
+  "format": "cadex-authoring/1",
+  "example_project": {
+    "format": "cadex/1",
+    "units": "mm",
+    "parameters": {"gauge":8,"allowance":0.25},
+    "materials": {"aluminum":{"name":"Aluminium","density_kg_m3":2700}},
+    "parts": [{"id":"plate","features":[
+      {"id":"stock","op":"box","size":[30,20,"gauge"]},
+      {"id":"pilot","op":"holes","diameter":3,"centers":[[5,5,0]]}
+    ]}],
+    "drawings": [{"id":"plate_sheet","ref":"plate","title":"Plate"}]
+  },
+  "feature_contexts": {
+    "empty": [],
+    "blank": [{"id":"stock","op":"box","size":[30,20,8]}],
+    "drilled_blank": [
+      {"id":"stock","op":"box","size":[30,20,8]},
+      {"id":"pilot","op":"holes","diameter":3,"centers":[[5,5,0]]}
+    ]
+  },
+  "edits": {
+    "put": {"inputs":["kind","item"],"example":{"kind":"part","item":{"id":"pin","features":[{"id":"turned","op":"cylinder","diameter":4,"length":12}]}}},
+    "remove": {"inputs":["kind","id"],"example":{"kind":"drawing","id":"plate_sheet"}},
+    "material.put": {"inputs":["name","material"],"example":{"name":"steel","material":{"name":"Steel","density_kg_m3":7850}}},
+    "material.remove": {"inputs":["name"],"example":{"name":"aluminum"}},
+    "parameter.define": {"inputs":["part","assembly","name","value"],"example":{"part":"plate","name":"pitch","value":"2*gauge"}},
+    "parameter.set": {"inputs":["part","assembly","name","value"],"example":{"name":"gauge","value":10}},
+    "parameter.remove": {"inputs":["part","assembly","name"],"example":{"name":"allowance"}},
+    "feature.append": {"inputs":["part","feature"],"example":{"part":"plate","feature":{"id":"drill","op":"holes","diameter":2,"centers":[[15,10,0]]}}},
+    "feature.insert": {"inputs":["part","before","feature"],"example":{"part":"plate","before":"pilot","feature":{"id":"drill","op":"holes","diameter":2,"centers":[[15,10,0]]}}},
+    "feature.replace": {"inputs":["part","id","feature"],"example":{"part":"plate","id":"pilot","feature":{"id":"pilot","op":"holes","diameter":4,"centers":[[5,5,0]]}}},
+    "feature.remove": {"inputs":["part","id"],"example":{"part":"plate","id":"pilot"}}
+  },
+  "features": {
+    "linked_solid": {"inputs":["ref","mode","translation","rotation"],"context":"empty","example":{"id":"master_copy","ref":"plate","translation":[10,0,0]}},
+    "box": {"inputs":["size","origin","mode"],"context":"empty","example":{"id":"block","size":[20,15,4]}},
+    "spur_gear": {"inputs":["teeth","module","pressure_angle_deg","backlash","width","bore_diameter","origin","mode"],"context":"empty","example":{"id":"teeth","teeth":20,"module":1,"width":6,"bore_diameter":5}},
+    "tube_member": {"inputs":["width","height","wall","outside_radius","length","start_miter_deg","end_miter_deg"],"context":"empty","example":{"id":"rail","width":30,"height":20,"wall":2,"length":100}},
+    "bent_strip": {"inputs":["width","thickness","legs","bends","punches","inner_radius","k_factor","origin"],"context":"empty","example":{"id":"bracket","width":20,"thickness":2,"legs":[20,15],"bends":[90],"inner_radius":3,"k_factor":0.4}},
+    "cylinder": {"inputs":["diameter","length","axis","origin","mode"],"context":"empty","example":{"id":"shaft","diameter":10,"length":30}},
+    "sphere": {"inputs":["diameter","origin","mode"],"context":"empty","example":{"id":"ball","diameter":10}},
+    "cone": {"inputs":["base_diameter","end_diameter","length","axis","origin","mode"],"context":"empty","example":{"id":"taper","base_diameter":20,"end_diameter":5,"length":16}},
+    "holes": {"inputs":["diameter","centers","axis","depth","counterbore","countersink"],"context":"blank","example":{"id":"bores","diameter":3.2,"centers":[[5,5,8],[25,5,8]],"axis":[0,0,-1],"counterbore":{"diameter":5.5,"depth":2}}},
+    "linear_pattern": {"inputs":["source","count","step"],"context":"drilled_blank","example":{"id":"repeat","source":"pilot","count":3,"step":[8,0,0]}},
+    "circular_pattern": {"inputs":["source","count","angle_step","origin","axis"],"context":"drilled_blank","example":{"id":"opposite","source":"pilot","count":2,"origin":[15,10,0]}},
+    "mirror": {"inputs":["source","origin","normal"],"context":"drilled_blank","example":{"id":"mirrored","source":"pilot","origin":[15,0,0],"normal":[1,0,0]}},
+    "shell": {"inputs":["thickness","open_faces_at"],"context":"blank","example":{"id":"shelling","thickness":-1,"open_faces_at":[[15,10,8]]}},
+    "extrude": {"inputs":["profile","plane","origin","length","mode"],"context":"empty","example":{"id":"prism","profile":[[0,0],[20,0],[12,8],[0,8]],"length":4}},
+    "revolve": {"inputs":["profile","angle","origin","mode"],"context":"empty","example":{"id":"ring","profile":[[3,0],[6,0],[6,4],[3,4]],"angle":360}},
+    "loft": {"inputs":["sections","ruled","mode"],"context":"empty","example":{"id":"transition","sections":[{"profile":{"diameter":10}},{"origin":[0,0,15],"profile":{"diameter":5}}]}},
+    "sweep": {"inputs":["path","orientation","origin","plane","profile","mode"],"context":"empty","example":{"id":"bar","profile":{"diameter":3},"path":{"start":[0,0,0],"segments":[{"to":[0,0,20]}]}}},
+    "chamfer": {"inputs":["distance","edges_at"],"context":"blank","example":{"id":"bevel","distance":1,"edges_at":[[15,0,8]]}},
+    "fillet": {"inputs":["radius","edges_at"],"context":"blank","example":{"id":"round","radius":1,"edges_at":[[15,0,8]]}}
+  }
+}

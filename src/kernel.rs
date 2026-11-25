@@ -1,0 +1,120 @@
+use cadrum::{DQuat, DVec3, Mesh, Solid, SurfaceKind, Tessellation};
+use serde_json::{Value, json};
+
+#[derive(Clone)]
+pub struct Shape(pub Vec<Solid>);
+
+pub type ProjectedLine = (bool, Vec<[f64; 2]>);
+
+impl Shape {
+    pub fn transformed(&self, m: [f64; 16]) -> Result<Self, String> {
+        let x = DVec3::new(m[0], m[4], m[8]);
+        let y = DVec3::new(m[1], m[5], m[9]);
+        let z = DVec3::new(m[2], m[6], m[10]);
+        if !m.iter().all(|v| v.is_finite())
+            || (x.length() - 1.).abs() > 1e-8
+            || (y.length() - 1.).abs() > 1e-8
+            || (z.length() - 1.).abs() > 1e-8
+            || x.cross(y).distance(z) > 1e-8
+            || m[12..] != [0., 0., 0., 1.]
+        {
+            return Err("Expected a rigid right-handed transform".into());
+        }
+        let rotation = DQuat::from_mat3(&cadrum::DMat3::from_cols(x, y, z)).normalize();
+        let (axis, angle) = rotation.to_axis_angle();
+        let translation = DVec3::new(m[3], m[7], m[11]);
+        for coordinate in translation.to_array() {
+            crate::parts::geometric_number(coordinate).map_err(|e| e.to_string())?;
+        }
+        let solids = self
+            .0
+            .iter()
+            .cloned()
+            .map(|solid| {
+                let placed = if angle.abs() > 1e-12 {
+                    solid.rotate(DVec3::ZERO, axis, angle)
+                } else {
+                    solid
+                };
+                placed.translate(translation)
+            })
+            .collect();
+        Ok(Self(solids))
+    }
+
+    pub fn compound(shapes: &[Shape]) -> Result<Self, String> {
+        if shapes.is_empty() {
+            return Err("Assembly contains no shapes".into());
+        }
+        Ok(Self(
+            shapes.iter().flat_map(|s| s.0.iter().cloned()).collect(),
+        ))
+    }
+
+    pub fn bounds(&self) -> [f64; 6] {
+        let mut lo = DVec3::splat(f64::INFINITY);
+        let mut hi = -lo;
+        for solid in &self.0 {
+            let [a, b] = solid.bounding_box();
+            lo = lo.min(a);
+            hi = hi.max(b);
+        }
+        [lo.x, lo.y, lo.z, hi.x, hi.y, hi.z]
+    }
+
+    pub fn volume(&self) -> f64 {
+        self.0.iter().map(Solid::volume).sum()
+    }
+
+    pub fn common_volume(&self, other: &Self) -> Result<f64, String> {
+        let mut total = 0.;
+        for a in &self.0 {
+            for b in &other.0 {
+                let [al, ah] = a.bounding_box();
+                let [bl, bh] = b.bounding_box();
+                if ah.cmplt(bl).any() || bh.cmplt(al).any() {
+                    continue;
+                }
+                let pieces = (a * b).build_vec().map_err(|e| e.to_string())?;
+                total += pieces.iter().map(Solid::volume).sum::<f64>();
+            }
+        }
+        Ok(total)
+    }
+
+    pub fn mesh(&self) -> Result<Mesh, String> {
+        Solid::mesh(
+            &self.0,
+            Tessellation {
+                deflection_linear: 0.025,
+                deflection_angular: 0.12,
+                relative_linear: false,
+            },
+        )
+        .map_err(|e| e.to_string())
+    }
+
+    pub fn project(&self, view: &str) -> Result<Vec<ProjectedLine>, String> {
+        let (direction, up) = match view {
+            "top" => (DVec3::Z, DVec3::Y),
+            "front" => (-DVec3::Y, DVec3::Z),
+            "right" => (DVec3::X, DVec3::Z),
+            _ => return Err(format!("Unknown view {view}")),
+        };
+        Ok(crate::projection::project(&self.mesh()?, direction, up))
+    }
+
+    pub fn measurements(&self) -> Value {
+        let b = self.bounds();
+        let cylinders:Vec<_>=self.0.iter().flat_map(Solid::iter_face).filter_map(|face|{
+            let s=face.surface()?;
+            match s.kind{
+                SurfaceKind::Cylinder{radius}=>Some(json!({"diameter_mm":radius*2.,"axis":s.axis_z.to_array(),"point_on_axis_mm":s.origin.to_array()})),
+                _=>None
+            }
+        }).collect();
+        json!({"size_mm":[b[3]-b[0],b[4]-b[1],b[5]-b[2]], "bounds_mm":b,
+            "volume_mm3":self.volume(),"area_mm2":self.0.iter().map(Solid::area).sum::<f64>(),
+            "solids":self.0.len(),"cylindrical_faces":cylinders})
+    }
+}

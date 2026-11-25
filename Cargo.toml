@@ -1,0 +1,24 @@
+[package]
+name = "cadex"
+version = "1.0.0"
+edition = "2024"
+description = "Agent-native mechanical CAD with parametric solids, assemblies and factory drawings"
+include = ["Cargo.toml", "Cargo.lock", "build.rs", "README.md", "src/**", "native/**", "docs/*.md", "examples/*.json", "tests/**/*.rs", "tests/fixtures/*.step", "tests/browser.mjs", "scripts/package-windows.ps1", ".agents/skills/cadex/SKILL.md"]
+[dependencies]
+tiny_http = "0.12"
+dxf = "0.6.2"
+base64 = "0.22"
+nalgebra = { version = "0.34", default-features = false, features = ["std"] }
+cadrum = {version = "=0.9.2", default-features = false}
+serde_json = "1"
+anyhow = "1"
+glam = "0.30"
+clap = {version="4",features=["derive"]}
+tempfile = "3"
+sha2 = "0.10"
+fs2 = "0.4"
+serde = {version="1",features=["derive"]}
+[build-dependencies]
+cc = "1"
+lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz"] }
+tar = "0.4"

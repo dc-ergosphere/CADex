@@ -1,0 +1,94 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {"frame_length":600,"frame_width":400,"frame_height":250},
+  "materials": {"tube_steel":{"name":"S275J0H steel RHS","density_kg_m3":7850}},
+  "parts":[
+    {
+      "id":"side_rail","material_id":"tube_steel",
+      "features":[{"id":"saw_blank","op":"tube_member","length":"frame_length","width":50,"height":40,"wall":3,"outside_radius":6}]
+    },
+    {
+      "id":"cross_rail","material_id":"tube_steel",
+      "features":[{"id":"saw_blank","op":"tube_member","length":"frame_width-100","width":25,"height":40,"wall":3,"outside_radius":6}]
+    },
+    {
+      "id":"corner_post","material_id":"tube_steel",
+      "parameters":{"cut_length":"frame_height-80"},
+      "features":[
+        {"id":"saw_blank","op":"tube_member","length":"cut_length","width":25,"height":25,"wall":3,"outside_radius":6},
+        {"id":"vents","op":"holes","diameter":6.5,"centers":[[12,0,12.5],["cut_length-12",0,12.5]],"axis":[0,1,0],"depth":3}
+      ]
+    }
+  ],
+  "assemblies":[
+    {
+      "id":"frame_tier",
+      "instances":[
+        {"id":"front","ref":"side_rail"},
+        {"id":"back","ref":"side_rail","translation":[0,{"expr":"frame_width-50"},0]},
+        {"id":"left","ref":"cross_rail","translation":[55,50,0],"rotation":{"axis":[0,0,1],"degrees":90}},
+        {"id":"right","ref":"cross_rail","translation":[{"expr":"frame_length-30"},50,0],"rotation":{"axis":[0,0,1],"degrees":90}}
+      ]
+    },
+    {
+      "id":"machine_frame",
+      "instances":[
+        {"id":"lower","ref":"frame_tier"},
+        {"id":"upper","ref":"frame_tier","translation":[0,0,{"expr":"frame_height-40"}]},
+        {"id":"post_FL","ref":"corner_post","translation":[55,12.5,40],"rotation":{"axis":[0,1,0],"degrees":-90}},
+        {"id":"post_FR","ref":"corner_post","translation":[{"expr":"frame_length-30"},12.5,40],"rotation":{"axis":[0,1,0],"degrees":-90}},
+        {"id":"post_BL","ref":"corner_post","translation":[55,{"expr":"frame_width-37.5"},40],"rotation":{"axis":[0,1,0],"degrees":-90}},
+        {"id":"post_BR","ref":"corner_post","translation":[{"expr":"frame_length-30"},{"expr":"frame_width-37.5"},40],"rotation":{"axis":[0,1,0],"degrees":-90}}
+      ]
+    }
+  ],
+  "drawings":[
+    {
+      "id":"side_rail_cut","ref":"side_rail","number":"MF-101","revision":"A","title":"Side rail saw blank",
+      "finish":"Deburr saw cuts","tolerance":"Cut length +/-0.25 mm","section":{"axis":"x","at":{"expr":"frame_length/2"}},
+      "notes":["Cut from 50 x 40 x 3 rectangular hollow section. Nominal outside corner radius 6. The top view shows the 50 wide face.",
+        "Saw both ends square. Maximum deviation from square 0.25 across the section. Quantity per weldment cut list."]
+    },
+    {
+      "id":"cross_rail_cut","ref":"cross_rail","number":"MF-102","revision":"A","title":"Cross rail saw blank",
+      "finish":"Deburr saw cuts","tolerance":"Cut length +/-0.25 mm","section":{"axis":"x","at":{"expr":"(frame_width-100)/2"}},
+      "notes":["Cut from 25 x 40 x 3 rectangular hollow section. Nominal outside corner radius 6. The top view shows the 25 wide face.",
+        "Saw both ends square. Maximum deviation from square 0.25 across the section. Quantity per weldment cut list."]
+    },
+    {
+      "id":"post_cut","ref":"corner_post","number":"MF-103","revision":"A","title":"Vented corner post",
+      "finish":"Deburr cuts and holes","tolerance":"Cut length +/-0.25 mm",
+      "section":{"axis":"x","at":{"expr":"cut_length/2"}},
+      "dimensions":[{"view":"front","axis":"x","from":[0,12.5],"to":[12,15.75],"at":36,"tolerance":"+/-0.25"}],
+      "callouts":[{"view":"front","bore_center":[{"expr":"cut_length-12"},12.5],"offset_mm":[-17,-12],"tolerance":"+/-0.1"}],
+      "notes":["Cut from 25 x 25 x 3 square hollow section. Nominal outside corner radius 6. Saw both ends square within 0.25 across the section.",
+        "2X diameter 6.5 +/-0.1 through near wall only. Place both centres on the same face, 12.0 +/-0.25 from nearest end, midway across the 25 face. Keep the opposite wall intact.",
+        "Deburr hole entrances and remove swarf. Keep vent holes open after finishing."]
+    },
+    {
+      "id":"tier_weld","ref":"frame_tier","number":"MF-110","revision":"A","title":"Rail tier weldment",
+      "material":"Per component drawings","finish":"Remove spatter","tolerance":"Outside size +/-1.0 mm","parts_list":true,"hidden_lines":false,
+      "notes":["Build two identical tiers. Lay both 50-wide rail faces horizontal. Seat both cross rails between the parallel side rails, 40-high faces vertical.",
+        "Set each cross rail's outer face 30.0 +/-0.5 from the nearest side rail end. Joint fit-up gap 0.5 max.",
+        "At W1, apply a 3 mm leg fillet, 25 mm long, centred on each vertical side of every cross-rail end. Eight welds per tier. Leave top and bottom mating faces flush.",
+        "After cooling, the difference between outside corner-to-corner diagonal measurements shall be 1.0 mm max."],
+      "callouts":[{"view":"top","anchor":[55,50],"offset_mm":[7,-9],"text":"W1 TYP"}]
+    },
+    {
+      "id":"frame_weld","ref":"machine_frame","number":"MF-100","revision":"A","title":"Machine frame weldment",
+      "material":"Per MF-101 through MF-103","finish":"Clean and degrease. Leave unpainted.","tolerance":"Overall size +/-1.0 mm","parts_list":true,"hidden_lines":false,
+      "notes":["Build two tiers per MF-110. Fixture all four posts vertically between the tiers, centred under the 50-wide side rails. Orient all post vents toward the front view.",
+        "Align post outer faces with cross rail outer faces, 30.0 +/-0.5 from the nearest rail end. Centre posts on side rails within 0.5. Seat both post ends; fit-up gap 0.5 max.",
+        "At W2, apply a 3 mm leg fillet all around both ends of all four posts. Eight joints. Keep vent holes open. Remove spatter from mounting faces.",
+        "After cooling, the four upper rail corners shall lie between parallel planes 1.0 mm apart. Check outside height at all four posts."],
+      "callouts":[{"view":"front","anchor":[55,40],"offset_mm":[9,-8],"text":"W2 TYP"}]
+    }
+  ],
+  "checks":[
+    {"id":"tier_member_count","ref":"frame_tier","metric":"solids","expected":4},
+    {"id":"frame_member_count","ref":"machine_frame","metric":"solids","expected":12},
+    {"id":"post_vent_count","ref":"corner_post","metric":"cylindrical_face_count","diameter_mm":6.5,"expected":2},
+    {"id":"no_overlap","ref":"machine_frame","metric":"interferences","expected":0}
+  ]
+}

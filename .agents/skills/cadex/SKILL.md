@@ -1,0 +1,16 @@
+---
+name: cadex
+description: Design and revise parametric mechanical parts, assemblies and factory drawings with the CADex CLI. Use for editable CADex projects, engineering geometry checks and manufacturing packages.
+---
+
+# CADex
+
+Use the installed `cadex` executable, or the workspace build under `target/release` or `target/debug`. The editable source is a `cadex/1` JSON document in millimetres. Check the process exit code and the JSON envelope's `ok` field. Read the payload from `result` or the failure from `error`. `cadex catalog` lists the accepted edit and part-feature inputs with executable examples. `cadex guide --help` lists the bundled reference topics. `cadex example <name>` returns a complete working project in `result`.
+
+Use `inspect` to read an existing design and its revision. `cadex tree PROJECT ID` reports an object's effective parameters, feature order, datum frames, and dependent models, drawings and checks. Assemblies also list installed occurrence paths. Express the dimensions the user expects to change as parameters. Place shared dimensions under project `parameters` so mating parts can change together. Reference them in features, datum frames and drawing anchors. A drawing coordinate can use `{"expr":"width-margin"}`. Give independently manufactured pieces separate part definitions and use occurrences for repeated hardware.
+
+For a new design, `cadex init PROJECT` creates the file. Put the edit operations in a JSON array and submit it through `cadex apply PROJECT EDITS.json --preview`. Pass `-` for the edits argument to read the array from stdin. The preview rebuilds solids, runs checks and lays out the drawings. Review the measurements and commit the same batch with `cadex apply PROJECT EDITS.json --revision SHA256` using the source revision from inspection or preview. `cadex history PROJECT` lists previous saved versions.
+
+Choose a check that tests the design intent. For example, a hole revision can be checked against the measured cylindrical faces, a fit against occurrence-to-occurrence `clearance`, and a mechanism against `sweep` at the relevant poses. A sampled motion result applies to the reported poses. A clicked point from the live viewer can be resolved against the current solid using `surface` and its occurrence path.
+
+For manufacturing handoff, include material, finish, functional tolerances and feature dimensions when specified. Use measured bore callouts, section views, exploded assembly sheets and cut lists where they communicate how the design is made. Open each rendered sheet at its intended print size and check that geometry, dimension text and leaders are legible after revisions. On a turned part, explicit diameter and axial dimensions can replace repeated overall widths by setting `overall_dimensions:false`. Record unresolved engineering choices in the response to the designer. `cadex package PROJECT OUTPUT` writes the editable source, STEP, drawings and applicable fabrication files to a new directory. The manifest identifies the source revision and drawing coverage. Use `cadex inspect-step OUTPUT/models/ID.step` to compare exported solid count, overall dimensions and volume with the design requirements.
