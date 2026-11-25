@@ -114,6 +114,27 @@ fn public_cli_diagnoses_repairs_on_copy_and_imports_with_both_assets() {
 }
 
 #[test]
+fn exact_straight_curve_with_a_c0_knot_fails_the_boolean_quality_gate() {
+    // The box edge has collinear cubic controls and an interior triple knot.
+    // It passes geometric B-rep validity even though OCCT reports C0.
+    let source = include_bytes!("fixtures/flat-c0-box.step");
+    let diag = step_repair::diagnose(source).unwrap();
+    assert_eq!(diag["valid"], true);
+    let row = &diag["solids"][0];
+    assert_eq!(row["boolean_continuity_ok"], false);
+    assert!(
+        row["boolean_continuity_error"]
+            .as_str()
+            .unwrap()
+            .contains("C0 edge")
+    );
+    let err = step_repair::repair(source, 0.001)
+        .err()
+        .expect("C0 must be reported");
+    assert!(format!("{err:#}").contains("C0 edge"));
+}
+
+#[test]
 fn valid_file_and_its_product_metadata_survive_as_identical_bytes() {
     let data = clean_block();
     let checked = step_repair::repair(&data, 0.).unwrap();
@@ -184,6 +205,80 @@ fn unsupported_files_and_concurrent_output_reservations_do_not_publish_partial_b
 }
 
 #[test]
+#[ignore = "FreeCAD downstream Boolean QA, provide CADEX_FREECAD_PYTHON and CADEX_HOLDER_STEP"]
+fn freecad_deep_checks_hold_on_repaired_holder_and_its_project_step_export() {
+    let executable = std::env::var_os("CADEX_FREECAD_PYTHON")
+        .expect("Set CADEX_FREECAD_PYTHON to FreeCAD's Python executable");
+    let original = std::env::var("CADEX_HOLDER_STEP")
+        .expect("Set CADEX_HOLDER_STEP to the original union holder.STEP");
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("model.json");
+    let shop = dir.path().join("shop.step");
+    let copy = dir.path().join("copy");
+    assert!(
+        command(&[
+            "repair-step",
+            &original,
+            copy.to_str().unwrap(),
+            "--max-deviation-mm",
+            "0.001"
+        ])
+        .0
+    );
+    assert!(command(&["init", project.to_str().unwrap()]).0);
+    assert!(
+        command(&[
+            "import-step",
+            project.to_str().unwrap(),
+            "holder",
+            &original,
+            "--repair-within-mm",
+            "0.001"
+        ])
+        .0
+    );
+    assert!(
+        command(&[
+            "export",
+            project.to_str().unwrap(),
+            "holder",
+            shop.to_str().unwrap()
+        ])
+        .0
+    );
+    let negative = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flat-c0-box.step");
+    let qa = Command::new(executable)
+        .arg("-c")
+        .arg(
+            r#"
+import sys, FreeCAD, Part
+for name in sys.argv[1:3]:
+    s = Part.read(name).Solids[0]
+    assert s.isValid() and len(s.Faces) == 37 and len(s.Edges) == 95
+    s.check(True)
+bad = Part.read(sys.argv[3]).Solids[0]
+assert bad.isValid()
+try:
+    bad.check(True)
+except ValueError as exc:
+    assert "GeomAbs_C0" in str(exc), str(exc)
+else:
+    raise AssertionError("External Boolean checker missed the C0 control")
+"#,
+        )
+        .arg(copy.join("repaired.step"))
+        .arg(shop)
+        .arg(negative)
+        .output()
+        .unwrap();
+    assert!(
+        qa.status.success(),
+        "{}",
+        String::from_utf8_lossy(&qa.stderr)
+    );
+}
+
+#[test]
 #[ignore = "optional external original SolidWorks holder, provide CADEX_HOLDER_STEP"]
 fn original_solidworks_holder_keeps_all_37_supports_and_rejects_an_insufficient_budget() {
     let path = std::env::var_os("CADEX_HOLDER_STEP")
@@ -206,6 +301,7 @@ fn original_solidworks_holder_keeps_all_37_supports_and_rejects_an_insufficient_
     let r = result.report;
     assert_eq!(r["changed_3d_edges"].as_array().unwrap().len(), 4);
     assert_eq!(r["uv_only_relations"], 12);
+    assert_eq!(r["boolean_continuity_ok"], true);
     assert_eq!(r["reopened_measurements"]["faces"], 37);
     assert_eq!(r["reopened_measurements"]["edges"], 95);
     let measured = r["sampled_surface_deviation"]["source_to_reopened"]["maximum_mm"]
