@@ -8,6 +8,8 @@ cadex tree examples/fixture.json inspection_fixture
 cadex catalog
 ```
 
+The top-level `drawing_number_used_by` maps a sheet ID to the sheets that cite its printed mark. An object's impacted drawings include consumers of those marks, including details for independent parts that must be matched or assembled together.
+
 Each object has these fields.
 
 | Field | Meaning |

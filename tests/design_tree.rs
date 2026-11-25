@@ -87,6 +87,28 @@ fn traces_definition_and_physical_occurrence_dependencies() {
 }
 
 #[test]
+fn traces_shop_mark_citations_across_independent_parts_without_recursive_notes() {
+    let mut doc = example_project();
+    doc.drawings[3]["notes"] = json!([["Follow ", {"drawing_number":"stock_sheet"}]]);
+    doc.drawings[3]["tolerance"] = json!(["Fit per ", {"drawing_number":"stock_sheet"}]);
+    doc.drawings[0]["callouts"] = json!([{"text":["See ",{"drawing_number":"spare_sheet"}]}]);
+    let model = Model::build(&doc).unwrap();
+    let report = tree(&doc, &model, None).unwrap();
+    assert_eq!(
+        report["drawing_number_used_by"]["stock_sheet"],
+        json!(["spare_sheet"])
+    );
+    assert_eq!(
+        report["objects"]["blank"]["impact"]["drawings"],
+        json!(["final_sheet", "install_sheet", "spare_sheet", "stock_sheet"])
+    );
+    assert_eq!(
+        report["objects"]["spare"]["impact"]["drawings"],
+        json!(["spare_sheet", "stock_sheet"])
+    );
+}
+
+#[test]
 fn imports_report_content_address_and_native_solid_index_without_embedding_bytes() {
     for (master, count, leaf_count, hierarchy) in [
         (

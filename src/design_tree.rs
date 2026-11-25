@@ -185,6 +185,36 @@ fn affected<'a>(
     Ok(affected)
 }
 
+/// Map an authored shop sheet to the sheets that cite its configured mark.
+fn drawing_citations(p: &Project) -> Result<BTreeMap<&str, BTreeSet<&str>>> {
+    let mut citations: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for drawing in &p.drawings {
+        let author = id(drawing)?;
+        let notes = drawing["notes"].as_array().into_iter().flatten();
+        let leaders = drawing["callouts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|c| c.get("text"));
+        let fields = ["title", "material", "finish", "tolerance"]
+            .into_iter()
+            .filter_map(|k| drawing.get(k));
+        for fragments in notes
+            .chain(leaders)
+            .chain(fields)
+            .filter_map(Value::as_array)
+        {
+            for target in fragments
+                .iter()
+                .filter_map(|f| f["drawing_number"].as_str())
+            {
+                citations.entry(target).or_default().insert(author);
+            }
+        }
+    }
+    Ok(citations)
+}
+
 fn occurrences(model: &Model, root: &str) -> Result<Vec<Value>> {
     let mut rows = Vec::new();
     let mut pending = Vec::new();
@@ -247,6 +277,7 @@ pub fn tree(p: &Project, model: &Model, selected: Option<&str>) -> Result<Value>
         .filter(|name| !parents.contains_key(**name))
         .collect();
     let globals = crate::parameters::resolve(&Default::default(), Some(&json!(p.parameters)))?;
+    let citations = drawing_citations(p)?;
     let mut objects = json!({});
     for (&name, def) in &definitions {
         if selected.is_some_and(|id| id != name) {
@@ -254,13 +285,20 @@ pub fn tree(p: &Project, model: &Model, selected: Option<&str>) -> Result<Value>
         }
         let spec = evaluated_spec(p, def.spec)?;
         let consumers = downstream(name, &parents);
+        let sheets = affected(&p.drawings, name, &consumers)?;
+        let citing_sheets = sheets
+            .iter()
+            .filter_map(|s| citations.get(s))
+            .flatten()
+            .copied();
+        let impacted_sheets: BTreeSet<_> = sheets.iter().copied().chain(citing_sheets).collect();
         let mut row = json!({
             "kind":if def.assembly {"assembly"} else {"part"},
             "parameters":spec["parameters"],
             "parameter_definitions":def.spec.get("parameters").cloned().unwrap_or_else(||json!({})),
             "datums":model.datums(name)?.as_object().cloned().unwrap_or_default(),
             "dependencies":def.dependencies, "used_by":parents.get(name).cloned().unwrap_or_default(),
-            "impact":{"objects":consumers, "drawings":affected(&p.drawings,name,&consumers)?, "checks":affected(&p.checks,name,&consumers)?}
+            "impact":{"objects":consumers, "drawings":impacted_sheets, "checks":affected(&p.checks,name,&consumers)?}
         });
         for field in ["step_product_name", "step_import", "purchase"] {
             if let Some(value) = spec.get(field) {
@@ -285,6 +323,6 @@ pub fn tree(p: &Project, model: &Model, selected: Option<&str>) -> Result<Value>
     }
     Ok(
         json!({"format":"cadex-tree/1", "units":p.units, "roots":roots, "parameters":globals,
-              "parameter_definitions":p.parameters, "objects":objects}),
+              "parameter_definitions":p.parameters, "objects":objects, "drawing_number_used_by":citations}),
     )
 }
