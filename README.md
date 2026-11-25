@@ -2,6 +2,8 @@
 
 CADex is a Rust CLI for building editable mechanical parts, mating them into assemblies and generating engineering drawings. A project is a JSON document in millimetres. The CLI rebuilds its boundary-representation solids with Open CASCADE through the Rust crate `cadrum`. The model editor, sketch solver, assembly system, drawing generator and CLI run as native Rust code. A small C++ binding calls the kernel's topology checker and distance routines. The interactive 3D viewer uses browser JavaScript bundled into the executable. Its camera controls, lighting and WebGL rendering adapt the ATK Mesh visualiser. A native Rust renderer also generates PNG captures for an agent to inspect.
 
+Use named configurations to issue several sizes from one editable master. The tooling pallet and threaded fixture examples bind installed mates and machining requirements to measured solid geometry. A service drawing can also drive an exploded 3D inspection view. [Design families](docs/configurations.md) ? [Measured datums](docs/geometric-datums.md) ? [Threaded interfaces](docs/threads.md)
+
 ## Build and try it
 
 For the Windows x86-64 release, extract the ZIP and run `.\cadex.exe --help` from its directory. To build from source, use a Rust toolchain and the MSVC C++ build tools. The first build downloads the kernel package.

@@ -2,6 +2,16 @@
 
 CADex uses separate checks for geometric integrity, design intent, interchange and shop-sheet output. This record includes the original Windows x86-64 release and subsequent design qualifications.
 
+## Configured mechanisms and installed interfaces, CADex 1.6.0
+
+The conveyor and XY stage each have an editable master with two named sizes. Each issued member carries a standalone project, physical bill of materials, STEP files, vector drawings and interactive views. A guarded materialisation reproduced the issued project bytes. Replacing one real print with the other size's print made that member fail the family audit. [Named configurations](configurations.md)
+
+The reversible tooling pallet locates an imported supplier part from its mounting plane and cylindrical seats. In the changed supplier STEP, the selected underside moved 2.25 mm and the two register diameters changed. FreeCAD measured 0.020 mm nominal radial pin clearance and 6 mm of exposed locating length at both index settings. Reordering the STEP faces and adding an unrelated hole preserved the selected datum. [Tooling pallet and independent readback](geometric-datums-qualification.md)
+
+The two clamp screws in the vacuum fixture have opposite hands and the same nominal diameter. Changing the shoe thickness from 8 to 10 mm reduced full-thread engagement from 9.5 to 7.5 mm. The factory sheets and hole chart distinguish the two hands. The geometry uses a smooth tap-drill bore and major-diameter stud. Hand and pitch are specified machining requirements. [Threaded interfaces](threads.md)
+
+The service-view test covered the two fixture disassembly drawings and the XY stage. A 50% disc lift placed its balloon 11 mm above the installed anchor. The two guide-withdrawal balloon leaders on sheet IF-S02 agreed with the corresponding native model anchors within 0.001 mm in the drawing plane. WebGL2 and Canvas2D both retained installed and displayed coordinates when picking displaced faces. [Exploded inspection](viewer.md)
+
 ## Machining setups and formed components, CADex 1.5.0
 
 Three designs exercise the connection between the installed 3D geometry and the instructions used to manufacture it.
