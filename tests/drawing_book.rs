@@ -162,9 +162,9 @@ fn mixed_papers_follow_authored_order_or_explicit_ids_and_match_individual_vecto
                 && page.stream.contains(" l\n")
                 && page.stream.contains(" Tf ")
         );
-        for dim in 0..2 {
-            let actual_mm = page.media[dim + 2] * 25.4 / 72.;
-            assert!((actual_mm - sizes[index][dim]).abs() < 0.00001);
+        for (extent, expected) in page.media[2..].iter().zip(sizes[index]) {
+            let actual_mm = extent * 25.4 / 72.;
+            assert!((actual_mm - expected).abs() < 0.00001);
         }
         let (ok, single) = cli(dir, &["export", "project.json", id, "single.pdf"]);
         assert!(ok, "{single}");
