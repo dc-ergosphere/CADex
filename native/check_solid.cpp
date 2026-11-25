@@ -2,6 +2,9 @@
 #include "bridge.hxx"
 #include <BOPAlgo_ArgumentAnalyzer.hxx>
 #include <BRepCheck_Analyzer.hxx>
+#include <BRepCheck_Result.hxx>
+#include <BRepCheck.hxx>
+#include <TopExp.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRep_Tool.hxx>
 #include <BRepBndLib.hxx>
@@ -15,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include "step_trim.hxx"
+#include "step_repair.hxx"
 
 extern "C" bool cadex_step_trim_copy(const unsigned char* bytes, std::size_t length,
                                     void* output, void (*append)(void*, const char*, std::size_t),
@@ -33,6 +37,67 @@ extern "C" bool cadex_step_trim_copy(const unsigned char* bytes, std::size_t len
         if (input.peek() != std::char_traits<char>::eof()) result << input.rdbuf();
         const std::string encoded = result.str();
         append(output, encoded.data(), encoded.size());
+    });
+}
+
+extern "C" bool cadex_topology_issues(const unsigned char* bytes, std::size_t len, void* ctx,
+        void (*report)(void*,int,int,int,int,const char*), char* message, std::size_t capacity) noexcept {
+    return run_occt(message,capacity,[&] {
+        const auto solid=read_solid(bytes,len);
+        BRepCheck_Analyzer check(solid,true,false,true);
+        NCollection_IndexedMap<TopoDS_Shape,TopTools_ShapeMapHasher> maps[8];
+        for(int t=TopAbs_SOLID;t<=TopAbs_VERTEX;++t)
+            TopExp::MapShapes(solid,TopAbs_ShapeEnum(t),maps[t]);
+        for(int t=TopAbs_SOLID;t<=TopAbs_VERTEX;++t) for(int i=1;i<=maps[t].Extent();++i) {
+            const auto result=check.Result(maps[t](i));
+            if(result.IsNull()) continue;
+            const auto emit=[&](const auto& errors,const TopoDS_Shape& context) {
+                for(auto status:errors) if(status!=BRepCheck_NoError) {
+                    std::ostringstream name; BRepCheck::Print(status,name);
+                    const int ct=int(context.ShapeType());
+                    report(ctx,t,i,ct,maps[ct].FindIndex(context),name.str().c_str());
+                }
+            };
+            emit(result->Status(),maps[t](i));
+            for(result->InitContextIterator();result->MoreShapeInContext();result->NextShapeInContext()){
+                const auto context=result->ContextualShape();
+                if(!context.IsNull() && int(context.ShapeType())<=TopAbs_VERTEX && !context.IsSame(maps[t](i)))
+                    emit(result->StatusOnShape(),context);
+            }
+        }
+    });
+}
+
+extern "C" bool cadex_repair_analysis(const unsigned char* bytes, std::size_t len, bool repair,
+                                      double cap, void* ctx, TrimObserver report,
+                                      void (*write)(void*,const char*,std::size_t),
+                                      char* message, std::size_t capacity) noexcept {
+    return run_occt(message,capacity,[&] {
+        std::istringstream input(std::string(reinterpret_cast<const char*>(bytes),len),
+                                 std::ios::in | std::ios::binary);
+        TopoDS_Shape shape;
+        BinTools::Read(shape,input);
+        if(shape.IsNull()) throw std::runtime_error("Empty B-rep");
+        cadex_analyse_trims(shape,repair,cap,ctx,report);
+        if(repair) {
+            std::ostringstream output(std::ios::out | std::ios::binary);
+            BinTools::Write(shape,output);
+            if (input.peek()!=std::char_traits<char>::eof()) output<<input.rdbuf();
+            const auto data=output.str();
+            write(ctx,data.data(),data.size());
+        }
+    });
+}
+
+extern "C" bool cadex_repair_sample(const unsigned char* a, std::size_t alen,
+                                    const unsigned char* b, std::size_t blen,
+                                    const unsigned char* corrected, std::size_t clen,
+                                    double cap, double* metrics,
+                                    char* message, std::size_t capacity) noexcept {
+    return run_occt(message,capacity,[&] {
+        const auto reopened=read_solid(b,blen);
+        metrics[4]=cadex_exchange_curve_bound(read_solid(corrected,clen),reopened);
+        cadex_compare_trims(read_solid(a,alen),reopened,cap,metrics);
     });
 }
 

@@ -16,7 +16,7 @@ sdk = Path(sys.argv[1]).resolve()
 inc = sdk / "inc"
 inputs = [*native.glob("*.cpp"), *native.glob("*.hxx")]
 files = {}
-includes = re.compile(rb'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
+includes = re.compile(rb'^\s*#\s*(?:include\s*|define\s+\w+\s+)[<"]([^>"]+)[>"]', re.MULTILINE)
 while inputs:
     for name in includes.findall(inputs.pop().read_bytes()):
         name = name.decode("ascii")

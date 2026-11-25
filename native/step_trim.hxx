@@ -1,6 +1,12 @@
 #pragma once
 
 class TopoDS_Shape;
+class TopoDS_Face;
+class TopoDS_Edge;
+class gp_Cylinder;
+
+double cadex_trim_discrepancy(const TopoDS_Edge&, const TopoDS_Face&);
+bool cadex_refine_cylindrical_trim(const TopoDS_Face&, const TopoDS_Edge&, const gp_Cylinder&);
 
 // Re-express spline-edge trims on cylinders without changing 3D geometry.
 // The caller owns an independent, deserialized copy of the shape.

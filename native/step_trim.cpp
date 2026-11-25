@@ -65,13 +65,15 @@ occ::handle<Geom2d_BSplineCurve> projected_trim(
     return new Geom2d_BSplineCurve(poles, knots, multiplicity, 3);
 }
 
-double discrepancy(const TopoDS_Edge& edge, const TopoDS_Face& face) {
+}
+
+double cadex_trim_discrepancy(const TopoDS_Edge& edge, const TopoDS_Face& face) {
     BRepLib_CheckCurveOnSurface check(edge, face);
     check.Perform();
     return check.IsDone() ? check.MaxDistance() : std::numeric_limits<double>::infinity();
 }
 
-bool refine(const TopoDS_Face& face, const TopoDS_Edge& edge, const gp_Cylinder& cylinder) {
+bool cadex_refine_cylindrical_trim(const TopoDS_Face& face, const TopoDS_Edge& edge, const gp_Cylinder& cylinder) {
     if (BRep_Tool::Degenerated(edge) || BRep_Tool::IsClosed(edge, face)
         || !BRep_Tool::SameParameter(edge) || !BRep_Tool::SameRange(edge)) return false;
     double first, last, uv_first, uv_last;
@@ -79,12 +81,12 @@ bool refine(const TopoDS_Face& face, const TopoDS_Edge& edge, const gp_Cylinder&
     if (curve.IsNull() || !(first < last)) return false;
     const auto original = BRep_Tool::CurveOnSurface(edge, face, uv_first, uv_last);
     if (original.IsNull() || first != uv_first || last != uv_last) return false;
-    const double initial = discrepancy(edge, face);
+    const double initial = cadex_trim_discrepancy(edge, face);
     if (!std::isfinite(initial) || initial < Precision::Confusion() * 0.75) return false;
     const double tolerance = BRep_Tool::Tolerance(edge);
     const double target = 0.9 * std::min({initial, tolerance, Precision::Confusion()});
     std::vector<double> spans{first};
-    for (int i = 1; i <= curve->NbKnots(); ++i) {
+    for (int i = 2; i < curve->NbKnots(); ++i) {
         const double knot = curve->Knot(i);
         if (knot > first && knot < last) spans.push_back(knot);
     }
@@ -96,11 +98,10 @@ bool refine(const TopoDS_Face& face, const TopoDS_Edge& edge, const gp_Cylinder&
          divisions *= 2) {
         const auto candidate = projected_trim(cylinder, *curve, *original, spans, divisions);
         builder.UpdateEdge(edge, candidate, face, tolerance);
-        if (discrepancy(edge, face) <= target) return true;
+        if (cadex_trim_discrepancy(edge, face) <= target) return true;
         builder.UpdateEdge(edge, original, face, tolerance);
     }
     return false;
-}
 }
 
 bool cadex_refine_cylindrical_trims(const TopoDS_Shape& shape) {
@@ -111,7 +112,7 @@ bool cadex_refine_cylindrical_trims(const TopoDS_Shape& shape) {
         if (surface.GetType() != GeomAbs_Cylinder) continue;
         const auto cylinder = surface.Cylinder();
         for (TopExp_Explorer es(face, TopAbs_EDGE); es.More(); es.Next()) {
-            if (refine(face, TopoDS::Edge(es.Current()), cylinder)) changed = true;
+            if (cadex_refine_cylindrical_trim(face, TopoDS::Edge(es.Current()), cylinder)) changed = true;
         }
     }
     return changed;

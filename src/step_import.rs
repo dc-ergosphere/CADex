@@ -1,5 +1,5 @@
 //! Reconstruct named product usage and rigid STEP assembly placements.
-mod records;
+pub(crate) mod records;
 use crate::project::{self, Project};
 use crate::step::Signature;
 use anyhow::{Context, Result, bail, ensure};

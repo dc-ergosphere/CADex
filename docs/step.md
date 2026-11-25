@@ -1,5 +1,36 @@
 # STEP exchange
 
+## Diagnose and repair trim errors
+
+`diagnose-step` reads the incoming STEP and reports strict native B-rep validity, indexed topology failures and measured edge-to-face-trim discrepancies for each translated solid. Read `result.valid` to distinguish a completed diagnosis from a valid shape. Each index refers to the original solid's one-based OCCT topology traversal. STEP entity labels use a separate numbering scheme.
+
+```sh
+cadex diagnose-step incoming.step
+cadex repair-step incoming.step checked-copy --max-deviation-mm 0.001
+cadex inspect-step checked-copy/repaired.step
+cadex import-step vendor.json holder incoming.step --repair-within-mm 0.001
+```
+
+Choose the maximum drift from the part's tolerances. Both correction commands require an explicit value in millimetres. The ordinary `import-step` continues to require valid solids. The opt-in import evaluates the original input, embeds both complete STEP byte streams by SHA-256 and attaches the evidence to the imported root's `step_import.repair`. Project validation verifies both embedded hashes. Downstream features can use the checked solid as their base.
+
+A successful `repair-step` publishes three files together in a new directory. An existing path or a failed verification stops publication. `source.step` retains every original byte, including product data and styling. `repaired.step` contains the checked solid. `repair.json` records the original path, both hashes, changed edges and faces, local tolerances, measurements and drift checks. A valid incoming file passes through byte for byte, including any assembly hierarchy. A rewritten STEP is a new geometry exchange file. Use `source.step` for the supplier's original metadata.
+
+### Supported corrections
+
+The correction handles one hosted manifold solid bounded by planes and cylinders. It can reparameterize a spline trim on a cylinder while keeping the 3D curve. A misplaced polynomial cubic or lower-degree 3D spline can also be corrected at the intersection of two cylinders. The fitter retains the small cylinder's azimuth, computes both intersections along its generator and requires a single branch inside the budget. It retains existing vertices, face supports and topology. It rejects ambiguous branches, unsupported surface types, unmatched topology order and incomplete verification.
+
+The repaired in-memory solid and its STEP readback must both pass strict topology, closed-shell, positive-volume and self-intersection checks. Readback compares every ordered face support, topology count and local vertex, edge and face tolerance. The tolerance comparison allows numerical roundoff of the larger of 0.0000000000001 mm and one billionth of the original value. It guards the volume change, coordinate extents and both directed sets of trimmed-face samples. Three measurements in `repair.json` answer different engineering questions.
+
+| Field | Meaning |
+| --- | --- |
+| `continuous_3d_edge_control_bound_mm` | A numerical upper bound on paired 3D edge positions. Cubic spline differences lie in the convex hull of their control-point differences on each knot span. STEP translation adds a separate bound from line endpoints, circular sweeps or positive-weight rational Bezier spans. Floating-point padding is included. |
+| `sampled_surface_deviation` | Maximum measured distance to the corresponding *trimmed face* in each direction. Samples include the spatial edge, the independent face-boundary curve and classified interior points. Sampling leaves the continuous face-interior Hausdorff distance unproven. |
+| `changes[].final_curve_to_trim_mm` | OCCT's numerical maximum discrepancy between a corrected 3D edge and its face parameterization. Each repaired relation must fit its existing edge tolerance. |
+
+The public regression uses a 24 mm diameter, 14 mm long cylinder with a 6 mm transverse bore at mid-height. Its independently generated STEP contains a deliberately misplaced cubic control point on the cylinder intersection. Run `cargo test --release --locked --test step_repair` to reproduce diagnosis, bounded correction, provenance, overwrite protection and rejection of a tighter cap. [Fixture](../tests/fixtures/cross_drilled_trim.step)
+
+## Import a vendor part or assembly
+
 Import a vendor assembly into an existing project under a CADex ID. The example uses a fixture supplied with the source distribution.
 
 ```sh
