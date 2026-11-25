@@ -34,10 +34,11 @@ Each `holes` row has the located centre, machine X/Y, measured inward axis when 
 
 ## Produce and revise a chart
 
-The bundled `drill-block` project has a local setup and a second setup on a block tilted 30 degrees in an assembly. They share the same physical zero and XY convention.
+The bundled `drill-block` project has a local setup and a second setup on a block tilted 30 degrees in an assembly. They share the same physical zero and XY convention. In PowerShell, save the project from the JSON response and generate its shop files with the following commands.
 
-```text
-cadex example drill-block | jq .result > block.json
+```powershell
+(cadex example drill-block | ConvertFrom-Json).result |
+    ConvertTo-Json -Depth 64 | Set-Content -Encoding utf8 block.json
 cadex hole-map block.json installed_setup --csv installed.csv --pdf installed.pdf
 cadex export block.json inclined_station installed.step
 cadex package block.json shop
