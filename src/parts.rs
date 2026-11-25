@@ -297,6 +297,7 @@ impl Feature<'_> {
             "linked_solid" => placed_link(self.fields, self.params, self.links),
             "spur_gear" => crate::gears::build(self.fields, self.params),
             "spur_rack" => crate::gears::rack::build(self.fields, self.params),
+            "helical_thread" => self.helical_thread(origin),
             "bent_strip" | "flanged_tray" => crate::sheet_metal::folded(self.fields, self.params),
             "box" => {
                 let size = DVec3::from_array(coords(&self.fields["size"], self.params)?);
@@ -352,6 +353,67 @@ impl Feature<'_> {
             "loft" => profiles::loft(self.fields, self.params),
             _ => bail!("unknown primitive {}", self.op),
         }
+    }
+    fn helical_thread(&self, origin: DVec3) -> Result<Solid> {
+        let major = self.positive("major_diameter")?;
+        let minor = self.positive("minor_diameter")?;
+        let pitch = self.positive("pitch")?;
+        let length = self.positive("length")?;
+        let crest = self.positive("crest_width")?;
+        let root = self.positive("root_width")?;
+        ensure!(
+            major - minor > 2e-7,
+            "major_diameter must exceed minor_diameter"
+        );
+        ensure!(
+            pitch - crest - root > 2e-7,
+            "two thread flanks must fit between the crest and root flats"
+        );
+        let left = match self.fields.get("hand") {
+            None => false,
+            Some(v) if v == "right" => false,
+            Some(v) if v == "left" => true,
+            _ => bail!("hand must be right or left"),
+        };
+        let axis = self.axis()?;
+        let reference = match self.fields.get("phase_direction") {
+            Some(v) => {
+                let radial = DVec3::from_array(coords(v, self.params)?)
+                    .try_normalize()
+                    .context("phase_direction must have a direction")?;
+                ensure!(
+                    axis.dot(radial).abs() < 1e-8,
+                    "phase_direction must be perpendicular to axis"
+                );
+                radial
+            }
+            None if axis.x.abs() > 0.99 => DVec3::Y,
+            None => DVec3::X,
+        };
+        let tangent = axis.cross(reference).normalize();
+        let radial = tangent.cross(axis);
+        let phase = self
+            .fields
+            .get("phase_deg")
+            .map(|v| value(v, self.params))
+            .transpose()?
+            .unwrap_or(0.)
+            .rem_euclid(360.)
+            .to_radians();
+        let (sin, cos) = phase.sin_cos();
+        let radial = radial * cos + tangent * sin;
+        let orientation =
+            cadrum::DQuat::from_mat3(&cadrum::DMat3::from_cols(radial, axis.cross(radial), axis))
+                .normalize();
+        let mut tool =
+            crate::kernel::helical_thread(major / 2., minor / 2., pitch, length, crest, root)?;
+        if left {
+            tool = tool.mirror(DVec3::ZERO, DVec3::Y);
+        }
+        if let Some((direction, angle)) = crate::kernel::axis_angle(orientation.to_array()) {
+            tool = tool.rotate(DVec3::ZERO, DVec3::from_array(direction), angle);
+        }
+        Ok(tool.translate(origin))
     }
     fn drill(&self, mut stock: Solid, placement: &Placement) -> Result<Solid> {
         let axis = placement.direction(self.axis()?);
@@ -479,6 +541,7 @@ impl Feature<'_> {
                     | "linked_solid"
                     | "spur_gear"
                     | "spur_rack"
+                    | "helical_thread"
                     | "cylinder"
                     | "cone"
                     | "sphere"

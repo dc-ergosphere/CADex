@@ -298,6 +298,9 @@
             .motion-control { display: grid; grid-template-columns: 1fr 90px; align-items: center; gap: 5px 8px; }
             .motion-control input[type="number"] { min-width: 0; background: #171e25; border: 1px solid var(--line); border-radius: 4px; padding: 6px; }
             .motion-control input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+            .motion-control label { overflow-wrap: anywhere; }
+            .motion-control small { grid-column: 1 / -1; color: var(--dim); }
+            #motion-turn-sense { margin: 0; color: var(--dim); }
             #motion-status { color: var(--dim); }
             #motion-reset { align-self: start; }
             #motion-open[aria-pressed="true"] { border-color: var(--accent); }
@@ -657,6 +660,7 @@
                 <aside id="motion-panel" aria-label="Joint motion" hidden>
                     <div class="heading">Joint motion<button id="motion-close" aria-label="Close motion controls">Close</button></div>
                     <div id="motion-controls"></div>
+                    <p id="motion-turn-sense" hidden>Zero turns is the authored pose. Positive turns follow the right-hand rule about the joint’s +Z axis.</p>
                     <button id="motion-reset" disabled>Restore authored pose</button>
                     <output id="motion-status" aria-live="polite"></output>
                 </aside>

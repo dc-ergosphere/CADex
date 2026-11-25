@@ -196,8 +196,55 @@ window.addEventListener("hashchange", (event) => {
     applyExplodeLink(previous);
     if (previous.has("section") && !new URLSearchParams(location.hash.slice(1)).has("section")) setCut(NaN);
     else applySectionLink();
+    applyReviewVisibility(previous);
     applyDimensionLink(previous);
+    applyDetailCamera(previous);
 });
+
+// Open an installed pair and a physical region of interest straight from a
+// review link. Model coordinates keep close-ups meaningful on different screens.
+function applyReviewVisibility(previous) {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const paths = params.getAll("show");
+    if (!paths.length && !previous?.has("show")) return;
+    if (paths.some(path => !occurrences.has(path))) return;
+    const chosen = new Set(paths);
+    for (const o of occurrences.values())
+        o.visible = paths.length ? chosen.has(o.path) : (data.regionStyles?.[o.part]?.visible ?? true);
+    syncVisibility();
+    fit();
+}
+function applyDetailCamera(previous) {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (!params.has("drawing") && (params.has("overall") || previous?.has("overall"))) {
+        el("dimension-overall").checked = params.get("overall") !== "0";
+        fit();
+    }
+    const raw = params.get("detail");
+    if (!raw) {
+        if (previous?.has("detail")) fit();
+        return;
+    }
+    const fields = raw.split(",");
+    const [x,y,z,halfHeight,yawDeg,pitchDeg] = fields.map(Number);
+    if (fields.length !== 6 || fields.some(v => !v.trim() || !Number.isFinite(Number(v))) ||
+        halfHeight < 1e-7 || Math.abs(pitchDeg) > 90) return;
+    const nextTarget = local([x,y,z]);
+    const span = halfHeight / radius;
+    if (!nextTarget.every(Number.isFinite) || !Number.isFinite(span)) return;
+    target = nextTarget;
+    yaw = (yawDeg % 360) * Math.PI/180;
+    pitch = pitchDeg * Math.PI/180;
+    perspective = params.get("projection") === "perspective";
+    el("projection").value = perspective ? "perspective" : "orthographic";
+    el("view").value = Object.keys(views).find(v => Math.abs(views[v][0]-yaw)<1e-8 &&
+        Math.abs(views[v][1]-pitch)<1e-8) ?? "custom";
+    framed = false;
+    fitWithDimensions = false;
+    fitExtents = [0,span/1.25,0];
+    zoom = 1;
+    resize();
+}
 function notice() {
     const n = el("notice");
     n.textContent = graphicsProblem || liveProblem;
@@ -920,6 +967,15 @@ function currentViewUrl() {
         if (path) params.set("drawingOccurrence", path);
         if (!el("dimension-overall").checked) params.set("overall", "0");
     }
+    const visible = Array.from(occurrences.values()).filter(o => o.visible);
+    params.delete("show");
+    if (visible.length && visible.length < occurrences.size)
+        for (const o of visible) params.append("show",o.path);
+    if (!el("dimension-overall").checked) params.set("overall","0");
+    const focalPoint = target.map((v,k)=>v*radius+center[k]);
+    const detail = [...focalPoint, halfSpan*radius/zoom, yaw*180/Math.PI, pitch*180/Math.PI];
+    params.set("detail",detail.map(v=>Number(v.toPrecision(12))).join(","));
+    if (perspective) params.set("projection","perspective"); else params.delete("projection");
     url.hash = params.toString();
     return url.href;
 }
@@ -1417,14 +1473,18 @@ function live() {
     if (!data.revision) {
         applyExplodeLink();
         applySectionLink();
+        applyReviewVisibility();
         applyDimensionLink();
+        applyDetailCamera();
         el("connection").textContent = "Offline model";
         return;
     }
     if (!restore()) {
         applyExplodeLink();
         applySectionLink();
+        applyReviewVisibility();
         applyDimensionLink();
+        applyDetailCamera();
     }
     const status = el("connection"),
         dot = el("connection-dot");

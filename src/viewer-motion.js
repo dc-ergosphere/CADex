@@ -80,10 +80,69 @@ function setMotionInputs() {
 }
 function resetMotion() {
     for (const input of motionInputs.values()) {
-        input.value=input.control.value;
-        input.number.value=input.slider.value=String(input.value);
+        syncMotionDriver(input, input.control.value);
     }
     setMotionInputs();
+}
+function syncMotionDriver(state, value, editing) {
+    state.value = value;
+    for (const input of [state.number, state.slider]) {
+        if (input !== editing) input.value = String(value);
+    }
+    for (const {input, mmPerTurn} of state.rotations) {
+        input.value = String((value - state.control.value) / mmPerTurn);
+    }
+}
+function addTurnControls(row, state) {
+    const {control} = state;
+    if (control.unit !== "mm") return;
+    for (const joint of data.motion.joints) {
+        if (joint.kind !== "revolute" || joint.terms.length !== 1) continue;
+        const {control: driver, scale: degreesPerMm} = joint.terms[0];
+        if (driver !== control.id || !degreesPerMm || !Number.isFinite(degreesPerMm)) continue;
+        const mmPerTurn = 360 / degreesPerMm;
+        const turnsAtMin = (control.min - control.value) / mmPerTurn;
+        const turnsAtMax = (control.max - control.value) / mmPerTurn;
+        if (![turnsAtMin, turnsAtMax, mmPerTurn].every(Number.isFinite)) continue;
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = String(Math.min(turnsAtMin, turnsAtMax));
+        input.max = String(Math.max(turnsAtMin, turnsAtMax));
+        input.step = "any";
+        input.value = "0";
+        input.dataset.motionTurns = joint.path;
+        input.id = state.number.id + "-turns-" + state.rotations.length;
+        const label = document.createElement("label");
+        label.htmlFor = input.id;
+        label.textContent = joint.path + " (turns)";
+        const lead = document.createElement("small");
+        lead.id = input.id + "-lead";
+        lead.textContent = "+1 turn changes " + control.label + " by " + mm(mmPerTurn) + ".";
+        input.setAttribute("aria-describedby", "motion-turn-sense " + lead.id);
+        input.onchange = () => {
+            const turns = input.valueAsNumber;
+            // Exact endpoints avoid floating-point overshoot when the lead is fractional.
+            const value = turns === turnsAtMin ? control.min : turns === turnsAtMax ? control.max
+                : control.value + turns * mmPerTurn;
+            if (!input.validity.valid || !Number.isFinite(value) || value < control.min || value > control.max) {
+                const limits = input.min + " to " + input.max + " turns";
+                syncMotionDriver(state, state.value);
+                el("motion-status").textContent = joint.path + " allows " + limits + ". The pose is unchanged.";
+                return;
+            }
+            syncMotionDriver(state, value);
+            setMotionInputs();
+        };
+        input.onkeydown = (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                input.blur();
+            }
+        };
+        row.append(label, input, lead);
+        state.rotations.push({input, mmPerTurn});
+        el("motion-turn-sense").hidden = false;
+    }
 }
 function configureMotion() {
     if (!data.motion?.controls?.length) return;
@@ -96,7 +155,7 @@ function configureMotion() {
         row.className="motion-control";
         label.textContent=control.label+" ("+control.unit+")";
         const number=document.createElement("input"), slider=document.createElement("input");
-        const state={control,number,slider,value:control.value};
+        const state={control,number,slider,value:control.value,rotations:[]};
         motionInputs.set(control.id,state);
         number.type="number"; slider.type="range"; number.id="motion-value-"+motionInputs.size;
         label.htmlFor=number.id;
@@ -106,8 +165,7 @@ function configureMotion() {
             input.setAttribute("aria-label",label.textContent);
             input.oninput=()=>{
                 if (!input.validity.valid || !Number.isFinite(input.valueAsNumber)) return;
-                state.value=input.valueAsNumber;
-                (input===slider ? number : slider).value=input.value;
+                syncMotionDriver(state, input.valueAsNumber, input);
                 setMotionInputs();
             };
         }
@@ -118,6 +176,7 @@ function configureMotion() {
             } else if (state.value!==number.valueAsNumber) number.oninput();
         };
         row.append(label,number,slider);
+        addTurnControls(row,state);
         el("motion-controls").append(row);
     }
 }

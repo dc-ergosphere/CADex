@@ -1,6 +1,6 @@
 [package]
 name = "cadex"
-version = "1.9.0-alpha.1"
+version = "1.9.0-alpha.2"
 edition = "2024"
 description = "Agent-native mechanical CAD with parametric solids, assemblies and factory drawings"
 include = ["Cargo.toml", "Cargo.lock", "build.rs", "README.md", "src/**", "native/**", "third-party/**", "docs/*.md", "examples/*.json", "examples/*.csv", "tests/**/*.rs", "tests/fixtures/*.step", "tests/*.mjs", "scripts/package-windows.ps1", "scripts/qualify-*.ps1", "scripts/qualify-*.py", "scripts/check-*.py", ".agents/skills/cadex/SKILL.md"]

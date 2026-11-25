@@ -1,6 +1,26 @@
 # Threaded parts and installed interfaces
 
-CADex can bind an explicitly specified single-start ISO metric thread to an actual cylindrical bore or shaft. The STEP model represents the tap-drill bore or the nominal major diameter as a smooth solid. The project, shop drawing and setup chart carry the thread designation and full-thread extent.
+CADex supports explicit thread designations on smooth cylindrical bores and shafts, and a `helical_thread` solid feature for geometry that must carry the thread into STEP. A smooth-envelope design can carry the thread designation and full-thread extent on the project, shop drawing and setup chart.
+
+## Make a helical solid or tap a mating part
+
+A `helical_thread` builds a filled, single-start screw form with two equal straight flanks and flat crest and root lands. The example defines a 3.5-turn right-hand external thread on the positive X axis. An ordinary feature union attaches it to a journal.
+
+```json
+{
+  "id": "lead_thread", "op": "helical_thread",
+  "origin": [12, 0, 0], "axis": [1, 0, 0], "phase_direction": [0, 1, 0],
+  "major_diameter": 5.94, "minor_diameter": 4.78,
+  "length": 3.5, "pitch": 1, "crest_width": 0.125,
+  "root_width": "1-0.125-(5.94-4.78)/sqrt(3)", "hand": "right"
+}
+```
+
+The widths are axial distances in a section through the axis. Each flank projects `(pitch-crest_width-root_width)/2` along the axis. For a 60° included angle, set `root_width = pitch-crest_width-(major_diameter-minor_diameter)/sqrt(3)`. Both flats and the two remaining flanks require positive widths. One feature supports up to 1000 turns, including a partial last turn. Planar end cuts occur at stations zero and `length`. Reliefs, entry chamfers and tooling runout can be separate features.
+
+At the start plane, the middle of the crest points along `phase_direction` rotated by `phase_deg` about the positive axis. The angle defaults to zero. A right-hand crest advances along the axis by one pitch for each positive revolution. Specify `"hand":"left"` to reverse the advance. Supply a perpendicular `phase_direction` when clocking a pair. Its default is the projection of global +X onto the start plane, or +Y when the absolute X component of the unit axis exceeds 0.99.
+
+To tap a body, set `"mode":"cut"` and use the dimensions of the **space** occupied by the cutter. Its major diameter creates the female root, and its minor diameter creates the female crest. Clock its deep groove to receive the male crest, and give their flanks clearance. For right-hand, parallel axes, an axial separation `s` between their start planes requires a positive `360*s/pitch` degree change to the cutter's starting phase. A nonrotating nut can then advance a distance `d` while the axially fixed screw rotates `-360*d/pitch` degrees.
 
 ## Mark the surface and full-thread interval
 
@@ -77,3 +97,11 @@ cadex verify-package shop --manufacturing
 ```
 
 The nominal 8 mm shoe gives each screw 9.5 mm of full-thread overlap and 7 mm of clearance to the end of the full-diameter drilled section. Increasing shoe thickness to 10 mm moves the screw tips out 2 mm and reduces overlap to 7.5 mm. A 15 mm shoe fails the documented 7 mm engagement minimum.
+
+## Inspect mating material on a line
+
+Use `material-line PROJECT ASSEMBLY FIRST SECOND --from X Y Z --to X Y Z` to intersect a finite, directed probe with two installed B-reps. The coordinates and all reported stations are in millimetres. Each returned interval lists the occurrence paths occupying it. An empty list indicates free space. Two owners indicate common material. The calculation classifies the interiors between trimmed-face crossings with a resolution of 0.0000001 mm; offset a probe that follows a face. The result describes this line only. For the minimum distance over both solids use `clearance`.
+
+```sh
+cadex material-line examples/xy-stage-threaded.json xy_stage spindle slide/block --from 24.19 2.320948 22.34 --to 35.81 2.320948 22.34
+```

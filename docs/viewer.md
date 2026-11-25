@@ -28,6 +28,14 @@ Use the measurement controls to inspect geometry directly, including on imported
 
 Every manufacturing package includes a self-contained HTML view for each top-level design. Open the corresponding file listed in the manifest's `views` map.
 
+On assemblies with supported parameter-driven sliders or rotary joints, open **Motion** to change the installed pose. A spindle coupled to a linear driver also accepts signed turns relative to its authored position. For the XY stage, enter −0.25 turns on the X spindle and press Enter to advance its carriage 0.25 mm. **Restore authored pose** returns to the position used by the drawings. Motion uses the declared joint relationships and limits. Contact forces, friction and reversal loss require separate analysis. Drawing annotations and native measurements are available at the authored pose.
+
+To share an inspection close-up, choose the visible occurrences, set the section, pan and zoom, then use **Copy section link**. Links store the visible occurrence paths and camera target in model millimetres. An agent can specify repeated `show=PATH` fields and `detail=X,Y,Z,HALF_HEIGHT,YAW_DEG,PITCH_DEG` in the URL fragment. For the detailed XY stage, this link fragment shows the X spindle and carriage on a longitudinal section through the working nut:
+
+```text
+#show=spindle&show=slide%2Fblock&section=y,0,higher&detail=30,0,21,4.5,0,0&overall=0
+```
+
 Open **Section** to cut the visible model perpendicular to X, Y or Z. Enter an assembly coordinate in millimetres or drag the slider. **Keep higher coordinates** reverses the retained side. The tinted material follows each visible occurrence and leaves its bores open. A newly exposed CAD face can be picked and measured. The tinted cut surface is generated from the display triangles. Drawing dimensions continue to describe the complete design.
 
 **Copy section link** saves the plane and retained side in a URL. Agents can also append `#section=y,-9,higher` to a live viewer URL or exported HTML file URL to open a specific cut. Coordinates clamp to the assembly bounds. A live rebuild preserves the current cut position.

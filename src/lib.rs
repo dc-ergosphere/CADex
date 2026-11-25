@@ -23,6 +23,7 @@ pub mod json_io;
 pub mod kernel;
 pub mod mass;
 pub mod material_difference;
+pub mod material_line;
 pub mod motion;
 pub mod output;
 pub mod package_verify;

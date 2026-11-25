@@ -46,7 +46,26 @@ The single-piece steel spindle has an external M6 × 1 right-hand thread, a fron
 
 The opposed relief bores in each carriage leave 12 mm of active female thread. Over the entire legal stroke the full thread on the spindle extends at least 12 mm past the nut at the keeper-side extreme and 11 mm at the tail-side extreme. The guide bed retains 4 mm clearance to each end wall at its corresponding usable limit. Each rotating screw advances its nut 1.00 mm per revolution. At positive travel the screw rotates counterclockwise as viewed from its own handwheel. Each wheel has ten machined divisions, a double mark at zero and a fixed reference dot on the keeper. Read head-on. One interval represents 0.10 mm nominal movement.
 
-CADex models mating machine threads at their major-diameter envelopes. Tap drill, class, runout relief and full engagement length are manufacturing requirements on the printed sheets. The bearing bronze slides directly on ground steel. The M6 nut is single-piece and unpreloaded. Reversing a handwheel picks up screw end float and thread backlash before the carriage moves.
+The original `xy-stage` example represents mating threads at their major-diameter envelopes. Tap drill, class, runout relief and full engagement length are manufacturing requirements on the printed sheets. The bearing bronze slides directly on ground steel. The M6 nut is single-piece and unpreloaded. Reversing a handwheel picks up screw end float and thread backlash before the carriage moves.
+
+## X60 with modeled feed threads
+
+Use `xy-stage-threaded` to inspect the M6 × 1 flanks in an external CAD system. Both integral steel spindles and both occurrences of the bronze feed nut carry helical B-rep faces into the assembled STEP. The X screw has 95 full turns, the Y screw has 75, and each nut has 12. The project retains the two independent travel parameters, the 22 installed components, and the original drilling and assembly dimensions. The remaining M4 mounting details use the drawing's envelope representation. [Editable detailed X60](../examples/xy-stage-threaded.json) · [Author a thread feature](threads.md)
+
+```powershell
+cadex example xy-stage-threaded --output X60-detailed.json
+cadex export X60-detailed.json xy_stage X60-detailed.step
+cadex validate X60-detailed.json
+```
+
+| M6 × 1 nominal model (mm) | Major diameter | Pitch diameter | Minor diameter | Axial flat at major diameter |
+|---|---:|---:|---:|---:|
+| External screw | 5.940 | 5.2905 | 4.780 | 0.125 |
+| Internal cut | 6.080 | 5.4305 | 5.000 | 0.125 |
+
+The selected straight flanks have a 60° included angle. At aligned phase, the radial clearances are 0.070 mm at the screw crest and 0.110 mm at its root. The flat profiles and square thread terminations provide nominal assembly geometry. For manufacture, use the specified 6g external and 6H internal gauges and the shop drawing's finishing instructions. The selected diameters lie within the tabulated M6 × 1 limits. [Elesa+Ganter, ISO metric threads, standard engagement table](https://www.elesa-ganter.com/siteassets/technical/DIN13_ISO_Metric_Threads_EN.pdf)
+
+At home, the screw starts at station 12 mm and the nut starts at station 24 mm along each axis. Their 12-pitch separation places the first deep groove of the nut over a spindle crest. The nut start phase is an expression of its start station and the screw lead. Either positive carriage movement rotates its own screw by minus one turn per millimetre about the local positive axis. A 0.25 mm movement rotates the screw by −90° and carries the same crest along the mating groove.
 
 ## Purchasing and assembly
 

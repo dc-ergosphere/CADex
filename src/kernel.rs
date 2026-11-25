@@ -6,6 +6,61 @@ pub struct Shape(pub Vec<Solid>);
 
 pub type ProjectedLine = (bool, Vec<[f64; 2]>);
 
+/// A filled right-hand thread about +Z with its crest centred on +X at z = 0.
+pub(crate) fn helical_thread(
+    major_radius: f64,
+    minor_radius: f64,
+    pitch: f64,
+    length: f64,
+    crest_width: f64,
+    root_width: f64,
+) -> anyhow::Result<Solid> {
+    use std::ffi::{c_char, c_void};
+    unsafe extern "C" {
+        fn cadex_helical_thread(
+            major_radius: f64,
+            minor_radius: f64,
+            pitch: f64,
+            length: f64,
+            crest_width: f64,
+            root_width: f64,
+            context: *mut c_void,
+            append: unsafe extern "C" fn(*mut c_void, *const u8, usize),
+            message: *mut c_char,
+            capacity: usize,
+        ) -> bool;
+    }
+    unsafe extern "C" fn append(ctx: *mut c_void, data: *const u8, size: usize) {
+        // The native stream owns its bytes until this callback returns.
+        unsafe {
+            (*ctx.cast::<Vec<u8>>()).extend_from_slice(std::slice::from_raw_parts(data, size))
+        };
+    }
+    let mut bytes = Vec::<u8>::new();
+    let mut message = [0 as c_char; 256];
+    let ok = unsafe {
+        cadex_helical_thread(
+            major_radius,
+            minor_radius,
+            pitch,
+            length,
+            crest_width,
+            root_width,
+            (&mut bytes as *mut Vec<u8>).cast(),
+            append,
+            message.as_mut_ptr(),
+            message.len(),
+        )
+    };
+    crate::integrity::native_result(ok, &message)?;
+    let mut solids = Solid::read_brep(&mut &bytes[..])?;
+    anyhow::ensure!(
+        solids.len() == 1,
+        "Expected one solid from the helical thread"
+    );
+    Ok(solids.remove(0))
+}
+
 /// Return the shortest axis-angle representation, retaining rotations too small
 /// for `acos(w)` to resolve. The CAD kernel and the STEP reader use different
 /// glam versions, both with quaternions stored as [x, y, z, w].

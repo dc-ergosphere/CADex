@@ -129,6 +129,17 @@ enum Command {
         #[arg(long, default_value_t = 16)]
         edge_intervals: u16,
     },
+    /// Trace material, gaps and overlaps along a world-space segment through two installed solids.
+    MaterialLine {
+        project: PathBuf,
+        assembly: String,
+        first: String,
+        second: String,
+        #[arg(long, num_args = 3, allow_hyphen_values = true, required = true)]
+        from: Vec<f64>,
+        #[arg(long, num_args = 3, allow_hyphen_values = true, required = true)]
+        to: Vec<f64>,
+    },
     /// Inspect feature, definition, and occurrence dependencies.
     Tree {
         project: PathBuf,
@@ -912,6 +923,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | Capture { project, .. }
         | Sweep { project, .. }
         | Probe { project, .. }
+        | MaterialLine { project, .. }
         | Flat { project, .. }
         | HolePosition { project, .. }
         | HoleMap { project, .. }
@@ -1286,6 +1298,8 @@ fn execute(cmd: Command) -> Result<Value> {
             tolerance,
             ..
         } => cadex::inspection::surface(&m, &object, occurrence.as_deref(), [x, y, z], tolerance),
+        MaterialLine { assembly, first, second, from, to, .. } =>
+            cadex::material_line::inspect(&m, &assembly, [&first,&second], triple(from)?, triple(to)?),
         Measure { object, .. } => Ok(m.shape(&object)?.measurements()),
         Mass { object, .. } => cadex::mass::properties(&p, &m, &object),
         CutList { assembly, .. } => cadex::fabrication::cut_list(&p, &m, &assembly),

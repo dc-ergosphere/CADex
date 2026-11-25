@@ -42,6 +42,10 @@ pub const EXAMPLES: Catalog = &[
         include_str!("../examples/axial_endplay.json"),
     ),
     ("xy-stage", include_str!("../examples/xy-stage.json")),
+    (
+        "xy-stage-threaded",
+        include_str!("../examples/xy-stage-threaded.json"),
+    ),
     ("drill-block", include_str!("../examples/drill-block.json")),
     (
         "instrument-enclosure",

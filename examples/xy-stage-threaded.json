@@ -1,0 +1,565 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {
+    "x_stroke": 60,
+    "y_stroke": 40,
+    "x_position": 0,
+    "y_position": 0,
+    "lead": 1,
+    "screw_major": 5.94,
+    "screw_minor": 4.78,
+    "nut_major": 6.08,
+    "nut_minor": 5.00,
+    "crest_flat": "lead/8",
+    "screw_root_flat": "lead-crest_flat-(screw_major-screw_minor)/sqrt(3)",
+    "nut_root_flat": "lead-crest_flat-(nut_major-nut_minor)/sqrt(3)",
+    "rod_spacing": 44,
+    "nut_length": 12,
+    "guide_seat_depth": 6
+  },
+  "materials": {
+    "aluminium": {"name": "6061-T6 aluminium", "density_kg_m3": 2700},
+    "bronze": {"name": "C93200 bearing bronze", "density_kg_m3": 8930},
+    "steel": {"name": "4140 prehardened steel, 28-32 HRC", "density_kg_m3": 7850},
+    "shaft": {"name": "CF53 hardened ground shaft, h6", "density_kg_m3": 7850},
+    "stainless": {"name": "A2 stainless steel", "density_kg_m3": 7900}
+  },
+  "parts": [
+    {
+      "id": "x_bed",
+      "material_id": "aluminium",
+      "features": [
+        {"id": "shoe", "op": "box", "origin": [0, -39, 0], "size": ["length", 78, 6]},
+        {"id": "front_wall", "op": "box", "origin": [0, -39, 6], "size": [10, 78, 26]},
+        {"id": "tail_wall", "op": "box", "origin": ["length-10", -39, 6], "size": [10, 78, 26]},
+        {"id": "front_rail_seats", "op": "holes", "diameter": 10.02, "centers": [[0, "-rod_spacing/2", 21], [0, "rod_spacing/2", 21]], "axis": [1, 0, 0], "depth": 10},
+        {"id": "rear_rail_seats", "op": "holes", "diameter": 10.02, "centers": [["length-10", "-rod_spacing/2", 21], ["length-10", "rod_spacing/2", 21]], "axis": [1, 0, 0], "depth": "guide_seat_depth"},
+        {"id": "front_journal", "op": "holes", "diameter": 6.06, "centers": [[0, 0, 21]], "axis": [1, 0, 0], "depth": 10, "counterbore": {"diameter": 12.4, "depth": 3.75}},
+        {"id": "rear_journal", "op": "holes", "diameter": 4.76, "centers": [["length-10", 0, 21]], "axis": [1, 0, 0], "depth": 7},
+        {"id": "keeper_taps", "op": "holes", "diameter": 4, "centers": [[0, -33, 21], [0, 33, 21]], "axis": [1, 0, 0], "depth": 8.5},
+        {"id": "mounting_seats", "op": "holes", "diameter": 4.5, "centers": [[17, -33, 6], [17, 33, 6], [103, -33, 6], [103, 33, 6]], "axis": [0, 0, -1], "depth": 6, "counterbore": {"diameter": 8, "depth": 4.2}}
+      ],
+      "parameters": {"length": "x_stroke+60"},
+      "datums": {"slide": {"origin": [30, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0]}, "drive": {"origin": [0, 0, 21], "z": [1, 0, 0], "x": [0, 1, 0]}}
+    },
+    {
+      "id": "x_rail",
+      "material_id": "shaft",
+      "features": [
+        {"id": "ground_bar", "op": "cylinder", "diameter": 10, "length": "length-10+guide_seat_depth-0.2", "origin": [0, 0, 0], "axis": [1, 0, 0]}
+      ],
+      "parameters": {"length": "x_stroke+60"}
+    },
+    {
+      "id": "x_spindle",
+      "material_id": "steel",
+      "features": [
+        {"id": "wheel", "op": "cylinder", "diameter": 28, "length": 10, "origin": [-22, 0, 0], "axis": [1, 0, 0]},
+        {"id": "neck", "op": "cylinder", "diameter": 6, "length": 12.075, "origin": [-12, 0, 0], "axis": [1, 0, 0]},
+        {"id": "thrust_shoulder", "op": "cylinder", "diameter": 11.8, "length": 2, "origin": [0.075, 0, 0], "axis": [1, 0, 0]},
+        {"id": "front_journal", "op": "cylinder", "diameter": 6, "length": 8.425, "origin": [2.075, 0, 0], "axis": [1, 0, 0]},
+        {"id": "front_relief", "op": "cylinder", "diameter": 4.8, "length": 1.5, "origin": [10.5, 0, 0], "axis": [1, 0, 0]},
+        {"id": "index_mark", "op": "holes", "diameter": 1.2, "centers": [[-22, 10, 0]], "axis": [1, 0, 0], "depth": 1},
+        {"id": "dial_divisions", "op": "circular_pattern", "source": "index_mark", "count": 10, "axis": [1, 0, 0], "angle_step": 36},
+        {"id": "dial_zero", "op": "holes", "diameter": 1.2, "centers": [[-22, 7.5, 0]], "axis": [1, 0, 0], "depth": 1},
+        {"id": "lead_thread", "op": "helical_thread", "major_diameter": "screw_major", "minor_diameter": "screw_minor", "pitch": "lead", "crest_width": "crest_flat", "root_width": "screw_root_flat", "length": "length-25", "axis": [1, 0, 0], "origin": [12, 0, 0], "phase_direction": [0, 1, 0], "hand": "right"},
+        {"id": "rear_relief", "op": "cylinder", "diameter": 4.6, "length": 1.5, "origin": ["length-13", 0, 0], "axis": [1, 0, 0]},
+        {"id": "tail_journal", "op": "cylinder", "diameter": 4.7, "length": 7, "origin": ["length-11.5", 0, 0], "axis": [1, 0, 0]}
+      ],
+      "parameters": {"length": "x_stroke+60"},
+      "datums": {"rotation_axis": {"origin": [0, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0]}}
+    },
+    {
+      "id": "y_bed",
+      "material_id": "aluminium",
+      "features": [
+        {"id": "shoe", "op": "box", "origin": [0, -39, 0], "size": ["length", 78, 6]},
+        {"id": "front_wall", "op": "box", "origin": [0, -39, 6], "size": [10, 78, 26]},
+        {"id": "tail_wall", "op": "box", "origin": ["length-10", -39, 6], "size": [10, 78, 26]},
+        {"id": "front_rail_seats", "op": "holes", "diameter": 10.02, "centers": [[0, "-rod_spacing/2", 21], [0, "rod_spacing/2", 21]], "axis": [1, 0, 0], "depth": 10},
+        {"id": "rear_rail_seats", "op": "holes", "diameter": 10.02, "centers": [["length-10", "-rod_spacing/2", 21], ["length-10", "rod_spacing/2", 21]], "axis": [1, 0, 0], "depth": "guide_seat_depth"},
+        {"id": "front_journal", "op": "holes", "diameter": 6.06, "centers": [[0, 0, 21]], "axis": [1, 0, 0], "depth": 10, "counterbore": {"diameter": 12.4, "depth": 3.75}},
+        {"id": "rear_journal", "op": "holes", "diameter": 4.76, "centers": [["length-10", 0, 21]], "axis": [1, 0, 0], "depth": 7},
+        {"id": "keeper_taps", "op": "holes", "diameter": 4, "centers": [[0, -33, 21], [0, 33, 21]], "axis": [1, 0, 0], "depth": 8.5},
+        {"id": "mounting_seats", "op": "holes", "diameter": 4.5, "centers": [[37.5, -12.5, 6], [37.5, 12.5, 6], [62.5, -12.5, 6], [62.5, 12.5, 6]], "axis": [0, 0, -1], "depth": 6, "counterbore": {"diameter": 8, "depth": 4.2}}
+      ],
+      "parameters": {"length": "y_stroke+60"},
+      "datums": {"slide": {"origin": [30, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0]}, "drive": {"origin": [0, 0, 21], "z": [1, 0, 0], "x": [0, 1, 0]}}
+    },
+    {
+      "id": "y_rail",
+      "material_id": "shaft",
+      "features": [
+        {"id": "ground_bar", "op": "cylinder", "diameter": 10, "length": "length-10+guide_seat_depth-0.2", "origin": [0, 0, 0], "axis": [1, 0, 0]}
+      ],
+      "parameters": {"length": "y_stroke+60"}
+    },
+    {
+      "id": "y_spindle",
+      "material_id": "steel",
+      "features": [
+        {"id": "wheel", "op": "cylinder", "diameter": 28, "length": 10, "origin": [-22, 0, 0], "axis": [1, 0, 0]},
+        {"id": "neck", "op": "cylinder", "diameter": 6, "length": 12.075, "origin": [-12, 0, 0], "axis": [1, 0, 0]},
+        {"id": "thrust_shoulder", "op": "cylinder", "diameter": 11.8, "length": 2, "origin": [0.075, 0, 0], "axis": [1, 0, 0]},
+        {"id": "front_journal", "op": "cylinder", "diameter": 6, "length": 8.425, "origin": [2.075, 0, 0], "axis": [1, 0, 0]},
+        {"id": "front_relief", "op": "cylinder", "diameter": 4.8, "length": 1.5, "origin": [10.5, 0, 0], "axis": [1, 0, 0]},
+        {"id": "index_mark", "op": "holes", "diameter": 1.2, "centers": [[-22, 10, 0]], "axis": [1, 0, 0], "depth": 1},
+        {"id": "dial_divisions", "op": "circular_pattern", "source": "index_mark", "count": 10, "axis": [1, 0, 0], "angle_step": 36},
+        {"id": "dial_zero", "op": "holes", "diameter": 1.2, "centers": [[-22, 7.5, 0]], "axis": [1, 0, 0], "depth": 1},
+        {"id": "lead_thread", "op": "helical_thread", "major_diameter": "screw_major", "minor_diameter": "screw_minor", "pitch": "lead", "crest_width": "crest_flat", "root_width": "screw_root_flat", "length": "length-25", "axis": [1, 0, 0], "origin": [12, 0, 0], "phase_direction": [0, 1, 0], "hand": "right"},
+        {"id": "rear_relief", "op": "cylinder", "diameter": 4.6, "length": 1.5, "origin": ["length-13", 0, 0], "axis": [1, 0, 0]},
+        {"id": "tail_journal", "op": "cylinder", "diameter": 4.7, "length": 7, "origin": ["length-11.5", 0, 0], "axis": [1, 0, 0]}
+      ],
+      "parameters": {"length": "y_stroke+60"},
+      "datums": {"rotation_axis": {"origin": [0, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0]}}
+    },
+    {
+      "id": "carrier",
+      "material_id": "bronze",
+      "features": [
+        {"id": "blank", "op": "box", "origin": [-16, -32, 8], "size": [32, 64, 26]},
+        {"id": "master_guide", "op": "holes", "diameter": 10.06, "centers": [[-16, "-rod_spacing/2", 21]], "axis": [1, 0, 0]},
+        {"id": "follower_guide", "op": "holes", "diameter": 10.16, "centers": [[-16, "rod_spacing/2", 21]], "axis": [1, 0, 0]},
+        {"id": "front_thread_relief", "op": "holes", "diameter": 6.6, "centers": [[-16, 0, 21]], "axis": [1, 0, 0], "depth": "(32-nut_length)/2"},
+        {"id": "back_thread_relief", "op": "holes", "diameter": 6.6, "centers": [[16, 0, 21]], "axis": [-1, 0, 0], "depth": "(32-nut_length)/2"},
+        {"id": "payload_thread_envelope", "op": "holes", "diameter": 4, "centers": [[-12.5, -12.5, 34], [-12.5, 12.5, 34], [12.5, -12.5, 34], [12.5, 12.5, 34]], "axis": [0, 0, -1], "depth": 12},
+        {"id": "feed_nut", "op": "helical_thread", "mode": "cut", "major_diameter": "nut_major", "minor_diameter": "nut_minor", "pitch": "lead", "crest_width": "crest_flat", "root_width": "nut_root_flat", "length": "nut_length", "axis": [1, 0, 0], "origin": ["-nut_length/2", 0, 21], "phase_direction": [0, 1, 0], "phase_deg": "360*(30-nut_length/2-12)/lead", "hand": "right"}
+      ],
+      "datums": {"slide_axis": {"origin": [0, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0]}}
+    },
+    {
+      "id": "keeper",
+      "material_id": "bronze",
+      "features": [
+        {"id": "plate", "op": "box", "origin": [-5, -38, 9], "size": [5, 76, 23]},
+        {"id": "neck_passage", "op": "holes", "diameter": 6.6, "centers": [[-5, 0, 21]], "axis": [1, 0, 0]},
+        {"id": "assembly_slot", "op": "box", "origin": [-5, -3.3, 9], "size": [5, 6.6, 12], "mode": "cut"},
+        {"id": "fixings", "op": "holes", "diameter": 4.5, "centers": [[-5, -33, 21], [-5, 33, 21]], "axis": [1, 0, 0]},
+        {"id": "dial_reference", "op": "holes", "diameter": 1.2, "centers": [[-5, 16, 21]], "axis": [1, 0, 0], "depth": 0.8}
+      ]
+    },
+    {
+      "id": "screw_m4_12",
+      "material_id": "stainless",
+      "features": [
+        {"id": "head", "op": "cylinder", "diameter": 7, "length": 4, "origin": [0, 0, 0], "axis": [0, 0, 1]},
+        {"id": "thread", "op": "cylinder", "diameter": 4, "length": 12, "origin": [0, 0, 0], "axis": [0, 0, -1]},
+        {"id": "hex_socket", "op": "extrude", "origin": [0, 0, 4], "length": -2, "profile": [[1.7320508075688772, 0], [0.8660254037844386, 1.5], [-0.8660254037844386, 1.5], [-1.7320508075688772, 0], [-0.8660254037844386, -1.5], [0.8660254037844386, -1.5]], "mode": "cut"}
+      ],
+      "purchase": {"manufacturer": "Accu", "part_number": "SSCF-M4-12-A2", "description": "M4 x 12 A2 socket cap screw", "source_url": "https://www.accu.co.uk/metric-cap-head-screws/3839-SSCF-M4-12-A2"}
+    },
+    {
+      "id": "thrust_washer",
+      "material_id": "stainless",
+      "features": [
+        {"id": "disc", "op": "cylinder", "diameter": 12, "length": 1.6, "origin": [0, 0, 0], "axis": [1, 0, 0]},
+        {"id": "bore", "op": "holes", "diameter": 6.4, "centers": [[0, 0, 0]], "axis": [1, 0, 0]}
+      ],
+      "purchase": {"manufacturer": "Accu", "part_number": "HPW-M6-V1-A2", "description": "M6 A2 hardened flat washer", "source_url": "https://www.accu.co.uk/metric-flat-washers/415482-HPW-M6-V1-A2"}
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "y_axis",
+      "instances": [
+        {"id": "bed", "ref": "y_bed"},
+        {"id": "rail_left", "ref": "y_rail", "translation": [0.2, {"expr": "-rod_spacing/2"}, 21]},
+        {"id": "rail_right", "ref": "y_rail", "translation": [0.2, {"expr": "rod_spacing/2"}, 21]},
+        {"id": "spindle", "ref": "y_spindle", "mate": {"to": "bed", "target": "drive", "source": "rotation_axis", "joint": {"kind": "revolute", "position": {"expr": "-360*y_position/lead"}}}},
+        {"id": "washer", "ref": "thrust_washer", "translation": [2.15, 0, 21]},
+        {"id": "keeper", "ref": "keeper"},
+        {"id": "keeper_left", "ref": "screw_m4_12", "translation": [-5, -33, 21], "rotation": {"axis": [0, 1, 0], "degrees": -90}},
+        {"id": "keeper_right", "ref": "screw_m4_12", "translation": [-5, 33, 21], "rotation": {"axis": [0, 1, 0], "degrees": -90}},
+        {"id": "slide", "ref": "carrier", "mate": {"to": "bed", "target": "slide", "source": "slide_axis", "joint": {"kind": "slider", "position": {"expr": "y_position"}, "limits": [0, {"expr": "y_stroke"}]}}},
+        {"id": "mount_1", "ref": "screw_m4_12", "translation": [37.5, -12.5, 1.8]},
+        {"id": "mount_2", "ref": "screw_m4_12", "translation": [37.5, 12.5, 1.8]},
+        {"id": "mount_3", "ref": "screw_m4_12", "translation": [62.5, -12.5, 1.8]},
+        {"id": "mount_4", "ref": "screw_m4_12", "translation": [62.5, 12.5, 1.8]}
+      ]
+    },
+    {
+      "id": "crosshead",
+      "instances": [
+        {"id": "block", "ref": "carrier"},
+        {"id": "upper", "ref": "y_axis", "translation": [0, -50, 34], "rotation": {"axis": [0, 0, 1], "degrees": 90}}
+      ],
+      "datums": {"slide_axis": {"origin": [0, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0]}}
+    },
+    {
+      "id": "xy_stage",
+      "instances": [
+        {"id": "bed", "ref": "x_bed"},
+        {"id": "rail_left", "ref": "x_rail", "translation": [0.2, {"expr": "-rod_spacing/2"}, 21]},
+        {"id": "rail_right", "ref": "x_rail", "translation": [0.2, {"expr": "rod_spacing/2"}, 21]},
+        {"id": "spindle", "ref": "x_spindle", "mate": {"to": "bed", "target": "drive", "source": "rotation_axis", "joint": {"kind": "revolute", "position": {"expr": "-360*x_position/lead"}}}},
+        {"id": "washer", "ref": "thrust_washer", "translation": [2.15, 0, 21]},
+        {"id": "keeper", "ref": "keeper"},
+        {"id": "keeper_left", "ref": "screw_m4_12", "translation": [-5, -33, 21], "rotation": {"axis": [0, 1, 0], "degrees": -90}},
+        {"id": "keeper_right", "ref": "screw_m4_12", "translation": [-5, 33, 21], "rotation": {"axis": [0, 1, 0], "degrees": -90}},
+        {"id": "slide", "ref": "crosshead", "mate": {"to": "bed", "target": "slide", "source": "slide_axis", "joint": {"kind": "slider", "position": {"expr": "x_position"}, "limits": [0, {"expr": "x_stroke"}]}}}
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "x_bed_layout",
+      "ref": "x_bed",
+      "number": ["PS-101-X", {"expr": "x_stroke"}],
+      "title": "X guide bed | datum and mounting",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Bare machined. Break external edges 0.2.",
+      "tolerance": "Linear +/-0.10 unless shown",
+      "notes": [
+        "Coordinate origin: keeper-side end X0, bed width centre Y0, underside Z0. Keep underside datum A clean.",
+        "Mill one piece with two 10.00 +/-0.03 end walls. Overall height 32.00; floor 6.00 +/-0.05. Inside floor corners R0.8 max.",
+        "4 mounting holes at X 17 and 103, Y -33 and +33, position +/-0.05. From pocket floor drill 4.50 thru and counterbore 8.00 x 4.20 deep. Leave at least 1.70 web.",
+        "Parallelism of top wall faces to underside A within 0.05. For guide seats, screw journals and keeper holes see sheet 2."
+      ],
+      "precision": 2,
+      "sheet_number": 1,
+      "sheet_count": 2,
+      "hidden_lines": false,
+      "dimensions": [
+        {"view": "top", "axis": "x", "from": [17, -37], "to": [103, -37], "at": -49, "tolerance": "+/-0.05"},
+        {"view": "top", "axis": "y", "from": [107, -33], "to": [107, 33], "at": {"expr": "length+8"}, "tolerance": "+/-0.05", "auto_place": true},
+        {"view": "front", "axis": "x", "from": [0, 32], "to": [10, 32], "at": 40, "tolerance": "+/-0.03"}
+      ],
+      "datum_flags": [
+        {"view": "front", "anchor": [{"expr": "length/2"}, 0], "offset_mm": [0, 9], "label": "A"}
+      ],
+      "feature_controls": [
+        {"view": "front", "anchor": [5, 32], "offset_mm": [13, -4], "characteristic": "parallelism", "zone_mm": 0.05, "datums": ["A"]}
+      ]
+    },
+    {
+      "id": "x_bed_seats",
+      "ref": "x_bed",
+      "number": ["PS-101-X", {"expr": "x_stroke"}],
+      "title": "X guide bed | line boring",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Polish journal seats to Ra 0.8 um.",
+      "tolerance": "Bore locations +/-0.015; depths +/-0.05",
+      "notes": [
+        "Use sheet 1 coordinate origin. All five front axes are at Z21.00 +/-0.015 from underside A. Y0 is the width centre.",
+        "Rails Y-22 and +22: 10.020 +0.010/-0.000. Through front wall; machine rear blind seats 6.00 full-diameter depth from inner face. Flat bottoms. Keep opposite seats coaxial within 0.02.",
+        "Drive Y0: front 6.060 +0.020/-0.000 through wall; rear blind 4.760 +0.020/-0.000 x 7.00. Common line within 0.02. Guide axes parallel within 0.02 across the clear span.",
+        "At X0 spotface the central thrust pocket 12.40 +0.05/-0.00. With actual shoulder and measured washer, finish depth to their combined thickness +0.10 to +0.20. Nominal 3.75.",
+        "Keeper screws Y-33 and +33: 2 x M4 x 0.7-6H, 8.5 minimum full thread, through 10 mm wall permitted. Tap drill 3.3. CAD shows major diameters."
+      ],
+      "precision": 3,
+      "sheet_number": 2,
+      "sheet_count": 2,
+      "overall_dimensions": false,
+      "section": {"axis": "y", "at": 0},
+      "dimensions": [
+        {"view": "front", "axis": "x", "from": [10, 32], "to": [{"expr": "length-10"}, 32], "at": 40},
+        {"view": "right", "axis": "x", "from": [-22, 26.01], "to": [22, 26.01], "at": 39, "tolerance": "+/-0.02"},
+        {"view": "right", "axis": "y", "from": [-39, 0], "to": [-27.01, 21], "at": -47, "tolerance": "+/-0.015"}
+      ]
+    },
+    {
+      "id": "x_rail_sheet",
+      "ref": "x_rail",
+      "number": ["PS-102-X", {"expr": "x_stroke"}],
+      "title": "X precision guide rod",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Retain ground surface; Ra <=0.4 um.",
+      "tolerance": "Finished length +/-0.05",
+      "notes": [
+        "Cut from hardened CF53 precision ground shaft, nominal 10 h6 (9.991 to 10.000). Keep factory ground surface over the full bearing length.",
+        "Abrasive cut cool; finish both ends square within 0.03. Break ends 0.2 x 45 degrees without raising a burr. Wipe clean and lightly oil.",
+        "Straightness within 0.03 over finished length. Inspect diameters at both ends and mid-length; supply two per axis."
+      ],
+      "overall_dimensions": false,
+      "precision": 2,
+      "dimensions": [
+        {"view": "front", "axis": "x", "from": [0, -5], "to": [{"expr": "length-10+guide_seat_depth-0.2"}, -5], "at": -14, "tolerance": "+/-0.05"}
+      ],
+      "radial_dimensions": [
+        {"view": "right", "kind": "diameter", "center": [0, 0], "anchor": [5, 0], "offset_mm": [12, -9], "fit": "h6"}
+      ]
+    },
+    {
+      "id": "x_spindle_sheet",
+      "ref": "x_spindle",
+      "number": ["PS-103-X", {"expr": "x_stroke"}],
+      "title": "X feed screw and integral handwheel",
+      "revision": "B",
+      "paper": "A3",
+      "finish": "Polish journals Ra 0.4 um; lightly oil.",
+      "tolerance": "Axial stations +/-0.03; diameters as listed",
+      "notes": [
+        "All axial stations measure from flat outer handwheel face, datum A, toward tail. Turn one piece. Wheel 28 x 10; apply fine straight knurl to OD, finished maximum 28.3.",
+        "From station 10 neck 6.00. Start 11.80 thrust flange at 22.075 +/-0.015, flange thickness 2.00 +/-0.015. Face both shoulders smooth, Ra 0.8 um.",
+        "After flange: front journal 5.990 to 6.000 until station 32.50. Relief 4.80 x 1.50. Start full M6 x 1 RH-6g thread at station 34.00.",
+        ["Last full thread station ", {"expr": "length+9"}, ". Relief 4.60 x 1.50; finish with 7.00 long tail journal 4.690 to 4.700. Tail passes through nut during assembly. 0.15 end chamfers. Helical flanks shown at nominal assembly fit."],
+        "10 dimples 1.2 x 1 deep on face A, radius 10 at 36 deg. Pair zero with one dimple at radius 7.50 on same ray. Fill white. Journal-to-thread runout <=0.03; ring-gauge and trial fit."
+      ],
+      "precision": 2,
+      "overall_dimensions": false,
+      "isometric": {"corner": "front-left", "height_mm": 34},
+      "dimensions": [
+        {"view": "front", "axis": "x", "from": [-22, -14], "to": [{"expr": "length-4.5"}, -2.35], "at": -21, "tolerance": "+/-0.05"},
+        {"view": "front", "axis": "x", "from": [12, 2.4], "to": [{"expr": "length-13"}, 2.3], "at": 11, "tolerance": "FULL THREAD"}
+      ],
+      "datum_flags": [
+        {"view": "front", "anchor": [-22, 0], "offset_mm": [-8, 4], "label": "A"}
+      ],
+      "radial_dimensions": [
+        {"view": "right", "kind": "diameter", "center": [0, 0], "anchor": [14, 0], "offset_mm": [11, -7]}
+      ]
+    },
+    {
+      "id": "y_bed_layout",
+      "ref": "y_bed",
+      "number": "PS-201",
+      "title": "Y guide bed | datum and mounting",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Bare machined. Break external edges 0.2.",
+      "tolerance": "Linear +/-0.10 unless shown",
+      "notes": [
+        "Coordinate origin: keeper-side end X0, bed width centre Y0, underside Z0. Keep underside datum A clean.",
+        "Mill one piece with two 10.00 +/-0.03 end walls. Overall height 32.00; floor 6.00 +/-0.05. Inside floor corners R0.8 max.",
+        "4 mounting holes at X 37.5 and 62.5, Y -12.5 and +12.5, position +/-0.05. From pocket floor drill 4.50 thru and counterbore 8.00 x 4.20 deep. Leave at least 1.70 web.",
+        "Parallelism of top wall faces to underside A within 0.05. For guide seats, screw journals and keeper holes see sheet 2."
+      ],
+      "precision": 2,
+      "sheet_number": 1,
+      "sheet_count": 2,
+      "hidden_lines": false,
+      "dimensions": [
+        {"view": "top", "axis": "x", "from": [37.5, -16.5], "to": [62.5, -16.5], "at": -49, "tolerance": "+/-0.05"},
+        {"view": "top", "axis": "y", "from": [66.5, -12.5], "to": [66.5, 12.5], "at": {"expr": "length+8"}, "tolerance": "+/-0.05"},
+        {"view": "front", "axis": "x", "from": [0, 32], "to": [10, 32], "at": 40, "tolerance": "+/-0.03"}
+      ],
+      "datum_flags": [
+        {"view": "front", "anchor": [{"expr": "length/2"}, 0], "offset_mm": [0, 9], "label": "A"}
+      ],
+      "feature_controls": [
+        {"view": "front", "anchor": [5, 32], "offset_mm": [13, -4], "characteristic": "parallelism", "zone_mm": 0.05, "datums": ["A"]}
+      ]
+    },
+    {
+      "id": "y_bed_seats",
+      "ref": "y_bed",
+      "number": "PS-201",
+      "title": "Y guide bed | line boring",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Polish journal seats to Ra 0.8 um.",
+      "tolerance": "Bore locations +/-0.015; depths +/-0.05",
+      "notes": [
+        "Use sheet 1 coordinate origin. All five front axes are at Z21.00 +/-0.015 from underside A. Y0 is the width centre.",
+        "Rails Y-22 and +22: 10.020 +0.010/-0.000. Through front wall; machine rear blind seats 6.00 full-diameter depth from inner face. Flat bottoms. Keep opposite seats coaxial within 0.02.",
+        "Drive Y0: front 6.060 +0.020/-0.000 through wall; rear blind 4.760 +0.020/-0.000 x 7.00. Common line within 0.02. Guide axes parallel within 0.02 across the clear span.",
+        "At X0 spotface the central thrust pocket 12.40 +0.05/-0.00. With actual shoulder and measured washer, finish depth to their combined thickness +0.10 to +0.20. Nominal 3.75.",
+        "Keeper screws Y-33 and +33: 2 x M4 x 0.7-6H, 8.5 minimum full thread, through 10 mm wall permitted. Tap drill 3.3. CAD shows major diameters."
+      ],
+      "precision": 3,
+      "sheet_number": 2,
+      "sheet_count": 2,
+      "overall_dimensions": false,
+      "section": {"axis": "y", "at": 0},
+      "dimensions": [
+        {"view": "front", "axis": "x", "from": [10, 32], "to": [{"expr": "length-10"}, 32], "at": 40},
+        {"view": "right", "axis": "x", "from": [-22, 26.01], "to": [22, 26.01], "at": 39, "tolerance": "+/-0.02"},
+        {"view": "right", "axis": "y", "from": [-39, 0], "to": [-27.01, 21], "at": -47, "tolerance": "+/-0.015"}
+      ]
+    },
+    {
+      "id": "y_rail_sheet",
+      "ref": "y_rail",
+      "number": "PS-202",
+      "title": "Y precision guide rod",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Retain ground surface; Ra <=0.4 um.",
+      "tolerance": "Finished length +/-0.05",
+      "notes": [
+        "Cut from hardened CF53 precision ground shaft, nominal 10 h6 (9.991 to 10.000). Keep factory ground surface over the full bearing length.",
+        "Abrasive cut cool; finish both ends square within 0.03. Break ends 0.2 x 45 degrees without raising a burr. Wipe clean and lightly oil.",
+        "Straightness within 0.03 over finished length. Inspect diameters at both ends and mid-length; supply two per axis."
+      ],
+      "overall_dimensions": false,
+      "precision": 2,
+      "dimensions": [
+        {"view": "front", "axis": "x", "from": [0, -5], "to": [{"expr": "length-10+guide_seat_depth-0.2"}, -5], "at": -14, "tolerance": "+/-0.05"}
+      ],
+      "radial_dimensions": [
+        {"view": "right", "kind": "diameter", "center": [0, 0], "anchor": [5, 0], "offset_mm": [12, -9], "fit": "h6"}
+      ]
+    },
+    {
+      "id": "y_spindle_sheet",
+      "ref": "y_spindle",
+      "number": "PS-203",
+      "title": "Y feed screw and integral handwheel",
+      "revision": "B",
+      "paper": "A3",
+      "finish": "Polish journals Ra 0.4 um; lightly oil.",
+      "tolerance": "Axial stations +/-0.03; diameters as listed",
+      "notes": [
+        "All axial stations measure from flat outer handwheel face, datum A, toward tail. Turn one piece. Wheel 28 x 10; apply fine straight knurl to OD, finished maximum 28.3.",
+        "From station 10 neck 6.00. Start 11.80 thrust flange at 22.075 +/-0.015, flange thickness 2.00 +/-0.015. Face both shoulders smooth, Ra 0.8 um.",
+        "After flange: front journal 5.990 to 6.000 until station 32.50. Relief 4.80 x 1.50. Start full M6 x 1 RH-6g thread at station 34.00.",
+        ["Last full thread station ", {"expr": "length+9"}, ". Relief 4.60 x 1.50; finish with 7.00 long tail journal 4.690 to 4.700. Tail passes through nut during assembly. 0.15 end chamfers. Helical flanks shown at nominal assembly fit."],
+        "10 dimples 1.2 x 1 deep on face A, radius 10 at 36 deg. Pair zero with one dimple at radius 7.50 on same ray. Fill white. Journal-to-thread runout <=0.03; ring-gauge and trial fit."
+      ],
+      "precision": 2,
+      "overall_dimensions": false,
+      "isometric": {"corner": "front-left", "height_mm": 34},
+      "dimensions": [
+        {"view": "front", "axis": "x", "from": [-22, -14], "to": [{"expr": "length-4.5"}, -2.35], "at": -21, "tolerance": "+/-0.05"},
+        {"view": "front", "axis": "x", "from": [12, 2.4], "to": [{"expr": "length-13"}, 2.3], "at": 11, "tolerance": "FULL THREAD"}
+      ],
+      "datum_flags": [
+        {"view": "front", "anchor": [-22, 0], "offset_mm": [-8, 4], "label": "A"}
+      ],
+      "radial_dimensions": [
+        {"view": "right", "kind": "diameter", "center": [0, 0], "anchor": [14, 0], "offset_mm": [11, -7]}
+      ]
+    },
+    {
+      "id": "carrier_sheet",
+      "ref": "carrier",
+      "number": "PS-301",
+      "title": "Common bronze guide carriage and feed nut",
+      "revision": "B",
+      "paper": "A3",
+      "finish": "Lap sliding bores Ra <=0.8 um. Deburr all entries.",
+      "tolerance": "Linear +/-0.05; bore centres +/-0.01",
+      "notes": [
+        "Block 32 along travel x 64 transverse x 26 high. Set coordinate origin at centre of footprint. Longitudinal bores all 13 above underside.",
+        "Master guide Y-22: 10.060 +0.015/-0.000. Floating guide Y+22: 10.160 +0.020/-0.000. Bore parallel within 0.02 over block length. Do not interchange sides.",
+        "M6 x 1 RH-6H at Y0, tap through with 5.0 pilot. Relieve both ends 6.60 x 10.00 +/-0.03 from each end face. Remaining 12.00 full thread is the working nut.",
+        "Top interface: 4 x M4 x 0.7-6H, minimum full thread depth 12.0; drill 3.3 x 15.0 max. Centres form a 25.00 +/-0.03 square centred on footprint, +/-12.5 both directions.",
+        "Feed nut shown with helical flanks. The four M4 holes use major-diameter envelopes. Keep mounting face parallel to axes within 0.03 and flat within 0.03. Gage nut and both guide fits before assembly."
+      ],
+      "precision": 2,
+      "dimensions": [
+        {"view": "top", "axis": "x", "from": [-12.5, -14.5], "to": [12.5, -14.5], "at": -39, "tolerance": "+/-0.03"},
+        {"view": "right", "axis": "x", "from": [-22, 26.03], "to": [22, 26.08], "at": 40, "tolerance": "+/-0.02"}
+      ],
+      "datum_flags": [
+        {"view": "front", "anchor": [0, 8], "offset_mm": [0, 8], "label": "A"}
+      ],
+      "feature_controls": [
+        {"view": "front", "anchor": [0, 34], "offset_mm": [11, -8], "characteristic": "flatness", "zone_mm": 0.03}
+      ]
+    },
+    {
+      "id": "keeper_sheet",
+      "ref": "keeper",
+      "number": "PS-302",
+      "title": "Slotted thrust and rail keeper",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Polish inboard thrust face Ra <=0.8 um.",
+      "tolerance": "Linear +/-0.05; flatness 0.03",
+      "notes": [
+        "5.00 thick x 76.00 wide x 23.00 high. Two 4.50 thru mounting holes on width centre +/-33.00. All hole and slot centres are 12.00 above bottom.",
+        "Mill an open slot from bottom edge at width centre; width 6.60 +0.05/-0.00, semicircular end R3.30. Slip over handwheel neck from above.",
+        "Spot reference dot 1.2 x 0.8 deep on outboard face at Y+16, at screw-axis height. Fill black. Keep inboard thrust land flat within 0.03; remove burrs."
+      ],
+      "precision": 2,
+      "dimensions": [
+        {"view": "right", "axis": "x", "from": [-33, 23.25], "to": [33, 23.25], "at": 38, "tolerance": "+/-0.04"},
+        {"view": "right", "axis": "y", "from": [-38, 9], "to": [-35.25, 21], "at": -46, "tolerance": "+/-0.03"}
+      ]
+    },
+    {
+      "id": "y_build",
+      "ref": "y_axis",
+      "number": "PS-200",
+      "title": "Upper Y module | build and adjustment",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Clean, lightly oil guides and screw.",
+      "tolerance": "Nominal stack; use measured running clearance",
+      "notes": [
+        "Mount bed square to the lower guide axis before closing this module. The four M4 x 12 screws seat below its pocket floor; move the slider to reach each pair.",
+        "Feed the two ground rails through the front support and bronze carrier into the blind rear seats. Put the smaller guide bore on the Y-22 rail in module coordinates.",
+        "Slip the washer onto the spindle from its tail. Wind the screw through the carrier; locate the tail in its blind journal. Slide the keeper down over the neck and fasten with two M4 x 12.",
+        "Check end float 0.10-0.20 with indicator; finish pocket to measured stack. Read handwheel face square on against the keeper dot: one division 0.10 mm. Approach final reading from one direction."
+      ],
+      "overall_dimensions": false,
+      "isometric": {"corner": "front-left", "height_mm": 57},
+      "hidden_lines": false,
+      "material": "See parts list",
+      "exploded": {"keeper": [0, 0, 28], "keeper_left": [-12, 0, 28], "keeper_right": [-12, 0, 28]}
+    },
+    {
+      "id": "installation",
+      "ref": "xy_stage",
+      "number": ["PS-100-X", {"expr": "x_stroke"}],
+      "title": "Manual X-Y instrument positioning stage",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Light instrument oil on rails and thread.",
+      "tolerance": "Horizontal manual positioning; assembly nominal",
+      "notes": [
+        ["Build axes by ", {"drawing_number": "y_build"}, ". Seat lower rails and keeper before stacking. Bolt lower shoe to a flat tapped fixture using four installer-supplied M4 screws; fixed 86 x 66 pattern."],
+        "Square upper rails to lower rails within 0.05 over 40 mm travel using an indicator and square. Tighten four recessed mounting screws evenly, then recheck.",
+        ["Set zero with 4.00 spacer at keeper-end inside wall. Scribe paired zero and limit lines. Usable X ", {"expr": "x_stroke"}, " mm, Y 40 mm. From knob end, counterclockwise advances 1.00 mm/turn. Stop at marks."],
+        "Payload bolts to 25 x 25 square M4 pattern; maximum screw penetration 10 mm. Horizontal hand operation only. Demonstrator target 0.25 kg centred. Check loaded travel, backlash and return before optical use."
+      ],
+      "overall_dimensions": false,
+      "isometric": {"corner": "front-left", "height_mm": 60},
+      "hidden_lines": false,
+      "material": ["Components per ", {"drawing_number": "order_list"}]
+    },
+    {
+      "id": "order_list",
+      "ref": "xy_stage",
+      "number": ["PS-110-X", {"expr": "x_stroke"}],
+      "title": "Stage order and fabrication list",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Inspect components to detail sheets.",
+      "tolerance": "One complete assembly; order quantities below",
+      "notes": [
+        ["One ", {"drawing_number": "carrier_sheet"}, " carriage and one ", {"drawing_number": "keeper_sheet"}, " keeper fit each axis. For X use bed ", {"drawing_number": "x_bed_layout"}, ", rods ", {"drawing_number": "x_rail_sheet"}, " and spindle ", {"drawing_number": "x_spindle_sheet"}, "."],
+        "Eight purchased M4 x 12 cap screws: two on each keeper, four between axes. Two purchased M6 flat washers: one behind each spindle shoulder. Bench and instrument screws depend on the mating fixtures."
+      ],
+      "overall_dimensions": false,
+      "parts_list": true,
+      "hidden_lines": false,
+      "material": "See individual details",
+      "balloons": [
+        {"path": "slide/upper/slide", "point": [0, 0, 34], "view": "top", "offset_mm": [-5, -44]},
+        {"path": "bed", "point": [{"expr": "x_stroke+60"}, 0, 21], "view": "right", "offset_mm": [15, 23]},
+        {"path": "slide/upper/spindle", "point": [-22, 0, 0], "view": "front", "offset_mm": [12, -20]}
+      ]
+    }
+  ],
+  "checks": [
+    {"id": "no_clashes", "ref": "xy_stage", "metric": "interferences", "expected": 0},
+    {"id": "stage_mass", "ref": "xy_stage", "metric": "mass_kg", "maximum": 5.0},
+    {"id": "x_left_axis_offset_mm", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "rail_left", "first_point": [12, 0, 5], "second": "slide/block", "second_point": [0, -22, 26.03], "maximum": 0.02},
+    {"id": "x_left_axis_angle_deg", "ref": "xy_stage", "metric": "axis_angle_deg", "first": "rail_left", "first_point": [12, 0, 5], "second": "slide/block", "second_point": [0, -22, 26.03], "maximum": 0.03},
+    {"id": "x_right_axis_offset_mm", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "rail_right", "first_point": [12, 0, 5], "second": "slide/block", "second_point": [0, 22, 26.08], "maximum": 0.02},
+    {"id": "x_right_axis_angle_deg", "ref": "xy_stage", "metric": "axis_angle_deg", "first": "rail_right", "first_point": [12, 0, 5], "second": "slide/block", "second_point": [0, 22, 26.08], "maximum": 0.03},
+    {"id": "x_screw_alignment", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "spindle", "first_point": [6, 0, 3], "second": "slide/block", "second_point": [-11, 0, 24.3], "maximum": 0.03},
+    {"id": "x_tail_journal", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "spindle", "first_point": [{"expr": "length-8"}, 0, 2.35], "second": "bed", "second_point": [{"expr": "length-6"}, 0, 23.38], "maximum": 0.02},
+    {"id": "x_thread_near", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "spindle", "first_point": [{"expr": "24+lead/8"}, {"expr": "screw_major*cos(45)/2"}, {"expr": "0+screw_major*sin(45)/2"}], "second": "slide/block", "second_point": [{"expr": "-6+lead/8"}, {"expr": "nut_major*cos(45)/2"}, {"expr": "21+nut_major*sin(45)/2"}], "maximum": 0.03},
+    {"id": "x_thread_far", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "spindle", "first_point": [{"expr": "x_stroke+36-lead/8"}, {"expr": "screw_major*cos(45)/2"}, {"expr": "0-screw_major*sin(45)/2"}], "second": "slide/block", "second_point": [{"expr": "6-lead/8"}, {"expr": "nut_major*cos(45)/2"}, {"expr": "21-nut_major*sin(45)/2"}], "maximum": 0.03},
+    {"id": "x_usable_travel", "ref": "xy_stage", "metric": "travel_clearance_mm", "first": "slide/block", "second": "bed", "travel": {"slider": "slide", "from_mm": 0, "to_mm": {"expr": "x_stroke"}}, "minimum_mm": 1.5, "max_evaluations": 257},
+    {"id": "x_rail_length", "ref": "x_rail", "metric": "x_mm", "expected": {"expr": "x_stroke+55.8"}, "tolerance": 0.02},
+    {"id": "y_left_axis_offset_mm", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "slide/upper/rail_left", "first_point": [12, 0, 5], "second": "slide/upper/slide", "second_point": [0, -22, 26.03], "maximum": 0.02},
+    {"id": "y_left_axis_angle_deg", "ref": "xy_stage", "metric": "axis_angle_deg", "first": "slide/upper/rail_left", "first_point": [12, 0, 5], "second": "slide/upper/slide", "second_point": [0, -22, 26.03], "maximum": 0.03},
+    {"id": "y_right_axis_offset_mm", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "slide/upper/rail_right", "first_point": [12, 0, 5], "second": "slide/upper/slide", "second_point": [0, 22, 26.08], "maximum": 0.02},
+    {"id": "y_right_axis_angle_deg", "ref": "xy_stage", "metric": "axis_angle_deg", "first": "slide/upper/rail_right", "first_point": [12, 0, 5], "second": "slide/upper/slide", "second_point": [0, 22, 26.08], "maximum": 0.03},
+    {"id": "y_screw_alignment", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "slide/upper/spindle", "first_point": [6, 0, 3], "second": "slide/upper/slide", "second_point": [-11, 0, 24.3], "maximum": 0.03},
+    {"id": "y_tail_journal", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "slide/upper/spindle", "first_point": [{"expr": "length-8"}, 0, 2.35], "second": "slide/upper/bed", "second_point": [{"expr": "length-6"}, 0, 23.38], "maximum": 0.02},
+    {"id": "y_thread_near", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "slide/upper/spindle", "first_point": [{"expr": "24+lead/8"}, {"expr": "screw_major*cos(45)/2"}, {"expr": "0+screw_major*sin(45)/2"}], "second": "slide/upper/slide", "second_point": [{"expr": "-6+lead/8"}, {"expr": "nut_major*cos(45)/2"}, {"expr": "21+nut_major*sin(45)/2"}], "maximum": 0.03},
+    {"id": "y_thread_far", "ref": "xy_stage", "metric": "axis_offset_mm", "first": "slide/upper/spindle", "first_point": [{"expr": "y_stroke+36-lead/8"}, {"expr": "screw_major*cos(45)/2"}, {"expr": "0-screw_major*sin(45)/2"}], "second": "slide/upper/slide", "second_point": [{"expr": "6-lead/8"}, {"expr": "nut_major*cos(45)/2"}, {"expr": "21-nut_major*sin(45)/2"}], "maximum": 0.03},
+    {"id": "y_usable_travel", "ref": "xy_stage", "metric": "travel_clearance_mm", "first": "slide/upper/slide", "second": "slide/upper/bed", "travel": {"slider": "slide/upper/slide", "from_mm": 0, "to_mm": {"expr": "y_stroke"}}, "minimum_mm": 1.5, "max_evaluations": 257},
+    {"id": "y_rail_length", "ref": "y_rail", "metric": "x_mm", "expected": {"expr": "y_stroke+55.8"}, "tolerance": 0.02},
+    {"id": "axis_squareness", "ref": "xy_stage", "metric": "axis_angle_deg", "first": "rail_left", "first_point": [12, 0, 5], "second": "slide/upper/rail_left", "second_point": [12, 0, 5], "expected": 90, "tolerance": 0.03}
+  ]
+}
