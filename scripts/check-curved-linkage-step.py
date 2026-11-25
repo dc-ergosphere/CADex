@@ -1,8 +1,9 @@
 """Independently measure two linkage STEP releases with FreeCAD's Python."""
 
 from pathlib import Path
-from collections import defaultdict
+from collections import Counter, defaultdict
 import math
+import re
 import json
 import sys
 import FreeCAD as App
@@ -102,6 +103,46 @@ def track(wire, name, pitch):
 
 def inspect(root, pitch):
     file = root / "package/models/link_plate.step"
+    text = file.read_text(encoding="ascii")
+    entity_counts = {
+        kind: len(re.findall(r"=\s*" + kind + r"\s*\(", text))
+        for kind in ("CIRCLE", "LINE", "CYLINDRICAL_SURFACE", "EDGE_CURVE")
+    }
+    assert entity_counts["CIRCLE"] >= 12 and entity_counts["CYLINDRICAL_SURFACE"] == 6
+    records = {
+        int(key): record
+        for key, record in re.findall(r"^#(\d+)\s*=\s*(.*?);", text, re.M | re.S)
+    }
+
+    def kind(record):
+        return record.split("(", 1)[0].strip()
+
+    def refs(record):
+        return list(map(int, re.findall(r"#(\d+)", record)))
+
+    edges = Counter()
+    trim_geometry = set()
+    for record in records.values():
+        if kind(record) == "EDGE_CURVE":
+            curve = records[refs(record)[2]]
+            if kind(curve) in ("SURFACE_CURVE", "SEAM_CURVE"):
+                curve = records[refs(curve)[0]]
+            edges[kind(curve)] += 1
+        if kind(record) == "PCURVE":
+            representation = records[refs(record)[1]]
+            representation_refs = refs(representation)
+            assert (
+                "GEOMETRIC_REPRESENTATION_CONTEXT(2)"
+                in records[representation_refs[-1]]
+            )
+            trim_geometry.update(representation_refs[:-1])
+    assert edges == {"LINE": 18, "CIRCLE": 12}, edges
+    spline_curves = {
+        key for key, record in records.items() if "B_SPLINE_CURVE" in record
+    }
+    assert spline_curves <= trim_geometry
+    entity_counts["native_edge_geometry"] = dict(edges)
+    entity_counts["surface_parameter_spline_curves"] = len(spline_curves)
     model = Part.read(str(file))
     assert model.isValid() and len(model.Solids) == 1
     solid = model.Solids[0]
@@ -140,6 +181,7 @@ def inspect(root, pitch):
         close(actual, nom)
     return {
         "pitch_mm": pitch,
+        "step_entity_counts": entity_counts,
         "solids": 1,
         "through_bores_center_x_diameter_mm": bores,
         "outer": outer,
