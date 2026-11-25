@@ -89,8 +89,11 @@ impl<'a> Inventory<'a> {
             if features.first().is_some_and(|f| f["op"] == "tube_member") {
                 tubes.insert(name);
             }
-            if let Some(f) = features.iter().find(|f| f["op"] == "bent_strip") {
-                let feature = f["id"].as_str().context("Missing bent strip feature id")?;
+            if let Some(f) = features
+                .iter()
+                .find(|f| crate::sheet_metal::is_developable_feature(f))
+            {
+                let feature = f["id"].as_str().context("Missing sheet-metal feature id")?;
                 let mapped = features.len() == 1 && part.get("source").is_none();
                 flats.insert(name, (feature, mapped));
                 if mapped {

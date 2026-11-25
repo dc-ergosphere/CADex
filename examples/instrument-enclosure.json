@@ -1,0 +1,310 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {"case_depth": 100},
+  "materials": {
+    "aluminium": {"name": "5052-H34 aluminium sheet", "density_kg_m3": 2680},
+    "zinc_steel": {"name": "Zinc-plated carbon steel", "density_kg_m3": 7850},
+    "a2": {"name": "A2 stainless steel", "density_kg_m3": 7900}
+  },
+  "parts": [
+    {
+      "id": "chassis",
+      "material_id": "aluminium",
+      "features": [
+        {
+          "id": "form",
+          "op": "flanged_tray",
+          "web": [150, "case_depth"],
+          "thickness": 1.5,
+          "inner_radius": 3,
+          "k_factor": 0.42,
+          "corner_relief": 3,
+          "flanges": [
+            {"edge": "x_min", "leg": 18.5, "angle": 90},
+            {"edge": "x_max", "leg": 18.5, "angle": 90},
+            {"edge": "y_min", "leg": 18.5, "angle": 90},
+            {"edge": "y_max", "leg": 18.5, "angle": 90}
+          ],
+          "punches": [
+            {"face": "web", "center": [12, 12], "diameter": 4.22},
+            {"face": "web", "center": [12, 88], "diameter": 4.22},
+            {"face": "web", "center": [138, 12], "diameter": 4.22},
+            {"face": "web", "center": [138, 88], "diameter": 4.22},
+            {"face": "web", "center": [50, 25], "slot": [9, 4.5], "along": "v"},
+            {"face": "web", "center": [50, 75], "slot": [9, 4.5], "along": "v"},
+            {"face": "web", "center": [100, 25], "slot": [9, 4.5], "along": "v"},
+            {"face": "web", "center": [100, 75], "slot": [9, 4.5], "along": "v"},
+            {"face": "y_min", "center": [47.5, 8], "diameter": 6.5},
+            {"face": "y_min", "center": [102.5, 8], "diameter": 6.5},
+            {"face": "x_max", "center": [20, 7], "slot": [12, 3], "along": "u"},
+            {"face": "x_max", "center": [39, 7], "slot": [12, 3], "along": "u"},
+            {"face": "x_max", "center": [58, 7], "slot": [12, 3], "along": "u"},
+            {"face": "x_max", "center": [77, 7], "slot": [12, 3], "along": "u"},
+            {"face": "y_max", "center": [75, 8], "diameter": 8}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lid",
+      "material_id": "aluminium",
+      "features": [
+        {
+          "id": "form",
+          "op": "flanged_tray",
+          "web": [156.6, "case_depth+6.6"],
+          "thickness": 1.2,
+          "inner_radius": 2,
+          "k_factor": 0.4,
+          "corner_relief": 3.5,
+          "flanges": [{"edge": "x_min", "leg": 6, "angle": -90}, {"edge": "x_max", "leg": 6, "angle": -90}, {"edge": "y_min", "leg": 6, "angle": -90}, {"edge": "y_max", "leg": 6, "angle": -90}],
+          "punches": [
+            {"face": "web", "center": [15.3, 15.3], "diameter": 3.4},
+            {"face": "web", "center": [15.3, 91.3], "diameter": 3.4},
+            {"face": "web", "center": [141.3, 15.3], "diameter": 3.4},
+            {"face": "web", "center": [141.3, 91.3], "diameter": 3.4}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lid_post",
+      "material_id": "zinc_steel",
+      "features": [
+        {"id": "installed_barrel", "op": "cylinder", "diameter": 4.2, "length": 25, "origin": [0, 0, 0], "axis": [0, 0, 1]},
+        {"id": "blind_M3", "op": "holes", "diameter": 3, "centers": [[0, 0, 25]], "depth": 9.5, "axis": [0, 0, -1]}
+      ],
+      "purchase": {
+        "manufacturer": "PennEngineering",
+        "part_number": "BSO-M3-25ZI",
+        "description": "M3 x 25 blind clinch post",
+        "source_url": "https://www.pemnet.com/products/product-finder/bso-m3-25zi/"
+      }
+    },
+    {
+      "id": "lid_screw",
+      "material_id": "a2",
+      "features": [
+        {"id": "head", "op": "cylinder", "diameter": 5.5, "length": 3, "origin": [0, 0, 0], "axis": [0, 0, 1]},
+        {"id": "screw", "op": "cylinder", "diameter": 3, "length": 6, "origin": [0, 0, 0], "axis": [0, 0, -1]},
+        {
+          "id": "socket",
+          "op": "extrude",
+          "profile": [
+            [1.4433756729740645, 0.0],
+            [0.7216878364870324, 1.25],
+            [-0.7216878364870319, 1.2500000000000002],
+            [-1.4433756729740645, 1.767625397874845e-16],
+            [-0.7216878364870329, -1.2499999999999998],
+            [0.7216878364870324, -1.25]
+          ],
+          "origin": [0, 0, 3],
+          "length": -1.3,
+          "mode": "cut"
+        }
+      ],
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "SSCF-M3-6-A2",
+        "description": "M3 x 6 A2 socket cap screw",
+        "source_url": "https://www.accu.co.uk/metric-cap-head-screws/3817-SSCF-M3-6-A2"
+      }
+    },
+    {
+      "id": "mount_screw",
+      "material_id": "a2",
+      "features": [
+        {"id": "head", "op": "cylinder", "diameter": 7, "length": 4, "origin": [0, 0, 0], "axis": [0, 0, 1]},
+        {"id": "screw", "op": "cylinder", "diameter": 4, "length": 12, "origin": [0, 0, 0], "axis": [0, 0, -1]},
+        {
+          "id": "socket",
+          "op": "extrude",
+          "profile": [
+            [1.7320508075688774, 0.0],
+            [0.8660254037844389, 1.5],
+            [-0.8660254037844384, 1.5000000000000002],
+            [-1.7320508075688774, 2.1211504774498138e-16],
+            [-0.8660254037844395, -1.4999999999999998],
+            [0.8660254037844389, -1.5]
+          ],
+          "origin": [0, 0, 4],
+          "length": -2,
+          "mode": "cut"
+        }
+      ],
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "SSCF-M4-12-A2",
+        "description": "M4 x 12 A2 socket cap screw",
+        "source_url": "https://www.accu.co.uk/metric-cap-head-screws/3839-SSCF-M4-12-A2"
+      }
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "instrument_enclosure",
+      "instances": [
+        {"id": "pan", "ref": "chassis"},
+        {"id": "cover", "ref": "lid", "translation": [-3.3, -3.3, 25]},
+        {"id": "post_1", "ref": "lid_post", "translation": [12, 12, 0]},
+        {"id": "lid_bolt_1", "ref": "lid_screw", "translation": [12, 12, 26.2]},
+        {"id": "post_2", "ref": "lid_post", "translation": [12, 88, 0]},
+        {"id": "lid_bolt_2", "ref": "lid_screw", "translation": [12, 88, 26.2]},
+        {"id": "post_3", "ref": "lid_post", "translation": [138, 12, 0]},
+        {"id": "lid_bolt_3", "ref": "lid_screw", "translation": [138, 12, 26.2]},
+        {"id": "post_4", "ref": "lid_post", "translation": [138, 88, 0]},
+        {"id": "lid_bolt_4", "ref": "lid_screw", "translation": [138, 88, 26.2]},
+        {"id": "mount_1", "ref": "mount_screw", "translation": [50, 25, 1.5]},
+        {"id": "mount_2", "ref": "mount_screw", "translation": [50, 75, 1.5]},
+        {"id": "mount_3", "ref": "mount_screw", "translation": [100, 25, 1.5]},
+        {"id": "mount_4", "ref": "mount_screw", "translation": [100, 75, 1.5]}
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "chassis_print",
+      "ref": "chassis",
+      "number": ["IE-101-D", {"expr": "case_depth"}],
+      "title": "Chassis | blank, holes and four bends",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Deburr; clear conversion coat after forming.",
+      "tolerance": "Linear +/-0.20; bends +/-0.5 deg",
+      "notes": [
+        [
+          "Use chassis.dxf CUT at 1:1 and chassis.json bend schedule. XY starts at minimum web bend tangencies. Web tangent rectangle 150 x ",
+          {"expr": "case_depth"},
+          ". Four 3.00 square corner reliefs extend into web."
+        ],
+        "Material 1.50 thick. B1/B2 left/right, B3/B4 front/rear. All UP 90 deg toward +Z; inside R3.00, K0.42, 18.50 +/-0.10 straight after tangent. Form end pair then front/rear using a segmented tool.",
+        "Web: 4 x 4.22 +0.08/-0.00 clinch holes at X12/138, Y12/88. Leave as punched per fastener manufacturer. Four 9 x 4.50 obround mounting slots, long axis Y, at X50/100 and Y25/75.",
+        "Front: two 6.50 holes at X47.50 and 102.50. Rear: one 8.00 at X75. All centres 8.00 beyond flange tangent. Right: four 12 x 3 vents, long axis Y, at Y20,39,58,77 and 7.00 beyond tangent.",
+        "Inspect flat on a coupon and tune K for actual die/material. Flat-reference positions and formed rim witnesses are in chassis.json. Gauge the four fixture interfaces after finishing."
+      ],
+      "isometric": {"corner": "front-right", "height_mm": 36},
+      "hidden_lines": false,
+      "precision": 2,
+      "dimensions": [{"view": "front", "axis": "x", "from": [47.5, 15.75], "to": [102.5, 15.75], "at": 31, "tolerance": "+/-0.10"}]
+    },
+    {
+      "id": "lid_print",
+      "ref": "lid",
+      "number": ["IE-102-D", {"expr": "case_depth"}],
+      "title": "Removable lid | blank and four skirts",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Deburr; clear conversion coat after forming.",
+      "tolerance": "Linear +/-0.20; bends +/-0.5 deg",
+      "notes": [
+        [
+          "Use lid.dxf CUT at 1:1 and numbered bend schedule lid.json. Positive Z is marked outer face. Unfolded web tangencies 156.60 x ",
+          {"expr": "case_depth+6.6"},
+          "; four square corner reliefs 3.50."
+        ],
+        "Material 1.20 thick. Form B1/B2 left/right then B3/B4 front/rear DOWN 90 deg. Inside R2.00, K0.40. Each straight skirt 6.00 +/-0.10 after bend tangent.",
+        "4 x 3.40 +0.10/-0.00 through in planar web. Centres X15.30/141.30 and Y15.30/91.30 from minimum web tangencies; hold pattern position +/-0.10.",
+        "Finish edges smooth. Check lid drops over chassis on all sides and seats on four post ends. Measure sample bend allowance on production stock before releasing a cutting nest."
+      ],
+      "isometric": {"corner": "front-left", "height_mm": 42},
+      "hidden_lines": false,
+      "precision": 2,
+      "dimensions": [{"view": "top", "axis": "x", "from": [15.3, 13.6], "to": [141.3, 13.6], "at": -12, "tolerance": "+/-0.10"}]
+    },
+    {
+      "id": "installation",
+      "ref": "instrument_enclosure",
+      "number": ["IE-100-D", {"expr": "case_depth"}],
+      "title": "Vented instrument enclosure | installation",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Assemble clean and dry.",
+      "tolerance": "Assembly per component drawings",
+      "notes": [
+        [
+          "Form chassis ",
+          {"drawing_number": "chassis_print"},
+          " and lid ",
+          {"drawing_number": "lid_print"},
+          " from their respective full-scale blanks. Deburr all personnel-accessible cut edges."
+        ],
+        "Install four BSO posts into 4.22 holes per PEM tooling practice with heads flush to exterior underside. Ensure provision for press access; a post may be installed before folding if the brake clears it.",
+        "With cover removed fit four M4 x 12 through 50 x 50 slot pattern into tapped support. Screws project 10.50 below outer web. Installer supplies flat support and compatible thread depth.",
+        "Drop lid over walls onto the four post ends, install four M3 x 6. Nominal engaged length 4.80. Check clear fit and removable lid. This vented sheet enclosure is intended for a dry indoor bench."
+      ],
+      "material": "See order sheet",
+      "overall_dimensions": false,
+      "hidden_lines": false,
+      "isometric": {"corner": "front-right", "height_mm": 42}
+    },
+    {
+      "id": "parts_order",
+      "ref": "instrument_enclosure",
+      "number": ["IE-103-D", {"expr": "case_depth"}],
+      "title": "Enclosure | parts and procurement",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Assemble clean and dry.",
+      "tolerance": "Assembly per component drawings",
+      "notes": [["Assemble per ", {"drawing_number": "installation"}, ". Quantities per complete enclosure. Manufacturer and ordering data appear in the package BOM."]],
+      "material": "See parts list",
+      "overall_dimensions": false,
+      "parts_list": true,
+      "hidden_lines": false
+    }
+  ],
+  "checks": [
+    {"id": "no_material_overlap", "ref": "instrument_enclosure", "metric": "interferences", "expected": 0},
+    {"id": "total_solids", "ref": "instrument_enclosure", "metric": "solids", "expected": 14},
+    {"id": "body_width", "ref": "chassis", "metric": "x_mm", "expected": 159, "tolerance": 0.01},
+    {"id": "body_depth", "ref": "chassis", "metric": "y_mm", "expected": {"expr": "case_depth+9"}, "tolerance": 0.01},
+    {"id": "lid_depth", "ref": "lid", "metric": "y_mm", "expected": {"expr": "case_depth+13"}, "tolerance": 0.01},
+    {"id": "skirt_to_chassis", "ref": "instrument_enclosure", "metric": "clearance_mm", "first": "pan", "second": "cover", "minimum": 0.55},
+    {"id": "overall_mass_kg", "ref": "instrument_enclosure", "metric": "mass_kg", "maximum": 0.5},
+    {
+      "id": "lid_post_1",
+      "ref": "instrument_enclosure",
+      "metric": "axis_offset_mm",
+      "first": "post_1",
+      "first_point": [1.5, 0, 22],
+      "second": "cover",
+      "second_point": [17.0, 15.3, 0.6],
+      "maximum": 0.02
+    },
+    {"id": "lid_seating_1", "ref": "instrument_enclosure", "metric": "clearance_mm", "first": "post_1", "second": "cover", "maximum": 0.005},
+    {
+      "id": "lid_post_2",
+      "ref": "instrument_enclosure",
+      "metric": "axis_offset_mm",
+      "first": "post_2",
+      "first_point": [1.5, 0, 22],
+      "second": "cover",
+      "second_point": [17.0, 91.3, 0.6],
+      "maximum": 0.02
+    },
+    {"id": "lid_seating_2", "ref": "instrument_enclosure", "metric": "clearance_mm", "first": "post_2", "second": "cover", "maximum": 0.005},
+    {
+      "id": "lid_post_3",
+      "ref": "instrument_enclosure",
+      "metric": "axis_offset_mm",
+      "first": "post_3",
+      "first_point": [1.5, 0, 22],
+      "second": "cover",
+      "second_point": [143.0, 15.3, 0.6],
+      "maximum": 0.02
+    },
+    {"id": "lid_seating_3", "ref": "instrument_enclosure", "metric": "clearance_mm", "first": "post_3", "second": "cover", "maximum": 0.005},
+    {
+      "id": "lid_post_4",
+      "ref": "instrument_enclosure",
+      "metric": "axis_offset_mm",
+      "first": "post_4",
+      "first_point": [1.5, 0, 22],
+      "second": "cover",
+      "second_point": [143.0, 91.3, 0.6],
+      "maximum": 0.02
+    },
+    {"id": "lid_seating_4", "ref": "instrument_enclosure", "metric": "clearance_mm", "first": "post_4", "second": "cover", "maximum": 0.005}
+  ]
+}

@@ -1,4 +1,5 @@
-//! Constant-width sheet strip with cylindrical bends about parallel axes.
+//! Developed rectangular trays and constant-width sheet strips.
+mod tray;
 use crate::parts::geometric_value;
 use anyhow::{Context, Result, ensure};
 use cadrum::{DVec2, DVec3, Edge, Face, Solid, Surface, SurfaceKind};
@@ -269,39 +270,58 @@ impl Span {
 }
 
 pub(crate) fn folded(f: &Value, params: &Value) -> Result<Solid> {
-    Strip::parse(f, params)?.shape()
+    if f["op"] == "flanged_tray" {
+        tray::Tray::parse(f, params)?.shape()
+    } else {
+        Strip::parse(f, params)?.shape()
+    }
 }
 
-fn standalone(part: &Value, id: &str) -> Result<Strip> {
+pub fn is_developable_feature(feature: &Value) -> bool {
+    matches!(feature["op"].as_str(), Some("bent_strip" | "flanged_tray"))
+}
+
+fn standalone<'a>(part: &'a Value, id: &str) -> Result<&'a Value> {
     let features = part["features"]
         .as_array()
         .context("missing part feature list")?;
     ensure!(
         features.len() == 1 && part.get("source").is_none(),
-        "flat pattern requires a standalone bent_strip; additional geometry has no developed mapping"
+        "flat pattern requires a standalone sheet-metal feature; additional geometry has no developed mapping"
     );
     let f = &features[0];
     ensure!(
-        f["id"] == id && f["op"] == "bent_strip",
-        "expected a bent_strip feature named {id}"
+        f["id"] == id && is_developable_feature(f),
+        "expected a bent_strip or flanged_tray feature named {id}"
     );
-    Strip::parse(f, &part["parameters"])
+    Ok(f)
 }
 
 pub(crate) fn nominal_flat_report(part: &Value, feature_id: &str) -> Result<Value> {
-    Ok(standalone(part, feature_id)?.report(part, feature_id))
+    flat_report(part, feature_id, false)
 }
 
 pub fn flat_pattern(part: &Value, feature_id: &str) -> Result<Value> {
-    let strip = standalone(part, feature_id)?;
-    strip.shape()?; // The folded cross-section must be realizable before a blank can be emitted.
+    flat_report(part, feature_id, true)
+}
+
+fn flat_report(part: &Value, feature_id: &str, verify_shape: bool) -> Result<Value> {
+    let spec = standalone(part, feature_id)?;
+    if spec["op"] == "flanged_tray" {
+        let tray = tray::Tray::parse(spec, &part["parameters"])?;
+        if verify_shape {
+            tray.shape()?;
+        }
+        return Ok(tray.report(part, feature_id));
+    }
+    let strip = Strip::parse(spec, &part["parameters"])?;
+    if verify_shape {
+        strip.shape()?;
+    }
     Ok(strip.report(part, feature_id))
 }
 
-pub fn write_flat_dxf(part: &Value, feature_id: &str, mut writer: impl Write) -> Result<Value> {
-    let report = flat_pattern(part, feature_id)?;
-    let length = report["length_mm"].as_f64().unwrap();
-    let width = report["width_mm"].as_f64().unwrap();
+fn flat_document() -> Drawing {
     let mut doc = Drawing::new();
     doc.header.version = AcadVersion::R2007;
     doc.header.default_drawing_units = Units::Millimeters;
@@ -313,6 +333,19 @@ pub fn write_flat_dxf(part: &Value, feature_id: &str, mut writer: impl Write) ->
             ..Default::default()
         });
     }
+    doc
+}
+
+pub fn write_flat_dxf(part: &Value, feature_id: &str, mut writer: impl Write) -> Result<Value> {
+    let report = flat_pattern(part, feature_id)?;
+    let mut doc = flat_document();
+    if report["kind"] == "flanged_tray" {
+        tray::write_entities(&report, &mut doc)?;
+        doc.save(&mut writer)?;
+        return Ok(report);
+    }
+    let length = report["length_mm"].as_f64().unwrap();
+    let width = report["width_mm"].as_f64().unwrap();
     let mut add = |shape: EntityType, layer: &str| {
         let mut e = Entity::new(shape);
         e.common.layer = layer.into();

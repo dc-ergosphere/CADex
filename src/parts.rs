@@ -187,7 +187,7 @@ pub(crate) fn geometric_number(n: f64) -> Result<f64> {
     Ok(n)
 }
 
-fn coords<const N: usize>(expr: &Value, params: &Value) -> Result<[f64; N]> {
+pub(crate) fn coords<const N: usize>(expr: &Value, params: &Value) -> Result<[f64; N]> {
     let seq = expr.as_array().context("expected coordinates")?;
     ensure!(seq.len() == N, "expected {N} coordinates");
     let mut out = [0.; N];
@@ -277,7 +277,7 @@ impl Feature<'_> {
         match self.op {
             "linked_solid" => placed_link(self.fields, self.params, self.links),
             "spur_gear" => crate::gears::build(self.fields, self.params),
-            "bent_strip" => crate::sheet_metal::folded(self.fields, self.params),
+            "bent_strip" | "flanged_tray" => crate::sheet_metal::folded(self.fields, self.params),
             "box" => {
                 let size = DVec3::from_array(coords(&self.fields["size"], self.params)?);
                 ensure!(size.min_element() > 1e-7, "box dimensions must be positive");
