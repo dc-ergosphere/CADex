@@ -4,6 +4,7 @@ mod detail;
 mod dxf_sheet;
 mod hole_setup;
 mod inset;
+pub(crate) mod inspection_form;
 pub(crate) fn hole_setup_pdf(map: &crate::hole_map::Map) -> Result<Vec<u8>> {
     hole_setup::render(map)
 }
@@ -36,6 +37,7 @@ struct Sheet {
     size: Point,
     marks: Vec<Mark>,
     dimension_capture: Option<DimensionCapture>,
+    inspection: Vec<crate::first_article::Characteristic>,
 }
 
 fn num(x: f64) -> String {
@@ -341,6 +343,18 @@ fn custom_annotations(
                 if let Some(tol) = item.get("tolerance") {
                     label.push(' ');
                     label.push_str(tol.as_str().ok_or("Dimension tolerance must be text")?);
+                }
+                sheet.inspection_dimension(
+                    item, &mut label, "linear", length, decimals, view.name,
+                )?;
+                if axis == 0 && item.get("inspection").is_some() {
+                    let midpoint = (view.point(a)[0] + view.point(b)[0]) * 0.5;
+                    let half_width = approx_width(&label, 3.) * 0.5;
+                    if midpoint - half_width < left + 2. || midpoint + half_width > right - 2. {
+                        return Err(format!(
+                            "{name}[{index}]: inspection dimension label is outside the {view_name} view"
+                        ));
+                    }
                 }
                 let at = item["at"]
                     .as_f64()
@@ -818,6 +832,7 @@ fn layout(
     spec: &Value,
     collect_dimensions: bool,
 ) -> Result<Sheet> {
+    crate::first_article::check_locations(spec)?;
     let [w, h] = paper_size(spec)?;
     let decimals = match spec.get("precision") {
         None => 2,
@@ -830,6 +845,7 @@ fn layout(
     let mut sheet = Sheet {
         size: [w, h],
         marks: vec![],
+        inspection: Vec::new(),
         dimension_capture: collect_dimensions.then(|| DimensionCapture::new(bounds, section)),
     };
     let [x, y, z, x2, y2, z2] = bounds;
@@ -1155,6 +1171,10 @@ fn project_layout(
 }
 
 impl PreparedSheet {
+    pub(crate) fn characteristics(&self) -> &[crate::first_article::Characteristic] {
+        &self.sheet.inspection
+    }
+
     fn from_layout(sheet: Sheet) -> Self {
         Self {
             svg: svg(&sheet),

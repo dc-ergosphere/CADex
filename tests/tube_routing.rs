@@ -123,9 +123,7 @@ fn reject_unresolved_tangents_and_nonlocal_material_intersections() {
         ),
     ] {
         let spec = json!({"id":"bad","features":[blank(pts,radii)]});
-        let err = parts::build_part(&spec)
-            .err()
-            .expect("invalid tube was built");
+        let err = parts::build_part(&spec).expect_err("invalid tube was built");
         assert!(format!("{err:#}").contains(needle), "{err:#}");
     }
 }
@@ -149,7 +147,7 @@ fn skew_crossings_use_the_outside_envelope_and_allow_a_resolved_gap() {
         if pass {
             result.unwrap();
         } else {
-            let err = result.err().expect("crossing outer envelopes must fail");
+            let err = result.expect_err("crossing outer envelopes must fail");
             assert!(format!("{err:#}").contains("Nonadjacent"), "{err:#}");
         }
     }

@@ -7,6 +7,8 @@ cadex export examples/fixture.json base_sheet base.pdf
 cadex export examples/fixture.json installation_sheet installation.svg
 ```
 
+Linear, radial and angular dimensions can carry named numeric inspection characteristics. CADex prints their IDs and deviations on the shop drawing and can issue a blank first-article form with matching limits. [First-article inspection records](first-article.md)
+
 ## Ordered drawing books
 
 `cadex drawing-book PROJECT OUTPUT.pdf` writes one vector PDF page per drawing in the project's `drawings` array order. For a work order or a selected set of replacement pages, repeat `--sheet` with the case-sensitive drawing IDs in the required order.
