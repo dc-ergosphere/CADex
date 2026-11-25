@@ -42,8 +42,12 @@ pub(crate) fn audit_csv(p: &Project, spec: &Value, bytes: &[u8]) -> Result<()> {
         .try_normalize()
         .context("Invalid setup X")?;
     let mut reader = csv::Reader::from_reader(bytes);
+    let headers = reader.headers()?;
+    let threaded = headers
+        .iter()
+        .eq(COLUMNS.into_iter().chain(super::THREAD_COLUMNS));
     ensure!(
-        reader.headers()?.iter().eq(COLUMNS),
+        threaded || headers.iter().eq(COLUMNS),
         "Unexpected hole-map CSV columns"
     );
     let mut rows = reader.records();
@@ -86,6 +90,7 @@ pub(crate) fn audit_csv(p: &Project, spec: &Value, bytes: &[u8]) -> Result<()> {
         );
     }
     let mut seen = BTreeSet::new();
+    let mut marked = BTreeSet::new();
     let mut previous: Option<StringRecord> = None;
     let complete = |row: &StringRecord| -> Result<()> {
         if matches!(&row[27], "through" | "blind_flat" | "blind_point") {
@@ -105,11 +110,39 @@ pub(crate) fn audit_csv(p: &Project, spec: &Value, bytes: &[u8]) -> Result<()> {
                 .eq(datum.iter().skip(1).take(18)),
             "Inconsistent coordinate frame between rows"
         );
+        if &row[0] == "thread" {
+            let previous = previous
+                .as_ref()
+                .context("Thread row must follow its measured hole")?;
+            ensure!(
+                threaded
+                    && row
+                        .iter()
+                        .skip(19)
+                        .take(10)
+                        .eq(previous.iter().skip(19).take(10))
+                    && row.iter().skip(29).take(8).all(str::is_empty),
+                "Thread association differs from the measured opening"
+            );
+            ensure!(
+                marked.insert(row[37].to_owned()),
+                "Repeated thread declaration in chart"
+            );
+            crate::threads::audit_row(p, subject, path, &row)?;
+            continue;
+        }
+        ensure!(
+            row.iter().skip(37).all(str::is_empty),
+            "Thread metadata requires a thread row"
+        );
         if &row[0] != "hole" {
             ensure!(
                 matches!(
                     &row[0],
-                    "external_boss" | "blocked_approach" | "unrecognized_opening"
+                    "external_boss"
+                        | "annular_recess"
+                        | "blocked_approach"
+                        | "unrecognized_opening"
                 ) && !row[36].is_empty(),
                 "Unexpected omitted opening"
             );

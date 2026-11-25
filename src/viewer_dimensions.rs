@@ -124,7 +124,7 @@ pub struct DimensionReport {
 
 fn prepare_sheet(project: &Project, model: &Model, sheet: &Value) -> Result<Vec<LocalDimension>> {
     project::id(sheet)?;
-    let resolved = project::resolve_drawing(project, sheet)?;
+    let resolved = crate::drawings::resolved_spec(project, model, sheet)?;
     let (shape, spec) = assembly_sheet::prepare(project, model, &resolved)?;
     drawings::model_dimensions(&shape, &spec).map_err(anyhow::Error::msg)
 }

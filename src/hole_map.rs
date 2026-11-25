@@ -2,6 +2,18 @@
 mod audit;
 mod topology;
 pub(crate) use audit::audit_csv;
+pub(crate) use topology::thread_geometry;
+const THREAD_COLUMNS: [&str; 9] = [
+    "thread_id",
+    "designation",
+    "nominal_diameter_mm",
+    "pitch_mm",
+    "hand",
+    "tolerance_class",
+    "full_thread_start_mm",
+    "full_thread_length_mm",
+    "modeled_thread_diameter_mm",
+];
 pub(super) const COLUMNS: [&str; 37] = [
     "record",
     "setup",
@@ -106,6 +118,8 @@ pub struct Hole {
     pub termination: &'static str,
     pub depth_mm: Option<f64>,
     pub stages: Vec<Stage>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub threads: Vec<crate::threads::Thread>,
     pub reason: Option<String>,
 }
 impl Hole {
@@ -120,6 +134,7 @@ impl Hole {
             termination: "unknown",
             depth_mm: None,
             stages: Vec::new(),
+            threads: Vec::new(),
             reason: None,
         }
     }
@@ -238,7 +253,20 @@ pub fn measure(model: &Model, spec: &Value) -> Result<Map> {
         y_axis: y.to_array(),
         z_axis: z.to_array(),
     };
-    let (holes, other_openings, face_loops_mm) = topo.openings(&frame);
+    let (mut holes, other_openings, face_loops_mm) = topo.openings(&frame);
+    for thread in crate::threads::located(model, &d.subject, path)? {
+        if thread.kind == crate::threads::Kind::Internal
+            && let Some(h) = holes.iter_mut().find(|h| {
+                DVec3::from_array(h.center_world_mm).distance(DVec3::from_array(thread.origin_mm))
+                    <= 1e-5
+                    && h.axis_world.is_some_and(|a| {
+                        DVec3::from_array(a).distance(DVec3::from_array(thread.axis)) <= 1e-7
+                    })
+            })
+        {
+            h.threads.push(thread);
+        }
+    }
     Ok(Map {
         id: d.id.clone(),
         number: sheet_number,
@@ -258,8 +286,11 @@ pub fn measure(model: &Model, spec: &Value) -> Result<Map> {
 impl Map {
     pub fn write_csv(&self, out: impl Write) -> Result<()> {
         let mut csv = csv::Writer::from_writer(out);
-        let header = COLUMNS;
-        csv.write_record(header)?;
+        let mut header = COLUMNS.to_vec();
+        if self.holes.iter().any(|h| !h.threads.is_empty()) {
+            header.extend(THREAD_COLUMNS);
+        }
+        csv.write_record(&header)?;
         let mut base = vec![String::new(); header.len()];
         for (dst, src) in base[0..7].iter_mut().zip([
             "datum",
@@ -326,6 +357,23 @@ impl Map {
                     *d = numeric(v);
                 }
                 row[35] = s.included_angle_deg.map(numeric).unwrap_or_default();
+                csv.write_record(&row)?;
+            }
+            for thread in &h.threads {
+                row[0] = "thread".into();
+                row[29..37].fill(String::new());
+                let columns = [
+                    thread.id.clone(),
+                    thread.designation.clone(),
+                    numeric(thread.nominal_diameter_mm),
+                    numeric(thread.pitch_mm),
+                    thread.hand.as_str().into(),
+                    thread.class.clone(),
+                    numeric(thread.full_thread_start_mm),
+                    numeric(thread.full_thread_length_mm),
+                    numeric(thread.geometry.modeled_diameter_mm),
+                ];
+                row[37..].clone_from_slice(&columns);
                 csv.write_record(&row)?;
             }
         }

@@ -144,6 +144,13 @@ enum Command {
         #[arg(default_value="overview",value_parser=bundled::names(bundled::GUIDES))]
         topic: String,
     },
+    /// List explicitly declared threads measured on the solid and located in the selected object.
+    Threads {
+        project: PathBuf,
+        object: String,
+        #[arg(long)]
+        occurrence: Option<String>,
+    },
     /// Measure a saved datum-based hole setup and optionally export its coordinate table and setup sheet.
     HoleMap {
         project: PathBuf,
@@ -735,6 +742,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | Probe { project, .. }
         | Flat { project, .. }
         | HoleMap { project, .. }
+        | Threads { project, .. }
         | Profile { project, .. }
         | Section { project, .. }
         | Tree { project, .. }
@@ -865,6 +873,9 @@ fn execute(cmd: Command) -> Result<Value> {
             file.persist(&output)?;
             Ok(json!({"output":output,"id":object,"revision":rev,"capture":picture}))
         }
+        Threads {
+            object, occurrence, ..
+        } => cadex::threads::inspect(&m, &object, occurrence.as_deref()),
         Tree { id, .. } => cadex::design_tree::tree(&p, &m, id.as_deref()),
         HoleMap {
             project,

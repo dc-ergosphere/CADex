@@ -83,6 +83,7 @@ struct Object {
     children: Vec<Occurrence>,
 }
 pub struct Model {
+    threads: BTreeMap<String, Vec<crate::threads::Thread>>,
     objects: BTreeMap<String, Object>,
     purchases: BTreeMap<String, crate::purchasing::Purchase>,
 }
@@ -95,6 +96,13 @@ impl std::fmt::Display for CheckFailure {
         let r = &self.0;
         let text = |key: &str| r[key].as_str().unwrap_or("?");
         let name = text("id");
+        if text("metric") == "thread_interface" {
+            return write!(
+                f,
+                "Thread interface {name} failed: {}",
+                r["failed_criteria"]
+            );
+        }
         if text("metric") == "tolerance_stack_mm" {
             write!(
                 f,
@@ -422,6 +430,7 @@ impl Model {
             }
         }
         let mut model = Self {
+            threads: BTreeMap::new(),
             objects: BTreeMap::new(),
             purchases: BTreeMap::new(),
         };
@@ -480,6 +489,11 @@ impl Model {
                 parts::build_part_with_links(spec, base, &links)
                     .with_context(|| format!("Part {name}"))?,
             ]);
+            let threads =
+                crate::threads::build(spec, &shape.0[0]).with_context(|| format!("Part {name}"))?;
+            if !threads.is_empty() {
+                model.threads.insert(name.to_owned(), threads);
+            }
             model.objects.insert(
                 name.into(),
                 Object {
@@ -614,6 +628,9 @@ impl Model {
             None => json!([{"ref":name,"quantity":1}]),
         })
     }
+    pub fn part_threads(&self, part: &str) -> &[crate::threads::Thread] {
+        self.threads.get(part).map(Vec::as_slice).unwrap_or(&[])
+    }
     pub fn purchases(&self) -> &BTreeMap<String, crate::purchasing::Purchase> {
         &self.purchases
     }
@@ -625,6 +642,9 @@ impl Model {
         let name = id(c)?;
         let object = c["ref"].as_str().context("Expected check ref")?;
         let metric = c["metric"].as_str().context("Expected check metric")?;
+        if metric == "thread_interface" {
+            return crate::threads::interface_check(self, c);
+        }
         if metric == "tolerance_stack_mm" {
             return crate::tolerance_stack::report(self, c);
         }

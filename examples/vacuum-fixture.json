@@ -1,0 +1,668 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {
+    "major": 8,
+    "pitch": 1.25,
+    "pilot": 6.8,
+    "shoe_thickness": 8,
+    "grip_length": 19
+  },
+  "parts": [
+    {
+      "id": "fixture_base",
+      "thread_sources": [
+        {
+          "document": "ISO 965-2:2024, published abstract",
+          "use": "M8 internal 6H and external 6g class designations. Physical limits and inspection gauges are outside this reference model.",
+          "url": "https://www.iso.org/standard/87890.html"
+        },
+        {
+          "document": "Gühring technical catalogue, Drill size for thread milling cutters, ISO metric threads - DIN 13, M8 row",
+          "use": "M8 x 1.25 with 6.80 mm nominal tapping hole.",
+          "url": "https://guhring.com/Catalogs/CatalogPDF/cd2235c8-4be9-44e4-8570-cd952bd6b97a"
+        },
+        {
+          "document": "ISO 965-6:2025, published abstract",
+          "use": "Identifies the supported internal and external class designations. No tabulated tolerance limits are encoded.",
+          "url": "https://www.iso.org/standard/86908.html"
+        }
+      ],
+      "features": [
+        {
+          "id": "blank",
+          "op": "box",
+          "size": [
+            100,
+            64,
+            24
+          ]
+        },
+        {
+          "id": "seal_recess",
+          "op": "extrude",
+          "mode": "cut",
+          "origin": [
+            50,
+            40,
+            22.5
+          ],
+          "length": 2,
+          "profile": {
+            "outer": {
+              "diameter": 37.4
+            },
+            "holes": [
+              {
+                "diameter": 32.4
+              }
+            ]
+          }
+        },
+        {
+          "id": "vacuum_plenum",
+          "op": "cylinder",
+          "mode": "cut",
+          "origin": [
+            50,
+            40,
+            23
+          ],
+          "length": 2,
+          "diameter": 28
+        },
+        {
+          "id": "feed",
+          "op": "holes",
+          "axis": [
+            0,
+            -1,
+            0
+          ],
+          "diameter": 4,
+          "centers": [
+            [
+              50,
+              64,
+              12
+            ]
+          ],
+          "depth": 25
+        },
+        {
+          "id": "pickup",
+          "op": "holes",
+          "axis": [
+            0,
+            0,
+            -1
+          ],
+          "diameter": 3.2,
+          "centers": [
+            [
+              50,
+              40,
+              23
+            ]
+          ],
+          "depth": 11
+        },
+        {
+          "id": "tap_drills",
+          "op": "holes",
+          "diameter": "pilot",
+          "axis": [
+            0,
+            0,
+            -1
+          ],
+          "centers": [
+            [
+              20,
+              12,
+              24
+            ],
+            [
+              80,
+              12,
+              24
+            ]
+          ],
+          "depth": 18
+        },
+        {
+          "id": "point_0",
+          "op": "cone",
+          "mode": "cut",
+          "base_diameter": "pilot",
+          "end_diameter": 0,
+          "axis": [
+            0,
+            0,
+            -1
+          ],
+          "origin": [
+            20,
+            12,
+            6
+          ],
+          "length": "pilot/2/tan(59)"
+        },
+        {
+          "id": "point_1",
+          "op": "cone",
+          "mode": "cut",
+          "base_diameter": "pilot",
+          "end_diameter": 0,
+          "axis": [
+            0,
+            0,
+            -1
+          ],
+          "origin": [
+            80,
+            12,
+            6
+          ],
+          "length": "pilot/2/tan(59)"
+        }
+      ],
+      "threads": [
+        {
+          "id": "clamp_rh",
+          "kind": "internal",
+          "origin": [
+            20,
+            12,
+            24
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ],
+          "surface_point": [
+            "20+pilot/2",
+            12,
+            15
+          ],
+          "nominal_diameter": "major",
+          "modeled_diameter": "pilot",
+          "pitch": "pitch",
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 1,
+          "full_thread_length": 12
+        },
+        {
+          "id": "clamp_lh",
+          "kind": "internal",
+          "origin": [
+            80,
+            12,
+            24
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ],
+          "surface_point": [
+            "80+pilot/2",
+            12,
+            15
+          ],
+          "nominal_diameter": "major",
+          "modeled_diameter": "pilot",
+          "pitch": "pitch",
+          "hand": "left",
+          "class": "6H",
+          "full_thread_start": 1,
+          "full_thread_length": 12
+        }
+      ]
+    },
+    {
+      "id": "clamping_shoe",
+      "features": [
+        {
+          "id": "blank",
+          "op": "box",
+          "origin": [
+            10,
+            5,
+            0
+          ],
+          "size": [
+            80,
+            14,
+            "shoe_thickness"
+          ]
+        },
+        {
+          "id": "clearance",
+          "op": "holes",
+          "diameter": 8.6,
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "centers": [
+            [
+              20,
+              12,
+              0
+            ],
+            [
+              80,
+              12,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clamp_screw_rh",
+      "features": [
+        {
+          "id": "lead",
+          "op": "cone",
+          "base_diameter": "major-1",
+          "end_diameter": "major",
+          "length": 0.5
+        },
+        {
+          "id": "shank",
+          "op": "cylinder",
+          "origin": [
+            0,
+            0,
+            0.5
+          ],
+          "diameter": "major",
+          "length": "grip_length-0.5"
+        },
+        {
+          "id": "head",
+          "op": "cylinder",
+          "origin": [
+            0,
+            0,
+            "grip_length"
+          ],
+          "diameter": 13,
+          "length": 6
+        },
+        {
+          "id": "drive_slot",
+          "op": "box",
+          "mode": "cut",
+          "origin": [
+            -7,
+            -0.75,
+            "grip_length+4"
+          ],
+          "size": [
+            14,
+            1.5,
+            3
+          ]
+        }
+      ],
+      "threads": [
+        {
+          "id": "shank",
+          "kind": "external",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "surface_point": [
+            "major/2",
+            0,
+            8
+          ],
+          "nominal_diameter": "major",
+          "modeled_diameter": "major",
+          "pitch": "pitch",
+          "hand": "right",
+          "class": "6g",
+          "full_thread_start": 0.5,
+          "full_thread_length": 15
+        }
+      ]
+    },
+    {
+      "id": "clamp_screw_lh",
+      "source": {
+        "ref": "clamp_screw_rh"
+      },
+      "features": [],
+      "threads": [
+        {
+          "id": "shank",
+          "kind": "external",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "surface_point": [
+            "major/2",
+            0,
+            8
+          ],
+          "nominal_diameter": "major",
+          "modeled_diameter": "major",
+          "pitch": "pitch",
+          "hand": "left",
+          "class": "6g",
+          "full_thread_start": 0.5,
+          "full_thread_length": 15
+        }
+      ]
+    },
+    {
+      "id": "face_seal",
+      "features": [
+        {
+          "id": "ring",
+          "op": "extrude",
+          "profile": {
+            "outer": {
+              "diameter": 37
+            },
+            "holes": [
+              {
+                "diameter": 32.8
+              }
+            ]
+          },
+          "length": 1.8
+        }
+      ]
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "vacuum_fixture",
+      "instances": [
+        {
+          "id": "base",
+          "ref": "fixture_base"
+        },
+        {
+          "id": "shoe",
+          "ref": "clamping_shoe",
+          "translation": [
+            0,
+            0,
+            24
+          ]
+        },
+        {
+          "id": "screw_rh",
+          "ref": "clamp_screw_rh",
+          "translation": [
+            20,
+            12,
+            {
+              "expr": "24+shoe_thickness-grip_length"
+            }
+          ]
+        },
+        {
+          "id": "screw_lh",
+          "ref": "clamp_screw_lh",
+          "translation": [
+            80,
+            12,
+            {
+              "expr": "24+shoe_thickness-grip_length"
+            }
+          ]
+        },
+        {
+          "id": "gasket",
+          "ref": "face_seal",
+          "translation": [
+            50,
+            40,
+            22.5
+          ]
+        }
+      ]
+    }
+  ],
+  "hole_setups": [
+    {
+      "id": "tap_setup",
+      "ref": "fixture_base",
+      "number": "VF-201",
+      "title": "Fixture base / tap coordinates",
+      "face_point": [
+        10,
+        54,
+        24
+      ],
+      "origin": [
+        0,
+        0,
+        24
+      ],
+      "x_direction": [
+        1,
+        0,
+        0
+      ],
+      "outward": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "fixture_base_shop",
+      "ref": "fixture_base",
+      "number": "VF-101",
+      "title": "Vacuum fixture base",
+      "revision": "A",
+      "material": "6061-T6 aluminium",
+      "finish": "Deburr machined edges",
+      "tolerance": "±0.10 mm unless specified",
+      "scale_to_fit": true,
+      "notes": [
+        [
+          "Tap positions and drill depths per ",
+          {
+            "hole_setup_number": "tap_setup"
+          },
+          "."
+        ],
+        "Stock 100 x 64 x 24. Datum XY is the lower left corner in top view.",
+        "Seal groove centered X50 Y40. OD 37.4, ID 32.4, depth 1.5.",
+        "Plenum at same center: Ø28 x 1 deep. Pickup Ø3.2 to side passage.",
+        "Side feed Ø4 x 25 deep from Y64, centered X50 Z12.",
+        "Tap drill points 118° included. Inspect thread fit using appropriate gauges."
+      ],
+      "callouts": [
+        {
+          "thread_ref": "clamp_rh",
+          "view": "top",
+          "offset_mm": [
+            0,
+            21
+          ]
+        },
+        {
+          "thread_ref": "clamp_lh",
+          "view": "top",
+          "offset_mm": [
+            0,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clamping_shoe_shop",
+      "ref": "clamping_shoe",
+      "number": "VF-102",
+      "title": "Clamping shoe",
+      "revision": "A",
+      "material": "6061-T6 aluminium",
+      "finish": "Deburr machined edges",
+      "tolerance": "±0.10 mm unless specified",
+      "scale_to_fit": true,
+      "notes": [
+        "Cut 80 x 14. Drill two Ø8.6 through on longitudinal centerline, 10 from each end.",
+        [
+          "Finish thickness ",
+          {
+            "expr": "shoe_thickness"
+          },
+          "."
+        ]
+      ]
+    },
+    {
+      "id": "clamp_screw_rh_shop",
+      "ref": "clamp_screw_rh",
+      "number": "VF-103",
+      "title": "Slotted clamp screw RH",
+      "revision": "A",
+      "material": "303 stainless steel",
+      "finish": "Deburr machined edges",
+      "tolerance": "±0.10 mm unless specified",
+      "scale_to_fit": true,
+      "notes": [
+        [
+          "Underhead length ",
+          {
+            "expr": "grip_length"
+          },
+          ". Head Ø13 x 6, slot 1.5 wide x 2 deep."
+        ],
+        "Turn 0.5 x 45° lead on tip. Break sharp edges. Full thread extent per leader."
+      ],
+      "callouts": [
+        {
+          "thread_ref": "shank",
+          "view": "front",
+          "offset_mm": [
+            10,
+            -6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clamp_screw_lh_shop",
+      "ref": "clamp_screw_lh",
+      "number": "VF-104",
+      "title": "Slotted clamp screw LH",
+      "revision": "A",
+      "material": "303 stainless steel",
+      "finish": "Deburr machined edges",
+      "tolerance": "±0.10 mm unless specified",
+      "scale_to_fit": true,
+      "notes": [
+        [
+          "Underhead length ",
+          {
+            "expr": "grip_length"
+          },
+          ". Head Ø13 x 6, slot 1.5 wide x 2 deep."
+        ],
+        "Turn 0.5 x 45° lead on tip. Break sharp edges. Full thread extent per leader."
+      ],
+      "callouts": [
+        {
+          "thread_ref": "shank",
+          "view": "front",
+          "offset_mm": [
+            10,
+            -6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seal_shop",
+      "ref": "face_seal",
+      "number": "VF-105",
+      "title": "Replaceable face gasket",
+      "revision": "A",
+      "material": "1.8 mm silicone sheet",
+      "finish": "Clean cut edges",
+      "tolerance": "±0.10 mm unless specified",
+      "scale_to_fit": true,
+      "notes": [
+        "Cut annulus OD 37.0, ID 32.8. Install dry in annular groove."
+      ]
+    },
+    {
+      "id": "fixture_install",
+      "ref": "vacuum_fixture",
+      "number": "VF-100",
+      "title": "Bench fixture assembly",
+      "revision": "A",
+      "material": "See part sheets",
+      "finish": "Deburr machined edges",
+      "tolerance": "±0.10 mm unless specified",
+      "scale_to_fit": true,
+      "notes": [
+        "Fit left- and right-hand clamp screws to the seats identified on VF-201.",
+        "Seat heads on the shoe. Install the replaceable gasket in the annular groove.",
+        "Both cylindrical thread representations include the nominal flank envelope."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "installed_rh",
+      "ref": "vacuum_fixture",
+      "metric": "thread_interface",
+      "internal": {
+        "occurrence": "base",
+        "thread": "clamp_rh"
+      },
+      "external": {
+        "occurrence": "screw_rh",
+        "thread": "shank"
+      },
+      "minimum_engagement": 7,
+      "minimum_bottom_clearance": 3
+    },
+    {
+      "id": "installed_lh",
+      "ref": "vacuum_fixture",
+      "metric": "thread_interface",
+      "internal": {
+        "occurrence": "base",
+        "thread": "clamp_lh"
+      },
+      "external": {
+        "occurrence": "screw_lh",
+        "thread": "shank"
+      },
+      "minimum_engagement": 7,
+      "minimum_bottom_clearance": 3
+    }
+  ]
+}

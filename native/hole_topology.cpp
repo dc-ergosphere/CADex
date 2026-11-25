@@ -72,9 +72,21 @@ extern "C" bool cadex_hole_topology(const unsigned char *bytes, std::size_t len,
         TopExp::MapShapes(solid, TopAbs_EDGE, edges);
         const gp_Pnt witness(input[0], input[1], input[2]);
         const gp_Dir expected(input[3], input[4], input[5]);
-        const int hit = selected(faces, witness, expected);
+        const bool axis_query = input[6] != 0.;
+        const int hit = axis_query ? 0 : selected(faces, witness, expected);
         IntCurvesFace_ShapeIntersector ray;
         ray.Load(solid, 1e-7);
+        if (axis_query) {
+            ray.Perform(gp_Lin(witness, expected), -Precision::Infinite(), Precision::Infinite());
+            if (!ray.IsDone())
+                throw std::runtime_error("Thread centreline intersection did not finish");
+            for (int h = 1; h <= ray.NbPnt(); ++h) {
+                Record at;
+                at.kind = 6;
+                at.data[0] = ray.WParameter(h);
+                emit(ctx, &at);
+            }
+        }
         Record sel;
         sel.kind = 0;
         sel.id = hit;
