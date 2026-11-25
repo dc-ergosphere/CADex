@@ -114,3 +114,82 @@ fn comparing_an_installed_leaf_accounts_for_its_translation_and_replacement() {
     run(d, "jig", "wrong", &[], false);
     assert!(!d.join("wrong").exists());
 }
+
+fn deviation(d: &Path, extra: &[&str], ok: bool) -> Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_cadex"))
+        .current_dir(d)
+        .args(["surface-deviation", "a.json", "b.json", "plate"])
+        .args(extra)
+        .output()
+        .unwrap();
+    let body: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(output.status.success(), ok, "{body}");
+    body
+}
+
+#[test]
+fn trimmed_boundary_deviation_measures_inner_material_and_respects_both_directions() {
+    let temp = tempfile::tempdir().unwrap();
+    let d = temp.path();
+    let cube = |side: f64, offset: f64| {
+        json!({"format":"cadex/1","units":"mm","parts":[{
+        "id":"plate","features":[{"id":"body","op":"box","origin":[offset,offset,offset],"size":[side,side,side]}]}]})
+    };
+    inputs(d, &cube(10., 0.), &cube(8., 1.));
+    let data = deviation(d, &["--face-grid", "3", "--edge-intervals", "4"], true);
+    let r = &data["result"];
+    assert_eq!(r["sampling"]["global_upper_bound"], false);
+    near(&r["before_to_after"]["maximum_observed_mm"], 3_f64.sqrt());
+    near(&r["after_to_before"]["maximum_observed_mm"], 1.);
+    near(&r["after_to_before"]["mean_observed_mm"], 1.);
+    for dir in ["before_to_after", "after_to_before"] {
+        let s = &r[dir];
+        assert_eq!(s["samples"], 8 + 12 * 3 + 6 * 9);
+        assert_eq!(s["faces_without_grid_samples"], 0);
+        let witness = &s["worst_sample"];
+        let delta = (0..3)
+            .map(|k| {
+                (witness["source_mm"][k].as_f64().unwrap()
+                    - witness["target_mm"][k].as_f64().unwrap())
+                .powi(2)
+            })
+            .sum::<f64>()
+            .sqrt();
+        near(&s["maximum_observed_mm"], delta);
+    }
+    inputs(d, &cube(8., 1.), &cube(8., 1.));
+    near(
+        &deviation(d, &[], true)["result"]["largest_observed_mm"],
+        0.,
+    );
+    assert!(
+        deviation(d, &["--face-grid", "0"], false)["error"]
+            .as_str()
+            .unwrap()
+            .contains("positive")
+    );
+}
+
+#[test]
+fn a_pierced_face_is_sampled_only_inside_its_trimmed_boundary() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    let holed = part(10.);
+    let mut plain = holed.clone();
+    plain["parts"][0]["features"].as_array_mut().unwrap().pop();
+    inputs(d, &plain, &holed);
+    let detail = deviation(d, &["--face-grid", "7"], true);
+    // Midway through this 8 mm part a cylindrical wall sample lies 4 mm
+    // from either original planar face. The other direction never exceeds
+    // the 2 mm hole radius, even when its face samples fall in the opening.
+    near(
+        &detail["result"]["after_to_before"]["maximum_observed_mm"],
+        4.,
+    );
+    assert!(
+        detail["result"]["before_to_after"]["maximum_observed_mm"]
+            .as_f64()
+            .unwrap()
+            <= 2. + 1e-6
+    );
+}

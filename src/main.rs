@@ -106,6 +106,20 @@ enum Command {
         #[arg(long)]
         occurrence: Option<String>,
     },
+    /// Sample both trimmed boundaries and measure the nearest surface in the other revision.
+    SurfaceDeviation {
+        before: PathBuf,
+        after: PathBuf,
+        object: String,
+        #[arg(long)]
+        occurrence: Option<String>,
+        /// Number of interior UV cells along each face direction.
+        #[arg(long, default_value_t = 5)]
+        face_grid: u16,
+        /// Number of parameter intervals along each topological edge.
+        #[arg(long, default_value_t = 16)]
+        edge_intervals: u16,
+    },
     /// Inspect feature, definition, and occurrence dependencies.
     Tree {
         project: PathBuf,
@@ -753,6 +767,23 @@ fn execute(cmd: Command) -> Result<Value> {
                 object,
                 occurrence.as_deref(),
                 output,
+            );
+        }
+        SurfaceDeviation {
+            before,
+            after,
+            object,
+            occurrence,
+            face_grid,
+            edge_intervals,
+        } => {
+            return cadex::material_difference::deviation(
+                &fs::read(before)?,
+                &fs::read(after)?,
+                object,
+                occurrence.as_deref(),
+                *face_grid,
+                *edge_intervals,
             );
         }
         History { project } => return cadex::history::list(project),
