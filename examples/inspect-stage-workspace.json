@@ -1,0 +1,34 @@
+[
+  {
+    "op": "put",
+    "kind": "check",
+    "item": {
+      "id": "instrument_slide_to_base",
+      "ref": "xy_stage",
+      "metric": "workspace_clearance_mm",
+      "first": "slide/upper/slide",
+      "second": "bed",
+      "travels": [
+        {"slider": "slide", "from_mm": 0, "to_mm": {"expr": "x_stroke"}},
+        {"slider": "slide/upper/slide", "from_mm": 0, "to_mm": {"expr": "y_stroke"}}
+      ],
+      "minimum_mm": 9
+    }
+  },
+  {
+    "op": "put",
+    "kind": "check",
+    "item": {
+      "id": "instrument_slide_to_upper_bed",
+      "ref": "xy_stage",
+      "metric": "workspace_clearance_mm",
+      "first": "slide/upper/slide",
+      "second": "slide/upper/bed",
+      "travels": [
+        {"slider": "slide", "from_mm": 0, "to_mm": {"expr": "x_stroke"}},
+        {"slider": "slide/upper/slide", "from_mm": 0, "to_mm": {"expr": "y_stroke"}}
+      ],
+      "minimum_mm": 1
+    }
+  }
+]

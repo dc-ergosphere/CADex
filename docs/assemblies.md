@@ -95,6 +95,19 @@ Use `cadex check-report PROJECT takeup_guard_gap` to inspect a requirement. The 
 
 `max_evaluations` counts both endpoints and defaults to 257. `validate`, `apply` (including `--preview`) and `package` require a certificate. On failure those commands exit nonzero and include a structured `check` field alongside the error, so a rejected preview still exposes the proposed geometry's witnesses. `check-report` completes successfully when it can inspect a requirement. Read its `result.status` for the outcome. Invalid paths, malformed checks and unsupported motion produce command errors.
 
+## Clearance over two independent slider coordinates
+
+Use `workspace_clearance_mm` when the two sliders can occupy any combination of their coordinates. Supply `travels` with two entries, each containing a physical occurrence path, `from_mm` and `to_mm` as in the one-slider check. A stage can have a second slider inside the moving carriage of the first. The two leaves may also ride different carriages. CADex resolves both world axes at the installed pose and translates each leaf with the joints that carry it. A translation shared by both leaves cancels in their relative separation.
+
+The checker measures the native solids at the centre of each examined rectangle. It derives a lower clearance bound from the centre distance and the farthest possible relative translation to a corner. An independent bound uses the separation between the enclosing solid boxes over that rectangle. Both include the reported numerical margin. CADex subdivides the least proven rectangle until the required gap holds across the entire workspace, it measures a violation, or the evaluation budget runs out. The default budget is 1,025 native distances. The report includes the closest measured world-space witnesses, the two physical coordinates, the global lower bound and the least proven rectangle.
+
+The supplied stage check covers both the upper instrument slide against the lower machine bed and the slide against its own upper bed. The latter pair travels together in X. The selected travels operate on installed slider mates. Geometry, other joint coordinates and any spindle rotations stay at the authored pose for this check. [XY stage check batch](../examples/inspect-stage-workspace.json)
+
+```sh
+cadex apply stage.json examples/inspect-stage-workspace.json
+cadex check-report stage.json instrument_slide_to_base
+```
+
 ## Bills of materials and interference
 
 ```sh

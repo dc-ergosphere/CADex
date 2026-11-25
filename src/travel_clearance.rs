@@ -10,6 +10,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{cmp::Ordering, collections::BinaryHeap};
 
+mod workspace;
+pub(crate) use workspace::report as workspace_report;
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Travel {
@@ -46,18 +49,19 @@ fn assembly_spec(project: &Project, id: &str) -> Result<Value> {
 fn slider(
     project: &Project,
     model: &Model,
-    req: &Requirement,
+    root: &str,
+    travel: &Travel,
 ) -> Result<(assemblies::Slider, String)> {
-    let mut owner = req.assembly.as_str();
+    let mut owner = root;
     let mut world = DMat4::IDENTITY;
-    let path = &req.travel.slider;
+    let path = &travel.slider;
     let mut components = path.split('/').peekable();
     while let Some(id) = components.next() {
         let child = model
             .children(owner)?
             .iter()
             .find(|c| c.path == id)
-            .with_context(|| format!("Unknown slider occurrence {path} in {}", req.assembly))?;
+            .with_context(|| format!("Unknown slider occurrence {path} in {root}"))?;
         world *= DMat4::from_cols_array(&child.transform).transpose();
         if components.peek().is_none() {
             let joint = assemblies::slider(
@@ -65,7 +69,7 @@ fn slider(
                 id,
                 world,
                 model.datums(&child.reference)?,
-                [req.travel.from_mm, req.travel.to_mm],
+                [travel.from_mm, travel.to_mm],
             )
             .map_err(anyhow::Error::msg)?;
             let prefix = path.strip_suffix(id).unwrap();
@@ -74,6 +78,12 @@ fn slider(
         owner = &child.reference;
     }
     anyhow::bail!("Missing slider occurrence")
+}
+
+fn moves(joint: &assemblies::Slider, prefix: &str, path: &str) -> bool {
+    path.strip_prefix(prefix)
+        .and_then(|tail| tail.split('/').next())
+        .is_some_and(|id| joint.moving.contains(id))
 }
 
 #[derive(Clone, Copy, Serialize)]
@@ -185,15 +195,10 @@ pub(crate) fn report(project: &Project, model: &Model, check: &Value) -> Result<
     );
     let (_, first) = inspection::occurrence(model, root, &req.first)?;
     let (_, second) = inspection::occurrence(model, root, &req.second)?;
-    let (joint, prefix) = slider(project, model, &req)?;
-    let moves = |path: &str| {
-        path.strip_prefix(&prefix)
-            .and_then(|tail| tail.split('/').next())
-            .is_some_and(|id| joint.moving.contains(id))
-    };
-    let first_moves = moves(&req.first);
+    let (joint, prefix) = slider(project, model, root, &req.travel)?;
+    let first_moves = moves(&joint, &prefix, &req.first);
     ensure!(
-        first_moves != moves(&req.second),
+        first_moves != moves(&joint, &prefix, &req.second),
         "Exactly one checked leaf must move with slider {} (first {}, second {})",
         req.travel.slider,
         req.first,
