@@ -247,7 +247,7 @@
                 color: color-mix(in srgb, var(--axis), #607078 40%);
             }
             #objects-panel,
-            #explode-panel, #section-panel,
+            #motion-panel, #explode-panel, #section-panel,
             #dimensions-panel,
             #selection,
             #notice {
@@ -259,7 +259,7 @@
                 box-shadow: 0 10px 30px #0004;
             }
             #objects-panel,
-            #explode-panel, #section-panel,
+            #motion-panel, #explode-panel, #section-panel,
             #dimensions-panel {
                 left: 16px;
                 top: 16px;
@@ -270,7 +270,7 @@
                 padding: 12px;
                 gap: 10px;
             }
-            #explode-panel, #section-panel, #dimensions-panel {
+            #motion-panel, #explode-panel, #section-panel, #dimensions-panel {
                 overflow-y: auto;
                 scrollbar-width: thin;
             }
@@ -294,6 +294,13 @@
                 padding: 7px;
             }
             #section-slide { width: 100%; accent-color: var(--accent); }
+            #motion-controls { display: grid; gap: 14px; }
+            .motion-control { display: grid; grid-template-columns: 1fr 90px; align-items: center; gap: 5px 8px; }
+            .motion-control input[type="number"] { min-width: 0; background: #171e25; border: 1px solid var(--line); border-radius: 4px; padding: 6px; }
+            .motion-control input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+            #motion-status { color: var(--dim); }
+            #motion-reset { align-self: start; }
+            #motion-open[aria-pressed="true"] { border-color: var(--accent); }
             #section-summary { color: var(--dim); }
             #section-link { justify-self: start; }
             .dimension-check {
@@ -542,7 +549,7 @@
                     transform-origin: top right;
                 }
                 #objects-panel,
-                #explode-panel, #section-panel,
+                #motion-panel, #explode-panel, #section-panel,
                 #dimensions-panel {
                     top: 8px;
                     left: 8px;
@@ -569,7 +576,7 @@
                     padding-block: 4px;
                 }
                 #objects-panel,
-                #explode-panel, #section-panel,
+                #motion-panel, #explode-panel, #section-panel,
                 #dimensions-panel {
                     top: 4px;
                     max-height: calc(100% - 10px);
@@ -644,8 +651,15 @@
                     </select>
                     <button id="fit" title="Fit visible geometry (F)">Fit</button>
                     <button id="section-open" aria-expanded="false" aria-controls="section-panel">Section</button>
+                    <button id="motion-open" aria-expanded="false" aria-controls="motion-panel" hidden>Motion</button>
                     <button id="explode-open" aria-expanded="false" aria-controls="explode-panel" hidden>Explode</button>
                 </nav>
+                <aside id="motion-panel" aria-label="Joint motion" hidden>
+                    <div class="heading">Joint motion<button id="motion-close" aria-label="Close motion controls">Close</button></div>
+                    <div id="motion-controls"></div>
+                    <button id="motion-reset" disabled>Restore authored pose</button>
+                    <output id="motion-status" aria-live="polite"></output>
+                </aside>
                 <aside id="explode-panel" aria-label="Exploded drawing views" hidden>
                     <div class="heading">Assembly views<button id="explode-close">Close</button></div>
                     <label class="dimension-field">Drawing and occurrence<select id="explode-preset"></select></label>
@@ -761,6 +775,7 @@
             DIMENSION_RENDERER;
             SECTION_GEOMETRY;
             EXPLODED_RENDERER;
+            MOTION_RENDERER;
         </script>
         <script>
             VIEWER_SCRIPT;

@@ -89,8 +89,9 @@ Agent instructions are in .agents\skills\cadex\SKILL.md.
     $dimensions = [IO.File]::ReadAllText((Join-Path $repo 'src\viewer-dimensions.js'))
     $section = [IO.File]::ReadAllText((Join-Path $repo 'src\viewer-section.js'))
     $exploded = [IO.File]::ReadAllText((Join-Path $repo 'src\viewer-exploded.js'))
+    $motion = [IO.File]::ReadAllText((Join-Path $repo 'src\viewer-motion.js'))
     $template = [IO.File]::ReadAllText((Join-Path $repo 'src\viewer.html'))
-    $split = $template.Replace('VIEWER_SCRIPT',$script).Replace('DIMENSION_RENDERER',$dimensions).Replace('SECTION_GEOMETRY',$section).Replace('EXPLODED_RENDERER',$exploded).Replace('MODEL_NAME','plate') -csplit 'MODEL_DATA',2
+    $split = $template.Replace('VIEWER_SCRIPT',$script).Replace('DIMENSION_RENDERER',$dimensions).Replace('SECTION_GEOMETRY',$section).Replace('EXPLODED_RENDERER',$exploded).Replace('MOTION_RENDERER',$motion).Replace('MODEL_NAME','plate') -csplit 'MODEL_DATA',2
     if ($split.Count -ne 2 -or !$viewer.StartsWith($split[0]) -or !$viewer.EndsWith($split[1])) {
         throw 'Bundled executable contains different viewer assets from this source tree'
     }

@@ -45,4 +45,5 @@ mod travel_clearance;
 pub mod tube_routing;
 pub mod viewer;
 pub mod viewer_dimensions;
+mod viewer_motion;
 pub mod watch;

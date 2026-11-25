@@ -169,7 +169,7 @@ function setCut(axis, mmValue) {
     schedule();
 }
 function setPanelVisibility(name, open) {
-    for (const panel of ["objects", "dimensions", "section", "explode"]) {
+    for (const panel of ["objects", "dimensions", "section", "explode", "motion"]) {
         if (panel !== name && !open) continue;
         const shown = panel === name && open;
         el(panel + "-panel").hidden = !shown;
@@ -191,6 +191,7 @@ function applySectionLink() {
     setCut(axis, mm);
 }
 window.addEventListener("hashchange", (event) => {
+    if (motionActive) resetMotion();
     const previous = new URLSearchParams(new URL(event.oldURL).hash.slice(1));
     applyExplodeLink(previous);
     if (previous.has("section") && !new URLSearchParams(location.hash.slice(1)).has("section")) setCut(NaN);
@@ -239,16 +240,16 @@ function fit() {
     }
     if (!visible.length) return;
     const witnesses = [];
-    if (el("dimension-overall").checked && dimensionBounds) {
+    if (!motionActive && el("dimension-overall").checked && dimensionBounds) {
         for (let mask = 0; mask < 8; mask++) {
             witnesses.push(local([0, 1, 2].map((k) => dimensionBounds[k + (mask & (1 << k) ? 3 : 0)])));
         }
     }
-    for (const row of visibleDrawingRows) {
+    for (const row of motionActive ? [] : visibleDrawingRows) {
         witnesses.push(local(row.labelPoint));
         for (const line of row.lines) for (const point of line) witnesses.push(local(point));
     }
-    for (const row of measurements.filter(ownersVisible).map(displayMeasurement))
+    for (const row of motionActive ? [] : measurements.filter(ownersVisible).map(displayMeasurement))
         witnesses.push(local(row.start), local(row.end));
     for (const point of witnesses) addToBounds(bbox, point);
     target = [0, 1, 2].map((k) => (bbox[k] + bbox[k + 3]) / 2);
@@ -295,7 +296,7 @@ function draw() {
     }
     const c = camera();
     renderer.draw(c);
-    if (typeof drawDimensionOverlay === "function") {
+    if (!motionActive && typeof drawDimensionOverlay === "function") {
         drawDimensionOverlay({
             svg: el("dimension-overlay"),
             canvas,
@@ -329,12 +330,14 @@ function webglRenderer(gl) {
     uniform vec3 clipRange;
     uniform bool perspective;
     uniform vec3 occurrenceOffset;
+    uniform mat3 occurrenceRotation;
     uniform bool line;
     out vec3 viewNormal;
     out vec3 modelPosition;
     flat out int face;
     void main(){
-        vec3 q=view*(position+occurrenceOffset-target);
+        vec3 posed=occurrenceRotation*position+occurrenceOffset;
+        vec3 q=view*(posed-target);
         float d=clipRange.x, z=d-q.z, n=clipRange.y, f=clipRange.z;
         if(perspective){
             gl_Position=vec4(q.xy*d/halfSize,((f+n)*z-2.0*f*n)/(f-n),z);
@@ -342,8 +345,8 @@ function webglRenderer(gl) {
             gl_Position=vec4(q.xy/halfSize,(2.0*z-f-n)/(f-n),1.0);
         }
         if(line) gl_Position.z-=0.0005*gl_Position.w;
-        viewNormal=view*normal;
-        modelPosition=position+occurrenceOffset;
+        viewNormal=view*occurrenceRotation*normal;
+        modelPosition=posed;
         face=int(faceId+0.5);
     }`;
     const fragment = `#version 300 es
@@ -396,10 +399,16 @@ function webglRenderer(gl) {
         "selectedFace",
         "selectedOnly",
         "occurrenceOffset",
+        "occurrenceRotation",
         "sectionPlane",
         "cap",
     ])
         u[name] = gl.getUniformLocation(program, name);
+    function place(o) {
+        const m=o?.motionLocal ?? motionIdentity;
+        gl.uniformMatrix3fv(u.occurrenceRotation,false,[m[0],m[4],m[8],m[1],m[5],m[9],m[2],m[6],m[10]]);
+        gl.uniform3fv(u.occurrenceOffset,o?.motionLocal ? [m[3],m[7],m[11]] : o ? o.delta.map(v=>v/radius) : [0,0,0]);
+    }
     function upload(values, stride, attributes) {
         const vao = gl.createVertexArray();
         gl.bindVertexArray(vao);
@@ -490,10 +499,7 @@ function webglRenderer(gl) {
             gl.bindVertexArray(tris.vao);
             for (const o of occurrences.values()) {
                 if (!o.visible || (mode === "wireframe" && o.path !== selected?.record.occurrence)) continue;
-                gl.uniform3fv(
-                    u.occurrenceOffset,
-                    o.delta.map((v) => v / radius),
-                );
+                place(o);
                 gl.uniform3fv(
                     u.color,
                     presentationColor(o).map((n) => n / 255),
@@ -501,7 +507,7 @@ function webglRenderer(gl) {
                 for (const range of o.ranges) gl.drawArrays(gl.TRIANGLES, range.start, range.end - range.start);
             }
             if (cut && mode !== "wireframe") {
-                gl.uniform3fv(u.occurrenceOffset, [0, 0, 0]);
+                place(null);
                 gl.uniform1i(u.cap, true);
                 gl.bindVertexArray(cutBuffer.vao);
                 for (const r of cutRanges)
@@ -520,10 +526,7 @@ function webglRenderer(gl) {
                 if (mode === "wireframe") gl.disable(gl.DEPTH_TEST);
                 for (const o of occurrences.values()) {
                     if (!o.visible) continue;
-                    gl.uniform3fv(
-                        u.occurrenceOffset,
-                        o.delta.map((v) => v / radius),
-                    );
+                    place(o);
                     gl.uniform3fv(
                         u.color,
                         mode === "wireframe" ? presentationColor(o).map((n) => n / 255) : [0.12, 0.16, 0.18],
@@ -531,7 +534,7 @@ function webglRenderer(gl) {
                     gl.drawArrays(gl.LINES, o.lineStart, o.lineCount);
                 }
                 if (cut) {
-                    gl.uniform3fv(u.occurrenceOffset, [0, 0, 0]);
+                    place(null);
                     gl.bindVertexArray(cutBuffer.vao);
                     gl.uniform3fv(u.color, mode === "wireframe" ? [0.98, 0.71, 0.4] : [0.29, 0.19, 0.1]);
                     for (const r of cutRanges) if (r.owner.visible) gl.drawArrays(gl.LINES, r.lines, r.lineCount);
@@ -636,7 +639,8 @@ function softwareRenderer() {
                 const n = normals
                     ? unit(normals[ia].map((v, k) => v + normals[ib][k] + normals[ic][k]))
                     : unit(cross(sub(vertices[ib], vertices[ia]), sub(vertices[ic], vertices[ia])));
-                const viewN = [dot(n, c.right), dot(n, c.up), dot(n, c.forward)];
+                const posedNormal = normals && o.motion ? motionPoint(o.motion,n,false) : n;
+                const viewN = [dot(posedNormal, c.right), dot(posedNormal, c.up), dot(posedNormal, c.forward)];
                 const light = 0.42 + 0.53 * Math.max(0, dot(key, viewN)) + 0.24 * Math.max(0, dot(fill, viewN));
                 const rgb = (f === selected?.face ? amber : presentationColor(o)).map((n) => n * light);
                 raster(a, b, d, c, rgb, sides && Math.max(...sides) > 0 ? sides : null);
@@ -920,6 +924,11 @@ function currentViewUrl() {
     return url.href;
 }
 function updateDimensionBounds() {
+    if (motionActive) {
+        dimensionBounds=null;
+        el("bounds").textContent="Motion preview";
+        return;
+    }
     let bounds = newBounds();
     let count = 0;
     for (const owner of occurrences.values()) {
@@ -1585,7 +1594,8 @@ document.addEventListener("keydown", (e) => {
         if (firstPick) {
             firstPick = null;
             updateMeasureControls();
-        } else if (!el("explode-panel").hidden) setPanelVisibility("explode", false);
+        } else if (!el("motion-panel").hidden) el("motion-close").click();
+        else if (!el("explode-panel").hidden) setPanelVisibility("explode", false);
         else if (!el("section-panel").hidden) sectionPanel(false);
         else if (!el("dimensions-panel").hidden) dimensionsPanel(false);
         else if (!el("objects-panel").hidden) panel(false);
@@ -1606,6 +1616,7 @@ initRenderer();
 configureDimensions();
 createRows();
 configureExploded();
+configureMotion();
 fit();
 gestures();
 live();

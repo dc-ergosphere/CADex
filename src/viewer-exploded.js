@@ -3,11 +3,14 @@ let activePreset = null,
     separation = 100;
 const balloonNodes = [];
 function displayPoint(p, path) {
+    const pose = occurrences.get(path)?.motion;
+    if (pose) return motionPoint(pose,p);
     const delta = activePreset && occurrences.get(path)?.delta;
     return delta ? p.map((x, i) => x + delta[i]) : p;
 }
 function pointText(p, path) {
     const text = p.join(", ") + " mm";
+    if (motionActive) return "Authored " + text + " · Pose " + displayPoint(p,path).map(formatViewerMillimetres).join(", ") + " mm";
     return activePreset && occurrences.get(path)?.delta.some((x) => x !== 0)
         ? "Installed " + text + " · Display " + displayPoint(p, path).map(formatViewerMillimetres).join(", ") + " mm"
         : text;

@@ -110,6 +110,8 @@ pub(crate) struct Scene {
     pub(crate) edges: Vec<SceneEdge>,
     pub(crate) bounds: [f64; 6],
     occurrences: Vec<SceneOccurrence>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    motion: Option<crate::viewer_motion::Report>,
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     region_styles: std::collections::BTreeMap<&'static str, RegionStyle>,
 }
@@ -450,6 +452,7 @@ fn write_html(
             .replace("DIMENSION_RENDERER", include_str!("viewer-dimensions.js"))
             .replace("SECTION_GEOMETRY", include_str!("viewer-section.js"))
             .replace("EXPLODED_RENDERER", include_str!("viewer-exploded.js"))
+            .replace("MOTION_RENDERER", include_str!("viewer-motion.js"))
             .replace("MODEL_NAME", id)
     };
     out.write_all(expand(before).as_bytes())?;
@@ -538,7 +541,8 @@ pub fn html(model: &Model, id: &str, revision: Option<&str>) -> Result<String> {
 
 /// Export the world-space solid and resolved project drawing dimensions together.
 pub fn write_project(project: &Project, model: &Model, id: &str, path: &Path) -> Result<()> {
-    let scene = scene(model, id)?;
+    let mut scene = scene(model, id)?;
+    scene.motion = crate::viewer_motion::report(project, model, id)?;
     let dimensions = crate::viewer_dimensions::report(project, model, id)?;
     write_html(
         &scene,
@@ -556,7 +560,8 @@ pub fn project_html(
     id: &str,
     revision: Option<&str>,
 ) -> Result<String> {
-    let scene = scene(model, id)?;
+    let mut scene = scene(model, id)?;
+    scene.motion = crate::viewer_motion::report(project, model, id)?;
     let dimensions = crate::viewer_dimensions::report(project, model, id)?;
     let mut bytes = Vec::new();
     write_html(
