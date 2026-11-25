@@ -13,6 +13,7 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { inflateSync } from "node:zlib";
 import { coplanarProof } from "./browser-coplanar.mjs";
+import { materialProof } from "./browser-material.mjs";
 
 const tempRoot = await realpath(tmpdir());
 const workspace = await mkdtemp(join(tempRoot, "cadex-browser-qa-"));
@@ -515,6 +516,7 @@ try {
     await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 832, deviceScaleFactor: 1, mobile: false });
     assert.deepEqual(offlineRequests, [], "Static export attempted external requests while offline");
     results.coplanar = await coplanarProof({ workspace, cli, navigate, evaluate, mode, select, click, clickAt, worldPoint, screenshot });
+    results.material = await materialProof({ workspace, cli, navigate, evaluate, mode, select, click, panel, worldPoint, screenshot });
     assert.deepEqual(offlineRequests, [], "Section exports attempted an external request");
     offline = false;
     await call("Network.emulateNetworkConditions", {

@@ -30,6 +30,21 @@ For the bundled fixture, changing `check_disc` can affect the `loaded_nest` suba
 
 - For an edit, start with `example_project` and send `[entry.example]` to `apply`. Each edit example uses a fresh copy of the project.
 - For a feature, add a part to `example_project`. Give its `features` array the preceding operations at `feature_contexts[entry.context]`, then append `entry.example`. The examples use these supporting features for machining, finishing and pattern operations.
+## Inspect material added or removed by a revision
+
+Use `compare-material` to see where solid material changed. A relocated through-hole can leave the part's volume and outside dimensions unchanged. The comparison shows the material that filled the old hole and the material removed at its new position.
+
+```sh
+cadex compare-material block-before.json block-after.json drill_block drill-change
+cadex compare-material machine-before.json machine-after.json inclined_station installed-change --occurrence working_block
+```
+
+Select a part to compare its two definition frames, or an assembly and the path of one installed leaf to compare both poses in that assembly's frame. The same path can reference a different part after a replacement. A part or leaf present in only one revision contributes its entire volume to that side of the comparison. Align both project coordinate systems to the engineering datum you intend to compare.
+
+Open `comparison.html` offline. Blue marks added material and orange marks removed material. Toggle **Retained** to see their position inside the rest of the part. The occurrence list also permits inspecting one region alone. An unchanged part opens with its retained material visible.
+
+`report.json` records both source revisions, coordinate frame, volumes, numeric volume balance and STEP file digests. Each disconnected solid within a region has a separate reopened and validated STEP file. The two inputs retain their original bytes. The output directory must be new so a failed Boolean operation or failed exchange check cannot replace an earlier result.
+
 ## Scalar design checks
 
 Use `expected` with an optional nonnegative `tolerance` for a nominal dimension. The default tolerance is 0.000001 in the metric's units. For a limit, supply an inclusive `minimum`, `maximum`, or both. A check uses one comparison form. Numeric requirements may use `{"expr":"roller_face"}` syntax to follow the checked part's or assembly's evaluated parameters, including project parameters.

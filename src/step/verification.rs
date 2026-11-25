@@ -141,7 +141,15 @@ fn precise_bounds(solid: &Solid, cached: &mut Option<[DVec3; 2]>) -> Result<[DVe
 
 /// Compare the STEP reader's placed solids to every installed definition in the source model.
 pub fn verify_roundtrip(model: &Model, id: &str, reread: &Shape) -> Result<()> {
-    let source = model.shape(id)?;
+    verify_shapes(id, model.shape(id)?, reread, model.leaves(id).ok())
+}
+
+pub(crate) fn verify_shapes(
+    id: &str,
+    source: &Shape,
+    reread: &Shape,
+    leaves: Option<&[crate::assemblies::Occurrence]>,
+) -> Result<()> {
     ensure!(
         source.0.len() == reread.0.len(),
         "STEP round-trip for {id}: expected {} installed solids, reopened {}",
@@ -149,7 +157,6 @@ pub fn verify_roundtrip(model: &Model, id: &str, reread: &Shape) -> Result<()> {
         reread.0.len()
     );
     let expected: Vec<_> = source.0.iter().map(Signature::from).collect();
-    let leaves = model.leaves(id).ok();
     let name = |i: usize| match leaves.and_then(|items| items.get(i)) {
         Some(leaf) => format!("{} ({})", leaf.path, leaf.reference),
         None => id.to_owned(),
