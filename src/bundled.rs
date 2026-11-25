@@ -32,10 +32,18 @@ pub const EXAMPLES: Catalog = &[
         include_str!("../examples/instrument-enclosure.json"),
     ),
     ("water-loop", include_str!("../examples/water-loop.json")),
+    (
+        "tooling-pallet",
+        include_str!("../examples/tooling-pallet.json"),
+    ),
 ];
 pub const GUIDES: Catalog = &[
     ("overview", include_str!("../README.md")),
     ("configurations", include_str!("../docs/configurations.md")),
+    (
+        "geometric-datums",
+        include_str!("../docs/geometric-datums.md"),
+    ),
     ("parts", include_str!("../docs/parts.md")),
     ("assemblies", include_str!("../docs/assemblies.md")),
     ("drawings", include_str!("../docs/drawings.md")),
