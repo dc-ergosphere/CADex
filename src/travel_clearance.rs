@@ -1,8 +1,9 @@
 //! Continuous nominal clearance for one independently positioned physical slider.
 use crate::{
     assemblies, inspection,
+    installed_joint::moves,
     kernel::Shape,
-    project::{Model, Project, evaluated_spec},
+    project::{Model, Project},
 };
 use anyhow::{Context, Result, ensure};
 use glam::DMat4;
@@ -35,55 +36,20 @@ struct Requirement {
     max_evaluations: Option<usize>,
 }
 
-fn assembly_spec(project: &Project, id: &str) -> Result<Value> {
-    let spec = project
-        .assemblies
-        .iter()
-        .find(|a| a["id"] == id)
-        .with_context(|| format!("Expected an assembly for slider clearance, got {id}"))?;
-    evaluated_spec(project, spec)
-}
-
-/// Follow the occurrence tree down to the one physical joint. Other uses of
-/// the same assembly definition keep their own placement and joint coordinates.
 fn slider(
     project: &Project,
     model: &Model,
     root: &str,
     travel: &Travel,
-) -> Result<(assemblies::Slider, String)> {
-    let mut owner = root;
-    let mut world = DMat4::IDENTITY;
-    let path = &travel.slider;
-    let mut components = path.split('/').peekable();
-    while let Some(id) = components.next() {
-        let child = model
-            .children(owner)?
-            .iter()
-            .find(|c| c.path == id)
-            .with_context(|| format!("Unknown slider occurrence {path} in {root}"))?;
-        world *= DMat4::from_cols_array(&child.transform).transpose();
-        if components.peek().is_none() {
-            let joint = assemblies::slider(
-                &assembly_spec(project, owner)?,
-                id,
-                world,
-                model.datums(&child.reference)?,
-                [travel.from_mm, travel.to_mm],
-            )
-            .map_err(anyhow::Error::msg)?;
-            let prefix = path.strip_suffix(id).unwrap();
-            return Ok((joint, prefix.to_string()));
-        }
-        owner = &child.reference;
-    }
-    anyhow::bail!("Missing slider occurrence")
-}
-
-fn moves(joint: &assemblies::Slider, prefix: &str, path: &str) -> bool {
-    path.strip_prefix(prefix)
-        .and_then(|tail| tail.split('/').next())
-        .is_some_and(|id| joint.moving.contains(id))
+) -> Result<(assemblies::PhysicalJoint, String)> {
+    crate::installed_joint::resolve(
+        project,
+        model,
+        root,
+        &travel.slider,
+        [travel.from_mm, travel.to_mm],
+        assemblies::JointKind::Slider,
+    )
 }
 
 #[derive(Clone, Copy, Serialize)]
@@ -162,7 +128,7 @@ impl PartialEq for Interval {
 }
 impl Eq for Interval {}
 
-fn topology_tolerance(shape: &Shape) -> Result<f64> {
+pub(crate) fn topology_tolerance(shape: &Shape) -> Result<f64> {
     shape.0.iter().try_fold(0_f64, |max, solid| {
         Ok(max.max(crate::integrity::topology_tolerance(solid)?))
     })
