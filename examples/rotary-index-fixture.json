@@ -1,0 +1,963 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parts": [
+    {
+      "id": "guide_track",
+      "parameters": {
+        "travel_length": 100
+      },
+      "features": [
+        {
+          "id": "bed",
+          "op": "box",
+          "size": [
+            "travel_length",
+            30,
+            4
+          ]
+        },
+        {
+          "id": "neck",
+          "op": "box",
+          "origin": [
+            0,
+            11,
+            4
+          ],
+          "size": [
+            "travel_length",
+            8,
+            5
+          ]
+        },
+        {
+          "id": "rail_head",
+          "op": "box",
+          "origin": [
+            0,
+            8,
+            9
+          ],
+          "size": [
+            "travel_length",
+            14,
+            3
+          ]
+        },
+        {
+          "id": "stop_foot",
+          "op": "box",
+          "origin": [
+            44,
+            29,
+            0
+          ],
+          "size": [
+            12,
+            16,
+            4
+          ]
+        },
+        {
+          "id": "post_fit",
+          "op": "holes",
+          "diameter": 6,
+          "centers": [
+            [
+              50,
+              39,
+              0
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "bench_bolts",
+          "op": "holes",
+          "diameter": 4.5,
+          "centers": [
+            [
+              8,
+              4,
+              0
+            ],
+            [
+              8,
+              26,
+              0
+            ],
+            [
+              92,
+              4,
+              0
+            ],
+            [
+              92,
+              26,
+              0
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "datums": {
+        "track_start": {
+          "origin": [
+            0,
+            0,
+            4
+          ],
+          "z": [
+            1,
+            0,
+            0
+          ],
+          "x": [
+            0,
+            1,
+            0
+          ]
+        },
+        "post_base": {
+          "origin": [
+            50,
+            39,
+            4
+          ]
+        }
+      },
+      "material_id": "aluminium"
+    },
+    {
+      "id": "carriage",
+      "features": [
+        {
+          "id": "blank",
+          "op": "box",
+          "origin": [
+            0,
+            3,
+            0
+          ],
+          "size": [
+            16,
+            24,
+            16
+          ]
+        },
+        {
+          "id": "stem_slot",
+          "op": "box",
+          "mode": "cut",
+          "origin": [
+            -1,
+            10.8,
+            -1
+          ],
+          "size": [
+            18,
+            8.4,
+            6.15
+          ]
+        },
+        {
+          "id": "head_slot",
+          "op": "box",
+          "mode": "cut",
+          "origin": [
+            -1,
+            7.8,
+            4.85
+          ],
+          "size": [
+            18,
+            14.4,
+            3.35
+          ]
+        },
+        {
+          "id": "pivot_pin",
+          "op": "cylinder",
+          "origin": [
+            8,
+            15,
+            16
+          ],
+          "diameter": 5.98,
+          "length": 3.1
+        },
+        {
+          "id": "retainer_thread",
+          "op": "holes",
+          "diameter": 3,
+          "centers": [
+            [
+              8,
+              15,
+              19.1
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ],
+          "depth": 8
+        },
+        {
+          "id": "slide_lock_thread",
+          "op": "holes",
+          "diameter": 4,
+          "centers": [
+            [
+              3.5,
+              10,
+              16
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ],
+          "depth": 8
+        }
+      ],
+      "datums": {
+        "slide_axis": {
+          "z": [
+            1,
+            0,
+            0
+          ],
+          "x": [
+            0,
+            1,
+            0
+          ]
+        },
+        "pivot": {
+          "origin": [
+            8,
+            15,
+            16
+          ]
+        },
+        "washer_seat": {
+          "origin": [
+            8,
+            15,
+            19.1
+          ]
+        },
+        "clamp": {
+          "origin": [
+            3.5,
+            10,
+            8
+          ]
+        }
+      },
+      "material_id": "steel"
+    },
+    {
+      "id": "swing_arm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "box",
+          "origin": [
+            -5,
+            -4,
+            0
+          ],
+          "size": [
+            37,
+            8,
+            3
+          ]
+        },
+        {
+          "id": "pivot_bore",
+          "op": "holes",
+          "diameter": 6.06,
+          "centers": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "grip_thread",
+          "op": "holes",
+          "diameter": 3,
+          "centers": [
+            [
+              27,
+              0,
+              0
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "material_id": "aluminium"
+    },
+    {
+      "id": "park_post",
+      "material_id": "steel",
+      "features": [
+        {
+          "id": "press_shank",
+          "op": "cylinder",
+          "diameter": 6,
+          "length": 3.8,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "id": "land",
+          "op": "cylinder",
+          "diameter": 8,
+          "length": 20,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retainer_washer",
+      "material_id": "steel",
+      "features": [
+        {
+          "id": "disc",
+          "op": "cylinder",
+          "diameter": 9.5,
+          "length": 0.8,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "clearance",
+          "op": "holes",
+          "diameter": 3.2,
+          "centers": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "datums": {
+        "upper": {
+          "origin": [
+            0,
+            0,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "id": "retainer_m3",
+      "material_id": "steel",
+      "features": [
+        {
+          "id": "head",
+          "op": "cylinder",
+          "diameter": 5.5,
+          "length": 3,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "thread",
+          "op": "cylinder",
+          "diameter": 3,
+          "length": 6,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "id": "hex_socket",
+          "op": "extrude",
+          "origin": [
+            0,
+            0,
+            3
+          ],
+          "profile": [
+            [
+              1.4433756729740645,
+              0.0
+            ],
+            [
+              0.7216878364870324,
+              1.25
+            ],
+            [
+              -0.7216878364870319,
+              1.2500000000000002
+            ],
+            [
+              -1.4433756729740645,
+              1.767625397874845e-16
+            ],
+            [
+              -0.7216878364870329,
+              -1.2499999999999998
+            ],
+            [
+              0.7216878364870324,
+              -1.25
+            ]
+          ],
+          "length": -1.3,
+          "mode": "cut"
+        }
+      ]
+    },
+    {
+      "id": "clamp_m4",
+      "material_id": "steel",
+      "features": [
+        {
+          "id": "thread",
+          "op": "cylinder",
+          "diameter": 4,
+          "length": 8,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "hex_socket",
+          "op": "extrude",
+          "origin": [
+            0,
+            0,
+            8
+          ],
+          "profile": [
+            [
+              1.1547005383792517,
+              0.0
+            ],
+            [
+              0.577350269189626,
+              1.0
+            ],
+            [
+              -0.5773502691896256,
+              1.0000000000000002
+            ],
+            [
+              -1.1547005383792517,
+              1.414100318299876e-16
+            ],
+            [
+              -0.5773502691896264,
+              -1.0
+            ],
+            [
+              0.577350269189626,
+              -1.0
+            ]
+          ],
+          "length": -2,
+          "mode": "cut"
+        }
+      ]
+    },
+    {
+      "id": "grip",
+      "material_id": "plastic",
+      "features": [
+        {
+          "id": "grasp",
+          "op": "cylinder",
+          "diameter": 8,
+          "length": 9,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "thread",
+          "op": "cylinder",
+          "diameter": 3,
+          "length": 2.8,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        }
+      ]
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "rotating_head",
+      "datums": {
+        "shaft": {
+          "origin": [
+            3,
+            6,
+            9
+          ],
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "z": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "grip_tip": {
+          "origin": [
+            30,
+            3,
+            9
+          ],
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "z": [
+            0,
+            -1,
+            0
+          ]
+        }
+      },
+      "instances": [
+        {
+          "id": "blade",
+          "ref": "swing_arm",
+          "translation": [
+            3,
+            6,
+            9
+          ],
+          "rotation": {
+            "axis": [
+              1,
+              0,
+              0
+            ],
+            "degrees": 90
+          }
+        }
+      ]
+    },
+    {
+      "id": "index_station",
+      "parameters": {
+        "travel_mm": 42,
+        "angle_deg": 7.5
+      },
+      "instances": [
+        {
+          "id": "track",
+          "ref": "guide_track"
+        },
+        {
+          "id": "slide",
+          "ref": "carriage",
+          "mate": {
+            "to": "track",
+            "target": "track_start",
+            "source": "slide_axis",
+            "joint": {
+              "kind": "slider",
+              "position": "travel_mm",
+              "limits": [
+                0,
+                84
+              ]
+            }
+          }
+        },
+        {
+          "id": "arm",
+          "ref": "rotating_head",
+          "mate": {
+            "to": "slide",
+            "target": "pivot",
+            "source": "shaft",
+            "joint": {
+              "kind": "revolute",
+              "position": "angle_deg",
+              "limits": [
+                -720,
+                720
+              ]
+            }
+          }
+        },
+        {
+          "id": "handle",
+          "ref": "grip",
+          "mate": {
+            "to": "arm",
+            "target": "grip_tip"
+          }
+        },
+        {
+          "id": "post",
+          "ref": "park_post",
+          "mate": {
+            "to": "track",
+            "target": "post_base"
+          }
+        },
+        {
+          "id": "washer",
+          "ref": "retainer_washer",
+          "mate": {
+            "to": "slide",
+            "target": "washer_seat"
+          }
+        },
+        {
+          "id": "keeper",
+          "ref": "retainer_m3",
+          "mate": {
+            "to": "washer",
+            "target": "upper"
+          }
+        },
+        {
+          "id": "lock",
+          "ref": "clamp_m4",
+          "mate": {
+            "to": "slide",
+            "target": "clamp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "index_fixture",
+      "instances": [
+        {
+          "id": "left",
+          "ref": "index_station",
+          "translation": [
+            31,
+            -24,
+            42
+          ],
+          "rotation": {
+            "axis": [
+              1,
+              -2,
+              3
+            ],
+            "degrees": 31
+          }
+        },
+        {
+          "id": "left_twin",
+          "ref": "index_station",
+          "translation": [
+            220,
+            45,
+            10
+          ],
+          "rotation": {
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "degrees": -35
+          }
+        }
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "installation",
+      "ref": "index_station",
+      "number": "RI-100",
+      "revision": "A",
+      "paper": "A3",
+      "title": "Manual rotary index slide | setup",
+      "material": "Components per parts list",
+      "finish": "Deburr 0.15 max. Keep mating lands clean.",
+      "tolerance": "Dimensions in mm. Linear +/-0.1 unless shown.",
+      "notes": [
+        "One station shown in its table coordinates. Fix the track through the four M4 clearance holes. Set slide travel to 42 mm and lock with the M4 x 8 flat-point screw.",
+        "Install the arm on the carriage pivot and retain with the washer and M3 x 6 socket screw. Allow 0.05 to 0.15 mm axial play after assembly. Fit the handle into the arm.",
+        "Zero degrees points along track +X. Positive rotation turns toward +Y viewed from above. The verified sector is -50 to +45 degrees for the blade and post. The two installed stations have separate physical joints."
+      ],
+      "hidden_lines": false,
+      "parts_list": true,
+      "overall_dimensions": false
+    },
+    {
+      "id": "track_detail",
+      "ref": "guide_track",
+      "number": "RI-101",
+      "revision": "A",
+      "paper": "A3",
+      "title": "Track | slide and register post",
+      "material": "6061-T6 aluminium",
+      "finish": "Deburr 0.15 max. Keep mating lands clean.",
+      "tolerance": "Dimensions in mm. Linear +/-0.1 unless shown.",
+      "notes": [
+        "Mill the 100 x 30 x 4 bed and integral stop pad from one piece. XY origin at the near left corner of the 100 x 30 rectangle. Pad spans X44 to 56 and Y29 to 45.",
+        "Rail neck Y11 to 19 and Z4 to 9. Rail head Y8 to 22 and Z9 to 12. Keep both rails straight and parallel within 0.03 mm over 100.",
+        "Ream through pad at X50 Y39 diameter 6.000 to 6.008. Four mounting holes diameter 4.50 thru at X8 and 92, Y4 and 26."
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "carriage_detail",
+      "ref": "carriage",
+      "number": "RI-102",
+      "revision": "A",
+      "paper": "A3",
+      "title": "Carriage | guide fit and pivot",
+      "material": "4140 steel",
+      "finish": "Deburr 0.15 max. Keep mating lands clean.",
+      "tolerance": "Dimensions in mm. Linear +/-0.1 unless shown.",
+      "notes": [
+        "Blank X0 to 16, Y3 to 27, Z0 to 16. From Z0 mill neck channel Y10.8 to 19.2 to Z6.15. Head relief Y7.8 to 22.2 spans Z4.85 to 8.20. Channels break both X ends.",
+        "Integral pivot at X8 Y15, diameter 5.98 +/-0.015, rises 3.10 +/-0.03 above top. Tap coaxial M3 x 0.5-6H full depth 8 from its top.",
+        "Clamp tap at X3.5 Y10 from Z16, M4 x 0.7-6H thru to rail head. CAD shows major thread envelopes. Inspect fit on finished track."
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "arm_detail",
+      "ref": "swing_arm",
+      "number": "RI-103",
+      "revision": "A",
+      "paper": "A3",
+      "title": "Index arm | bare blade",
+      "material": "6061-T6 aluminium",
+      "finish": "Deburr 0.15 max. Keep mating lands clean.",
+      "tolerance": "Dimensions in mm. Linear +/-0.1 unless shown.",
+      "notes": [
+        "Cut 37 x 8 x 3 from aluminium. XY origin on pivot with material from X-5 to X32, Y-4 to +4. Ream pivot bore diameter 6.06 +0.015 / -0.000 thru.",
+        "Grip fastener at X27 Y0, M3 x 0.5-6H thru. Remove burrs and inspect free rotation before fitting the keeper."
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "post_detail",
+      "ref": "park_post",
+      "number": "RI-104",
+      "revision": "A",
+      "paper": "A3",
+      "title": "Replaceable register stop",
+      "material": "4140 steel",
+      "finish": "Deburr 0.15 max. Keep mating lands clean.",
+      "tolerance": "Dimensions in mm. Linear +/-0.1 unless shown.",
+      "notes": [
+        "Turn one piece. Shank diameter 6.012 to 6.016 x 3.80 long. Locating land diameter 8.00 +/-0.02 x 20.00 long. Face shoulder square to shank within 0.02.",
+        "Press into top of table pad to shoulder. Flat end face. Break exposed edge 0.15 x 45 degrees."
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "washer_detail",
+      "ref": "retainer_washer",
+      "number": "RI-105",
+      "revision": "A",
+      "paper": "A3",
+      "title": "Pivot keeper washer",
+      "material": "4140 steel",
+      "finish": "Deburr 0.15 max. Keep mating lands clean.",
+      "tolerance": "Dimensions in mm. Linear +/-0.1 unless shown.",
+      "notes": [
+        "Steel washer diameter 9.50 x 0.80 +/-0.03 thick. Bore 3.20 thru concentric within 0.1. Faces parallel within 0.03; deburr."
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "screw_detail",
+      "ref": "retainer_m3",
+      "number": "RI-106",
+      "revision": "A",
+      "paper": "A3",
+      "title": "Pivot keeper screw | purchase",
+      "material": "4140 steel",
+      "finish": "Deburr 0.15 max. Keep mating lands clean.",
+      "tolerance": "Dimensions in mm. Linear +/-0.1 unless shown.",
+      "notes": [
+        "Socket cap screw M3 x 0.5 x 6, ISO 4762. Head diameter 5.50 and height 3.00. Hex drive 2.5 mm. Order one per station."
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "lock_detail",
+      "ref": "clamp_m4",
+      "number": "RI-107",
+      "revision": "A",
+      "paper": "A3",
+      "title": "Slide lock | purchase",
+      "material": "4140 steel",
+      "finish": "Deburr 0.15 max. Keep mating lands clean.",
+      "tolerance": "Dimensions in mm. Linear +/-0.1 unless shown.",
+      "notes": [
+        "Flat-point hex socket set screw M4 x 0.7 x 8. ISO 4026, 2 mm hex drive. Order one per station. Set flush at top for the depicted slide position."
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "grip_detail",
+      "ref": "grip",
+      "number": "RI-108",
+      "revision": "A",
+      "paper": "A3",
+      "title": "Acetal handle | hand turn",
+      "material": "Acetal",
+      "finish": "Deburr 0.15 max. Keep mating lands clean.",
+      "tolerance": "Dimensions in mm. Linear +/-0.1 unless shown.",
+      "notes": [
+        "Turn diameter 8.0 x 9.0 long with integral M3 x 0.5-6g x 2.8 long stud. Concentric to cylinder axis within 0.1. Break external edges 0.15."
+      ],
+      "hidden_lines": false
+    }
+  ],
+  "checks": [
+    {
+      "id": "rest_clear",
+      "ref": "index_fixture",
+      "metric": "interferences",
+      "expected": 0
+    },
+    {
+      "id": "operating_sector",
+      "ref": "index_fixture",
+      "metric": "rotary_clearance_mm",
+      "first": "left/arm/blade",
+      "second": "left/post",
+      "rotation": {
+        "revolute": "left/arm",
+        "from_deg": -50,
+        "to_deg": 45
+      },
+      "minimum_mm": 1,
+      "max_evaluations": 65
+    },
+    {
+      "id": "other_station",
+      "ref": "index_fixture",
+      "metric": "rotary_clearance_mm",
+      "first": "left/handle",
+      "second": "left_twin/arm/blade",
+      "rotation": {
+        "revolute": "left/arm",
+        "from_deg": -50,
+        "to_deg": 170
+      },
+      "minimum_mm": 1,
+      "max_evaluations": 2
+    }
+  ],
+  "materials": {
+    "aluminium": {
+      "name": "6061-T6 aluminium",
+      "density_kg_m3": 2700
+    },
+    "steel": {
+      "name": "4140 steel",
+      "density_kg_m3": 7850
+    },
+    "plastic": {
+      "name": "Acetal",
+      "density_kg_m3": 1410
+    }
+  }
+}

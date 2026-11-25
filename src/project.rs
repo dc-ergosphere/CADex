@@ -131,6 +131,22 @@ impl std::fmt::Display for CheckFailure {
             }
             return Ok(());
         }
+        if text("metric") == "rotary_clearance_mm" {
+            let sample = &r["closest_observed"];
+            return write!(
+                f,
+                "Check {name} {} for {} and {} about {}. Observed {} mm at {} degrees, required {} mm. Sector lower bound {} mm ({})",
+                text("status"),
+                text("first"),
+                text("second"),
+                text("revolute"),
+                sample["distance_mm"],
+                sample["angle_deg"],
+                r["minimum_mm"],
+                r["lower_bound_mm"],
+                text("reason")
+            );
+        }
         if text("metric") == "workspace_clearance_mm" {
             let sample = &r["closest_observed"];
             return write!(
@@ -697,6 +713,9 @@ impl Model {
             }
         }
         let c = crate::parameters::substitute(&check, self.parameters(object)?)?;
+        if metric == "rotary_clearance_mm" {
+            return crate::rotary_clearance::report(p, self, &c);
+        }
         if metric == "travel_clearance_mm" {
             return crate::travel_clearance::report(p, self, &c);
         }

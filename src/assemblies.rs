@@ -68,9 +68,9 @@ struct Joint {
     limits: Option<[Value; 2]>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone, Copy, PartialEq)]
 #[serde(rename_all = "lowercase")]
-enum JointKind {
+pub(crate) enum JointKind {
     Revolute,
     Slider,
 }
@@ -103,49 +103,50 @@ impl Joint {
     }
 }
 
-/// Vary one physical slider while holding every other mate coordinate fixed.
-/// Placements have the form target * fixed * Tz(position) * inverse(source).
-/// Thus the placed source Z is the fixed motion axis, even with a tilted
-/// source datum or an enclosing assembly rotation.
-pub(crate) struct Slider {
+/// Installed source frame and sibling attachment closure for one physical mate.
+pub(crate) struct PhysicalJoint {
+    pub origin: DVec3,
     pub axis: DVec3,
     pub current: f64,
     pub moving: BTreeSet<String>,
 }
 
-pub(crate) fn slider(
+pub(crate) fn physical_joint(
     spec: &Value,
     name: &str,
     world_pose: DMat4,
     source_datums: &Value,
     range: [f64; 2],
-) -> Result<Slider> {
+    kind: JointKind,
+) -> Result<PhysicalJoint> {
+    let label = match kind {
+        JointKind::Slider => "slider",
+        JointKind::Revolute => "revolute",
+    };
     let rows = instances(spec)?;
     let instance = rows
         .iter()
         .find(|i| i.id == name)
-        .ok_or_else(|| format!("Unknown slider instance {name}"))?;
+        .ok_or_else(|| format!("Unknown {label} instance {name}"))?;
     let (mate, joint) = instance
         .mate
         .as_ref()
         .and_then(|m| m.joint.as_ref().map(|j| (m, j)))
-        .filter(|(_, j)| matches!(j.kind, JointKind::Slider))
+        .filter(|(_, j)| j.kind == kind)
         .ok_or_else(|| {
-            format!("Instance {name} must have a slider joint for continuous travel clearance")
+            format!("Instance {name} must have a {label} joint for continuous clearance")
         })?;
     let (current, limits) = joint.coordinate(&spec["parameters"])?;
     if let Some([min, max]) = limits
         && (range[0] < min || range[1] > max)
     {
         return Err(format!(
-            "Requested slider {name} range {range:?} outside joint limits [{min}, {max}]"
+            "Requested {label} {name} range {range:?} outside joint limits [{min}, {max}]"
         ));
     }
     let source = datum(source_datums, mate.source.as_deref())?;
-    let axis = unit(
-        (world_pose * source).transform_vector3(DVec3::Z),
-        "slider axis",
-    )?;
+    let frame = world_pose * source;
+    let axis = unit(frame.transform_vector3(DVec3::Z), "installed joint axis")?;
     let mut attached = BTreeMap::<&str, Vec<&str>>::new();
     for row in &rows {
         if let Some(m) = &row.mate {
@@ -161,7 +162,8 @@ pub(crate) fn slider(
             pending.extend(children);
         }
     }
-    Ok(Slider {
+    Ok(PhysicalJoint {
+        origin: frame.transform_point3(DVec3::ZERO),
         axis,
         current,
         moving,

@@ -108,6 +108,10 @@ cadex apply stage.json examples/inspect-stage-workspace.json
 cadex check-report stage.json instrument_slide_to_base
 ```
 
+## Clearance through a revolute joint's travel
+
+A physical revolute mate can carry a selected leaf through a continuously certified angular sector. The check handles nested datums and keeps other installed coordinates fixed. [Rotary clearance](rotary-clearance.md)
+
 ## Bills of materials and interference
 
 ```sh
