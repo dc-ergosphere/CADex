@@ -6,6 +6,21 @@ pub struct Shape(pub Vec<Solid>);
 
 pub type ProjectedLine = (bool, Vec<[f64; 2]>);
 
+/// Return the shortest axis-angle representation, retaining rotations too small
+/// for `acos(w)` to resolve. The CAD kernel and the STEP reader use different
+/// glam versions, both with quaternions stored as [x, y, z, w].
+pub(crate) fn axis_angle([x, y, z, w]: [f64; 4]) -> Option<([f64; 3], f64)> {
+    let sine = x.hypot(y).hypot(z);
+    if sine == 0. {
+        return None;
+    }
+    let sign = if w < 0. { -1. } else { 1. };
+    Some((
+        [sign * (x / sine), sign * (y / sine), sign * (z / sine)],
+        2. * sine.atan2(w.abs()),
+    ))
+}
+
 impl Shape {
     pub fn transformed(&self, m: [f64; 16]) -> Result<Self, String> {
         let x = DVec3::new(m[0], m[4], m[8]);
@@ -23,9 +38,7 @@ impl Shape {
         let rotation = DQuat::from_mat3(&cadrum::DMat3::from_cols(x, y, z)).normalize();
         // A sub-microradian rotation of a distant solid can move it by
         // millimetres. Preserve it together with the matrix translation.
-        let vector = DVec3::new(rotation.x, rotation.y, rotation.z);
-        let sine = vector.length();
-        let axis_angle = (sine > 0.).then(|| (vector / sine, 2. * sine.atan2(rotation.w)));
+        let orientation = axis_angle(rotation.to_array());
         let translation = DVec3::new(m[3], m[7], m[11]);
         for coordinate in translation.to_array() {
             crate::parts::geometric_number(coordinate).map_err(|e| e.to_string())?;
@@ -35,8 +48,8 @@ impl Shape {
             .iter()
             .cloned()
             .map(|solid| {
-                let placed = if let Some((axis, angle)) = axis_angle {
-                    solid.rotate(DVec3::ZERO, axis, angle)
+                let placed = if let Some((axis, angle)) = orientation {
+                    solid.rotate(DVec3::ZERO, DVec3::from_array(axis), angle)
                 } else {
                     solid
                 };

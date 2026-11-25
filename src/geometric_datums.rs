@@ -79,6 +79,10 @@ fn default_tilt() -> f64 {
     0.1
 }
 
+fn angle_deg(a: DVec3, b: DVec3) -> f64 {
+    a.cross(b).length().atan2(a.dot(b)).to_degrees()
+}
+
 fn vector(x: [f64; 3]) -> Result<DVec3> {
     for n in x {
         geometric_number(n)?;
@@ -135,7 +139,7 @@ impl Pick {
                "max_mm":self.max_mm,"distance_mm":h.distance,"hit_mm":h.hit,"outward":h.outward})
     }
 
-    fn plane(&self, brep: &[u8], cos_limit: f64) -> Result<(DVec3, DVec3, Value)> {
+    fn plane(&self, brep: &[u8], limit_deg: f64) -> Result<(DVec3, DVec3, Value)> {
         ensure!(
             self.sense.is_none() && self.diameter_range_mm.is_none(),
             "Plane selector accepts outward, not cylinder fields"
@@ -147,13 +151,15 @@ impl Pick {
         let h = self.intersect(brep)?;
         ensure!(h.kind == 1, "First ray hit must be a plane");
         let n = unit(h.outward)?;
+        let tilt = angle_deg(n, expected);
         ensure!(
-            n.dot(expected) >= cos_limit - 1e-14,
-            "Selected plane outward normal is flipped or exceeds max_tilt_deg"
+            tilt <= limit_deg,
+            "Selected plane outward normal is flipped or exceeds max_tilt_deg (measured {tilt} degrees)"
         );
         let mut w = self.witness(&h);
         w["surface"] = json!("plane");
         w["expected_outward"] = json!(expected.to_array());
+        w["normal_tilt_deg"] = json!(tilt);
         Ok((DVec3::from(h.hit), n, w))
     }
 
@@ -162,7 +168,7 @@ impl Pick {
         brep: &[u8],
         plane: DVec3,
         n: DVec3,
-        cos_limit: f64,
+        limit_deg: f64,
     ) -> Result<(DVec3, Value)> {
         ensure!(
             self.outward.is_none(),
@@ -208,10 +214,10 @@ impl Pick {
             axis = -axis;
         }
         let cosine = axis.dot(n).clamp(0., 1.);
+        let tilt = angle_deg(axis, n);
         ensure!(
-            cosine >= cos_limit - 1e-14,
-            "Cylinder axis tilt {} degrees exceeds max_tilt_deg",
-            cosine.acos().to_degrees()
+            tilt <= limit_deg,
+            "Cylinder axis tilt {tilt} degrees exceeds max_tilt_deg"
         );
         let center = at + axis * ((plane - at).dot(n) / cosine);
         vector(center.to_array())?;
@@ -225,7 +231,7 @@ impl Pick {
         w["axis_station_mm"] = json!(at.to_array());
         w["axis"] = json!(axis.to_array());
         w["plane_intersection_mm"] = json!(center.to_array());
-        w["axis_tilt_deg"] = json!(cosine.acos().to_degrees());
+        w["axis_tilt_deg"] = json!(tilt);
         if let Some(range) = self.diameter_range_mm {
             w["diameter_range_mm"] = json!(range);
         }
@@ -245,17 +251,18 @@ pub(crate) fn resolve(brep: &[u8], source: &Value) -> Result<(Value, Value)> {
         d.max_tilt_deg.is_finite() && (0. ..=89.).contains(&d.max_tilt_deg),
         "max_tilt_deg must be between 0 and 89 degrees"
     );
-    let cos_limit = d.max_tilt_deg.to_radians().cos();
-    let (plane, n, plane_w) = d.plane.plane(brep, cos_limit).context("mounting plane")?;
+    // Allow roundoff of normalized vectors, expressed in the angle's units.
+    let limit_deg = d.max_tilt_deg + (32. * f64::EPSILON).to_degrees();
+    let (plane, n, plane_w) = d.plane.plane(brep, limit_deg).context("mounting plane")?;
     let (origin, axis_w) = d
         .axis
-        .center_on_plane(brep, plane, n, cos_limit)
+        .center_on_plane(brep, plane, n, limit_deg)
         .context("primary cylinder")?;
     let (clock, clock_w) = match d.clock {
         Clock::Vector(v) => (unit(v)?, json!({"vector":v})),
         Clock::Axis(s) => {
             let (second, w) = s
-                .center_on_plane(brep, plane, n, cos_limit)
+                .center_on_plane(brep, plane, n, limit_deg)
                 .context("clock cylinder")?;
             ensure!(
                 second.distance(origin) > 1e-6,

@@ -6,6 +6,41 @@ use std::{collections::BTreeMap, fs, path::Path, process::Command};
 const AP214: &[u8] = include_bytes!("fixtures/freecad-nested.step");
 const AP203: &[u8] = include_bytes!("fixtures/freecad-ap203.step");
 
+#[test]
+fn named_step_reimport_preserves_sub_microradian_rotations_and_their_lever_arm() {
+    let mut source = project::empty();
+    source.parts.push(
+        json!({"id":"offset_body","features":[{"id":"stock","op":"box",
+        "origin":[1000000,0,0],"size":[10,4,2]}]}),
+    );
+    source.assemblies.push(json!({"id":"fixture","instances":[
+        {"id":"tilted","ref":"offset_body","rotation":{"axis":[0,0,1],"degrees":0}}
+    ]}));
+    for radians in [8e-9_f64, -8e-9, 8e-14] {
+        source.assemblies[0]["instances"][0]["rotation"]["degrees"] = json!(radians.to_degrees());
+        let original = Model::build(&source).unwrap();
+        let mut bytes = Vec::new();
+        cadex::step::write(&original, "fixture", &mut bytes).unwrap();
+        let mut recovered = project::empty();
+        let info = project::import_step(&mut recovered, "restored", &bytes).unwrap();
+        assert_eq!(info["hierarchy"], "preserved", "{info}");
+        let axis_angle = &recovered.assemblies[0]["instances"][0]["rotation"];
+        let actual = axis_angle["axis"][2].as_f64().unwrap()
+            * axis_angle["degrees"].as_f64().unwrap().to_radians();
+        assert!(
+            (actual - radians).abs() < 1e-17,
+            "{axis_angle} vs {radians}"
+        );
+        let m = Model::build(&recovered).unwrap();
+        let center = m.shape("restored").unwrap().0[0].center();
+        let expected_y = 1_000_005. * radians.sin() + 2. * radians.cos();
+        assert!(
+            (center.y - expected_y).abs() < 8e-10,
+            "{center:?} vs {expected_y}"
+        );
+    }
+}
+
 fn check_assembly(p: &Project, name: &str) {
     assert_eq!(p.parts.len(), 1);
     assert_eq!(p.assemblies.len(), 2);

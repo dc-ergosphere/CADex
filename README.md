@@ -6,6 +6,8 @@ Use named configurations to issue several sizes from one editable master. The to
 
 ## Build and try it
 
+To start from a bundled design with its original numeric literals and source revision, run `cadex example inspection-vise --output vise.json`. The command writes a new editable project and returns its SHA-256. `cadex example inspection-vise` returns the project in the usual JSON response.
+
 For revision review, `compare-material` writes the added and removed solid regions as STEP and as a rotatable 3D comparison. `surface-deviation` measures fine differences between the two trimmed boundaries in both directions. To record physical measurements against a specific drawing issue, use `inspection-form` and `inspection-report`. [Revision inspection](docs/inspection.md) · [First-article inspection](docs/first-article.md)
 
 For the Windows x86-64 release, extract the ZIP and run `.\cadex.exe --help` from its directory. To build from source, use a Rust toolchain and the MSVC C++ build tools. The first build downloads the kernel package.

@@ -21,6 +21,26 @@ fn result(output: Output, ok: bool) -> Value {
 }
 
 #[test]
+fn example_file_retains_bundled_bytes_and_the_reported_revision() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    let args = ["example", "inspection-vise", "--output", "new/master.json"];
+    let r = result(cmd(d, &args), true);
+    let path = d.join("new/master.json");
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        include_bytes!("../examples/inspection-vise.json")
+    );
+    assert_eq!(
+        result(cmd(d, &["inspect", "new/master.json"]), true)["revision"],
+        r["revision"]
+    );
+    fs::write(&path, b"hand-edited source").unwrap();
+    result(cmd(d, &args), false);
+    assert_eq!(fs::read(&path).unwrap(), b"hand-edited source");
+}
+
+#[test]
 fn revised_note_and_full_size_cut_profile_follow_the_same_plate() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();

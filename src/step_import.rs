@@ -358,13 +358,16 @@ fn leaf_bytes(file: &File, prod: &Product) -> Result<Vec<u8>> {
         // referenced by usages. Keep the B-rep in its definition coordinates.
         if geometry.is_empty() {
             let mut origin = None;
+            let mut best_angle = 1e-12;
             for item in axes {
                 let frame = axis(file, id(item)?, 1.)?;
-                if frame.pos == DVec3::ZERO
-                    && frame.rot.angle_between(DQuat::IDENTITY).abs() < 1e-12
-                {
+                let angle = crate::kernel::axis_angle(frame.rot.to_array()).map_or(0., |(_, a)| a);
+                if frame.pos == DVec3::ZERO && angle < best_angle {
                     origin = Some(item);
-                    break;
+                    if angle == 0. {
+                        break;
+                    }
+                    best_angle = angle;
                 }
             }
             geometry.push(
@@ -427,11 +430,10 @@ fn structured(
             for u in occ {
                 let reference = &names[&u.child];
                 let used_name = occurrence_name(&u.name, reference, &mut ids);
-                let (axis, angle) = u.pose.rot.to_axis_angle();
                 let mut inst =
                     json!({"id":used_name,"ref":reference,"translation":u.pose.pos.to_array()});
-                if angle.abs() > 1e-13 {
-                    inst["rotation"] = json!({"axis":axis.to_array(),"degrees":angle.to_degrees()});
+                if let Some((axis, angle)) = crate::kernel::axis_angle(u.pose.rot.to_array()) {
+                    inst["rotation"] = json!({"axis":axis,"degrees":angle.to_degrees()});
                 }
                 instances.push(inst);
             }
@@ -488,13 +490,8 @@ fn verify(
             );
         } else {
             let mut s = solids[&id].clone();
-            let (axis, angle) = pose.rot.to_axis_angle();
-            if angle.abs() > 1e-13 {
-                s = s.rotate(
-                    cadrum::DVec3::ZERO,
-                    cadrum::DVec3::from_array(axis.to_array()),
-                    angle,
-                );
+            if let Some((axis, angle)) = crate::kernel::axis_angle(pose.rot.to_array()) {
+                s = s.rotate(cadrum::DVec3::ZERO, cadrum::DVec3::from_array(axis), angle);
             }
             s = s.translate(cadrum::DVec3::from_array(pose.pos.to_array()));
             let sig = Signature::from(&s);

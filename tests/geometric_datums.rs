@@ -137,3 +137,21 @@ fn deleted_feature_wrong_first_face_and_angled_cylinder_are_diagnosed() {
     near(val(&r["frame_local"]["origin_mm"][0]), -25.);
     assert_eq!(r["frame_local"]["z"], json!([0., 0., 1.]));
 }
+
+#[test]
+fn small_datum_tilt_is_measured_against_the_specified_angle() {
+    let mut p = small();
+    let lean = 4e-7_f64.to_radians();
+    p.parts[0]["features"][1]["axis"] = json!([lean.sin(), 0., -lean.cos()]);
+    p.parts[0]["datums"]["left"]["max_tilt_deg"] = json!(3e-7);
+    let err = format!("{:#}", Model::build(&p).err().unwrap());
+    assert!(err.contains("Cylinder axis tilt"), "{err}");
+    p.parts[0]["datums"]["left"]["max_tilt_deg"] = json!(5e-7);
+    let model = Model::build(&p).unwrap();
+    let r = report(&p, &model, "table", "left", None).unwrap();
+    let measured = val(&r["selection_local"]["axis"]["axis_tilt_deg"]);
+    assert!((measured - 4e-7).abs() < 1e-11, "{measured}");
+    p.parts[0]["datums"]["left"]["plane"]["outward"] = json!([2. * lean.sin(), 0., lean.cos()]);
+    let err = format!("{:#}", Model::build(&p).err().unwrap());
+    assert!(err.contains("plane outward normal"), "{err}");
+}

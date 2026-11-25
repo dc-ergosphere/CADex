@@ -173,6 +173,9 @@ enum Command {
     Example {
         #[arg(value_parser=bundled::names(bundled::EXAMPLES))]
         name: String,
+        /// Save a new editable file with the exact example bytes and report its revision.
+        #[arg(long)]
+        output: Option<PathBuf>,
     },
     /// Read bundled authoring documentation.
     Guide {
@@ -849,11 +852,13 @@ fn execute(cmd: Command) -> Result<Value> {
             cadex::watch::run(project.clone(), object.clone(), *port)?;
             return Ok(json!({}));
         }
-        Example { name } => {
-            return Ok(serde_json::from_str(bundled::get(
-                bundled::EXAMPLES,
-                name,
-            )?)?);
+        Example { name, output } => {
+            let source = bundled::get(bundled::EXAMPLES, name)?;
+            if let Some(path) = output {
+                let revision = save_bytes(path, source.as_bytes(), None)?;
+                return Ok(json!({"example":name,"path":path,"revision":revision}));
+            }
+            return Ok(serde_json::from_str(source)?);
         }
         Guide { topic } => {
             let markdown = bundled::get(bundled::GUIDES, topic)?;
