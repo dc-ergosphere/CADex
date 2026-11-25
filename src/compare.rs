@@ -282,14 +282,14 @@ fn definition(before: &Revision, after: &Revision, id: &str) -> Result<Option<Va
             }
             if a.kind != b.kind {
                 row.insert("kind".into(), json!({"before":a.kind,"after":b.kind}));
-            } else if a.kind == "part" {
-                if let Some(evidence) = geometry(
+            } else if a.kind == "part"
+                && let Some(evidence) = geometry(
                     before.model.shape(id)?,
                     after.model.shape(id)?,
                     !row.is_empty(),
-                )? {
-                    row.insert("geometry".into(), evidence);
-                }
+                )?
+            {
+                row.insert("geometry".into(), evidence);
             }
             if row.is_empty() {
                 return Ok(None);
@@ -405,10 +405,7 @@ fn occurrences(a: &Revision, b: &Revision, root: &str, selected: Option<&str>) -
 }
 
 fn bom(rev: &Revision, id: &str) -> Result<Value> {
-    if !rev
-        .definitions
-        .get(id)
-        .is_some_and(|d| d.kind == "assembly")
+    if rev.definitions.get(id).is_none_or(|d| d.kind != "assembly")
         && !rev.model.purchases().contains_key(id)
     {
         return Ok(json!({}));
