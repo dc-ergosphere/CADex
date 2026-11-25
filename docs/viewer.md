@@ -42,3 +42,29 @@ cadex capture examples/conveyor.json conveyor pedestal.png --occurrence mechanis
 The browser implementation adapts the camera interaction, axis control and lighting from the MIT-licensed ATK Mesh viewer at revision `67ae6b9`. CADex supplies its own placed B-rep surfaces, CAD edges, occurrence identities and selection verification. The browser code and binary distribution carry the upstream notice. [ATK Mesh source at the reference revision](https://github.com/NathanChambers/mesh-workbench/tree/67ae6b9199ba7f94b103de89477c8db6decd73f5/web)
 
 When a section passes exactly through a stepped shelf, the native PNG keeps the exposed shelf in its original colour. The adjacent material cut through the same solid receives the section colour. Each occurrence's analytic area and the drawing's hatch loops come from the same interior regions used by `cadex section`. Curved contours are sampled for display only.
+
+## Exploded drawing views
+
+Open **Explode** in the live viewer or an exported HTML assembly. Choose a shop drawing and, for nested subjects, its installed occurrence. The separation slider runs from 0 to 100% of the drawing’s authored displacements. The panel also shows the resolved drawing instructions. Select **Assembled** for the normal model without item balloons.
+
+CADex reads the existing drawing fields `exploded`, `parts_list` and `balloons`. A leaf inherits all the translations assigned to its path and ancestors. A nested drawing’s offsets rotate with its installed subject. If a sheet has only balloons it supplies an installed identification view. The manufacturing model, mates and checks retain their installed placements.
+
+Click a numbered balloon, the matching item in the panel, or a visible face. The native face, occurrence row and item markers then identify the same physical leaf. Balloon numbers follow the printed parts list, including purchases ordered as a group. Multiple leaves can have the same order item. A balloon stays attached to its authored face as you orbit, including when another part covers that face. Hiding the occurrence or clipping away its anchor disables the balloon. Use **Isolate drawing occurrence** to inspect a complete nested subject, or isolate an individual leaf under **Occurrences**.
+
+A section clips geometry at its *displayed* world coordinate. Visible overall extents include the separation. Per-part drawing dimensions follow the translated part and retain their nominal values. A multi-owner authored dimension appears when its owners have the same display translation. Free-point distances and parallel-plane measurements across differently displaced parts show both installed and displayed spacing. Native surface queries, copied selection `point_mm`, and the live `/selection` endpoint retain the installed coordinates. The selection card also shows the display point for a displaced leaf.
+
+**Copy view link** records the drawing, occurrence, percentage and active cut in the URL fragment. For example, `#explode=y_build&scope=slide%2Fupper&separation=50` opens the stage’s upper axis half separated. A live rebuild resolves the saved sheet and scope against the new revision and returns to assembled placement if the view has been removed.
+
+The native capture command uses the same drawing placements and balloon anchors. It reports installed and displayed balloon witnesses, native face ordinals and output pixel coordinates alongside the PNG. Use `--scope` when the same drawing occurs more than once. `--occurrence` independently limits visible geometry. At a new camera angle the viewer and capture lay out the labels in screen space; use the original sheet PDF for its controlled orthographic presentation.
+
+```powershell
+cadex capture examples/xy-stage.json xy_stage y-build.png --explode y_build --scope slide/upper --separation 50 --view iso --mode edges
+Copy-Item examples/fixture.json fixture-service.json
+cadex apply fixture-service.json examples/fixture-service-views.json
+cadex export fixture-service.json inspection_fixture service.html
+cadex export fixture-service.json lift_disc lift-disc.pdf
+cadex capture fixture-service.json inspection_fixture disc-half.png --explode lift_disc --scope upper --separation 50 --view front
+cadex capture fixture-service.json inspection_fixture disc-half-cut.png --explode lift_disc --scope upper --separation 50 --occurrence upper/disc --section z=29 --view top
+```
+
+The IF-S01 example lifts the disc 22 mm. At 50% its marked anchor moves from (50, 18.1, 18) to (50, 18.1, 29) mm. The IF-S02 preset lifts the nest and withdraws the two matched guide pins. The full exploded installation sheet combines ancestor and leaf offsets to raise the disc 34 mm. [Service drawing batch](../examples/fixture-service-views.json) · [Fixture design](../examples/fixture.json)

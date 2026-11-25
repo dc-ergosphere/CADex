@@ -6,6 +6,7 @@ pub mod compare;
 pub mod configurations;
 pub mod design_tree;
 pub mod drawings;
+pub mod exploded;
 pub mod fabrication;
 pub mod gears;
 pub mod geometric_datums;

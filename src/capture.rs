@@ -3,7 +3,7 @@
 use crate::{
     project::Model,
     section::{MaterialRegion, PrincipalCut},
-    viewer::{scene, section_scene},
+    viewer::{scene_at, section_scene},
 };
 use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
@@ -115,6 +115,64 @@ impl MaterialMask {
 }
 
 impl Raster {
+    fn mark(&mut self, p: DVec2, radius: f64, color: [u8; 3]) {
+        let low = (p - DVec2::splat(radius)).floor().max(DVec2::ZERO);
+        let high = (p + DVec2::splat(radius)).ceil();
+        for y in low.y as usize..(high.y as usize).min(self.height) {
+            for x in low.x as usize..(high.x as usize).min(self.width) {
+                if (DVec2::new(x as f64 + 0.5, y as f64 + 0.5) - p).length_squared()
+                    <= radius * radius
+                {
+                    self.pixels[y * self.width + x] = color;
+                }
+            }
+        }
+    }
+
+    fn balloon(&mut self, anchor: DVec2, label: DVec2, item: usize, sample: f64) {
+        // Overlay positions and digit sizes are specified in output pixels.
+        let accent = [255, 221, 161];
+        let (a, b) = (anchor * sample, label * sample);
+        let length = a.distance(b).ceil() as usize;
+        for i in 0..=length {
+            self.mark(
+                a.lerp(b, i as f64 / length.max(1) as f64),
+                0.85 * sample,
+                accent,
+            );
+        }
+        self.mark(a, 1.8 * sample, accent);
+        let text = item.to_string();
+        let radius = (6. + 4. * text.len() as f64).max(11.);
+        self.mark(b, radius * sample, accent);
+        self.mark(b, (radius - 1.5) * sample, [32, 42, 50]);
+        const DIGITS: [[u8; 5]; 10] = [
+            [7, 5, 5, 5, 7],
+            [2, 6, 2, 2, 7],
+            [7, 1, 7, 4, 7],
+            [7, 1, 7, 1, 7],
+            [5, 5, 7, 1, 1],
+            [7, 4, 7, 1, 7],
+            [7, 4, 7, 5, 7],
+            [7, 1, 1, 1, 1],
+            [7, 5, 7, 5, 7],
+            [7, 5, 7, 1, 7],
+        ];
+        for (i, c) in text.bytes().enumerate() {
+            for (row, &bits) in DIGITS[(c - b'0') as usize].iter().enumerate() {
+                for col in 0..3 {
+                    if bits & (4 >> col) != 0 {
+                        let x = (4 * i + col) as f64 * 2. - (4 * text.len() - 2) as f64;
+                        self.mark(
+                            b + DVec2::new(x, 2. * row as f64 - 4.) * sample,
+                            1.25 * sample,
+                            [255; 3],
+                        );
+                    }
+                }
+            }
+        }
+    }
     fn triangle(
         &mut self,
         points: [DVec3; 3],
@@ -221,6 +279,26 @@ pub fn write_with_section(
     cut: Option<PrincipalCut>,
     writer: impl Write,
 ) -> Result<Value> {
+    write_presentation(model, id, options, cut, None, writer)
+}
+pub fn write_presentation(
+    model: &Model,
+    id: &str,
+    options: &Options,
+    cut: Option<PrincipalCut>,
+    preset: Option<(&crate::exploded::Preset, f64)>,
+    writer: impl Write,
+) -> Result<Value> {
+    let mut offsets = BTreeMap::new();
+    if let Some((p, percentage)) = preset {
+        ensure!(
+            (0.0..=100.0).contains(&percentage),
+            "Separation must be 0 to 100 percent"
+        );
+        for (path, delta) in &p.layout.offsets {
+            offsets.insert(path.clone(), delta.map(|x| x * (percentage / 100.0)));
+        }
+    }
     let Options {
         width,
         height,
@@ -243,8 +321,8 @@ pub fn write_with_section(
         })
     };
     let (scene, caps) = match cut {
-        Some(cut) => section_scene(model, id, cut, visible)?,
-        None => (scene(model, id)?, Default::default()),
+        Some(cut) => section_scene(model, id, cut, &offsets, visible)?,
+        None => (scene_at(model, id, &offsets)?, Default::default()),
     };
     let mut parts = BTreeMap::new();
     if let Ok(leaves) = model.leaves(id) {
@@ -353,6 +431,48 @@ pub fn write_with_section(
             }
         }
     }
+    let mut balloons = Vec::new();
+    if let Some((preset, _)) = preset {
+        let mut placed = Vec::<(DVec2, f64)>::new();
+        for b in preset
+            .layout
+            .balloons
+            .iter()
+            .filter(|b| paths.contains(b.path.as_str()))
+        {
+            let installed = DVec3::from(b.installed_mm);
+            let delta = DVec3::from(offsets.get(&b.path).copied().unwrap_or_default());
+            let displayed = installed + delta;
+            if cut.is_some_and(|c| {
+                (if c.side() == "higher" { -1. } else { 1. }) * (displayed[c.axis] - c.at) > 1e-7
+            }) {
+                continue;
+            }
+            let anchor = screen(project(displayed.to_array())).truncate() / sample as f64;
+            let pad = (6. + 4. * b.item.to_string().len() as f64).max(11.) + 3.;
+            let border = DVec2::splat(pad);
+            let limit = DVec2::new(f64::from(width), f64::from(height)) - border;
+            let mut label = (anchor + 2. * DVec2::from_array(b.offset_mm)).clamp(border, limit);
+            for _ in 0..=placed.len() {
+                if placed
+                    .iter()
+                    .all(|(p, r)| p.distance(label) >= *r + pad - 3.)
+                {
+                    break;
+                }
+                label.y = if label.y + 2. * pad <= limit.y {
+                    label.y + 2. * pad
+                } else {
+                    border.y
+                };
+            }
+            raster.balloon(anchor, label, b.item, sample as f64);
+            placed.push((label, pad));
+            balloons.push(json!({"item":b.item,"occurrence":b.path,"part":b.part,"ordered_ref":b.reference,
+                "face_index":b.face_index,"installed_mm":b.installed_mm,"displayed_mm":displayed.to_array(),
+                "anchor_px":anchor.to_array(),"label_px":label.to_array()}));
+        }
+    }
     let mut encoder = png::Encoder::new(writer, width, height);
     encoder.set_color(png::ColorType::Rgb);
     encoder.set_depth(png::BitDepth::Eight);
@@ -360,6 +480,10 @@ pub fn write_with_section(
     png.write_image_data(&raster.rgb(sample))?;
     png.finish()?;
     let mut report = json!({"width":width,"height":height,"view":view,"mode":mode,"triangles":triangles,"occurrences":paths,"projection":"orthographic"});
+    if let Some((preset, percentage)) = preset {
+        report["exploded"] = json!({"drawing":preset.drawing,"number":preset.number,"scope":preset.scope,
+            "separation_percent":percentage,"offsets_mm":offsets,"display_bounds_mm":scene.bounds,"balloons":balloons});
+    }
     if let Some(cut) = cut {
         let mut areas = BTreeMap::<&str, f64>::new();
         let mut regions_count = 0;

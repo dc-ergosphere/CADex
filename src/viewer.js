@@ -46,6 +46,9 @@ const center = size.map((s, i) => data.bounds[i] + s / 2);
 const radius = Math.hypot(...size) / 2 || 1;
 const local = (p) => p.map((v, i) => (v - center[i]) / radius);
 const vertices = data.vertices.map(local);
+const installedVertices = vertices.slice();
+let displayBounds = data.bounds,
+    displayRadius = 1;
 const occurrences = new Map(),
     materials = new Map();
 function newBounds() {
@@ -81,6 +84,11 @@ for (let i = 0; i < data.indices.length; i += 3) {
 for (const edge of data.edges || []) {
     const group = occurrences.get(edge.occurrence);
     if (group && edge.points.length > 1) group.curves.push(edge.points.map(local));
+}
+for (const o of occurrences.values()) {
+    o.installedBounds = o.bounds;
+    o.installedCurves = o.curves;
+    o.delta = [0, 0, 0];
 }
 const isoPitch = Math.asin(1 / Math.sqrt(3)),
     halfPi = Math.PI / 2;
@@ -138,9 +146,9 @@ function setCut(axis, mmValue) {
     el("section-open").setAttribute("aria-pressed", String(enabled));
     if (!enabled) cut = null;
     else {
-        const lo = data.bounds[axis],
-            hi = data.bounds[axis + 3];
-        const value = clamp(Number.isFinite(mmValue) ? mmValue : center[axis], lo, hi);
+        const lo = displayBounds[axis],
+            hi = displayBounds[axis + 3];
+        const value = clamp(Number.isFinite(mmValue) ? mmValue : (lo + hi) / 2, lo, hi);
         const at = (value - center[axis]) / radius;
         if (!cut || cut.axis !== axis || cut.at !== at) {
             cut = buildViewerSection(vertices, data.indices, data.faceIndices, faceOwners, axis, at);
@@ -151,8 +159,8 @@ function setCut(axis, mmValue) {
         number.value = String(Number(value.toFixed(7)));
         el("section-slide").value = String(hi > lo ? ((value - lo) / (hi - lo)) * 1000 : 0);
     }
-    if (selected && cutSide(local(selected.point)) > 1e-10) select(null);
-    if (firstPick && cutSide(local(firstPick.point)) > 1e-10) {
+    if (selected && cutSide(local(displayPoint(selected.point, selected.record.occurrence))) > 1e-10) select(null);
+    if (firstPick && cutSide(local(displayPoint(firstPick.point, firstPick.path))) > 1e-10) {
         firstPick = null;
         updateMeasureControls();
     }
@@ -160,7 +168,7 @@ function setCut(axis, mmValue) {
     schedule();
 }
 function setPanelVisibility(name, open) {
-    for (const panel of ["objects", "dimensions", "section"]) {
+    for (const panel of ["objects", "dimensions", "section", "explode"]) {
         if (panel !== name && !open) continue;
         const shown = panel === name && open;
         el(panel + "-panel").hidden = !shown;
@@ -183,6 +191,7 @@ function applySectionLink() {
 }
 window.addEventListener("hashchange", (event) => {
     const previous = new URLSearchParams(new URL(event.oldURL).hash.slice(1));
+    applyExplodeLink(previous);
     if (previous.has("section") && !new URLSearchParams(location.hash.slice(1)).has("section")) setCut(NaN);
     else applySectionLink();
 });
@@ -204,9 +213,9 @@ function camera() {
     const halfX = (halfY * canvas.width) / canvas.height;
     const centerDepth = -dot(target, b.forward);
     // Keep the near plane ahead of the model even when zooming into a detail.
-    const distance = Math.max(halfSpan * 2.65, centerDepth + 1.25);
-    const near = Math.max(0.01, distance - centerDepth - 1.04),
-        far = distance - centerDepth + 1.04;
+    const distance = Math.max(halfSpan * 2.65, centerDepth + 1.25 * displayRadius);
+    const near = Math.max(0.01, distance - centerDepth - 1.04 * displayRadius),
+        far = distance - centerDepth + 1.04 * displayRadius;
     return { ...b, target, halfX, halfY, distance, near, far, perspective };
 }
 function project(p, c) {
@@ -237,7 +246,8 @@ function fit() {
         witnesses.push(local(row.labelPoint));
         for (const line of row.lines) for (const point of line) witnesses.push(local(point));
     }
-    for (const row of measurements.filter(ownersVisible)) witnesses.push(local(row.start), local(row.end));
+    for (const row of measurements.filter(ownersVisible).map(displayMeasurement))
+        witnesses.push(local(row.start), local(row.end));
     for (const point of witnesses) addToBounds(bbox, point);
     target = [0, 1, 2].map((k) => (bbox[k] + bbox[k + 3]) / 2);
     const b = basis();
@@ -290,11 +300,12 @@ function draw() {
             projectWorld: (point) => project(local(point), c),
             bounds: el("dimension-overall").checked ? dimensionBounds : null,
             authored: visibleDrawingRows,
-            measured: measurements.filter(ownersVisible),
-            pendingPoint: firstPick?.point ?? null,
+            measured: measurements.filter(ownersVisible).map(displayMeasurement),
+            pendingPoint: firstPick ? displayPoint(firstPick.point, firstPick.path) : null,
         });
     }
     updateGizmo();
+    drawExplodedBalloons(c);
     canvas.dataset.ready = "true";
 }
 function setView(view) {
@@ -315,12 +326,13 @@ function webglRenderer(gl) {
     uniform vec2 halfSize;
     uniform vec3 clipRange;
     uniform bool perspective;
+    uniform vec3 occurrenceOffset;
     uniform bool line;
     out vec3 viewNormal;
     out vec3 modelPosition;
     flat out int face;
     void main(){
-        vec3 q=view*(position-target);
+        vec3 q=view*(position+occurrenceOffset-target);
         float d=clipRange.x, z=d-q.z, n=clipRange.y, f=clipRange.z;
         if(perspective){
             gl_Position=vec4(q.xy*d/halfSize,((f+n)*z-2.0*f*n)/(f-n),z);
@@ -329,7 +341,7 @@ function webglRenderer(gl) {
         }
         if(line) gl_Position.z-=0.0005*gl_Position.w;
         viewNormal=view*normal;
-        modelPosition=position;
+        modelPosition=position+occurrenceOffset;
         face=int(faceId+0.5);
     }`;
     const fragment = `#version 300 es
@@ -381,6 +393,7 @@ function webglRenderer(gl) {
         "color",
         "selectedFace",
         "selectedOnly",
+        "occurrenceOffset",
         "sectionPlane",
         "cap",
     ])
@@ -401,13 +414,13 @@ function webglRenderer(gl) {
     }
     const surfaces = new Float32Array(data.indices.length * 7);
     for (let i = 0; i < data.indices.length; i += 3) {
-        const a = vertices[data.indices[i]],
-            b = vertices[data.indices[i + 1]],
-            c = vertices[data.indices[i + 2]];
+        const a = installedVertices[data.indices[i]],
+            b = installedVertices[data.indices[i + 1]],
+            c = installedVertices[data.indices[i + 2]];
         const flat = data.normals ? null : unit(cross(sub(b, a), sub(c, a)));
         for (let k = i; k < i + 3; k++) {
             const id = data.indices[k];
-            surfaces.set(vertices[id], 7 * k);
+            surfaces.set(installedVertices[id], 7 * k);
             surfaces.set(data.normals?.[id] || flat, 7 * k + 3);
             surfaces[7 * k + 6] = data.faceIndices[i / 3];
         }
@@ -416,7 +429,8 @@ function webglRenderer(gl) {
     const lines = [];
     for (const o of occurrences.values()) {
         o.lineStart = lines.length / 3;
-        for (const path of o.curves) for (let i = 1; i < path.length; i++) lines.push(...path[i - 1], ...path[i]);
+        for (const path of o.installedCurves)
+            for (let i = 1; i < path.length; i++) lines.push(...path[i - 1], ...path[i]);
         o.lineCount = lines.length / 3 - o.lineStart;
     }
     const edges = upload(new Float32Array(lines), 3, [3]);
@@ -475,12 +489,17 @@ function webglRenderer(gl) {
             for (const o of occurrences.values()) {
                 if (!o.visible || (mode === "wireframe" && o.path !== selected?.record.occurrence)) continue;
                 gl.uniform3fv(
+                    u.occurrenceOffset,
+                    o.delta.map((v) => v / radius),
+                );
+                gl.uniform3fv(
                     u.color,
-                    o.color.map((n) => n / 255),
+                    presentationColor(o).map((n) => n / 255),
                 );
                 for (const range of o.ranges) gl.drawArrays(gl.TRIANGLES, range.start, range.end - range.start);
             }
             if (cut && mode !== "wireframe") {
+                gl.uniform3fv(u.occurrenceOffset, [0, 0, 0]);
                 gl.uniform1i(u.cap, true);
                 gl.bindVertexArray(cutBuffer.vao);
                 for (const r of cutRanges)
@@ -499,10 +518,18 @@ function webglRenderer(gl) {
                 if (mode === "wireframe") gl.disable(gl.DEPTH_TEST);
                 for (const o of occurrences.values()) {
                     if (!o.visible) continue;
-                    gl.uniform3fv(u.color, mode === "wireframe" ? o.color.map((n) => n / 255) : [0.12, 0.16, 0.18]);
+                    gl.uniform3fv(
+                        u.occurrenceOffset,
+                        o.delta.map((v) => v / radius),
+                    );
+                    gl.uniform3fv(
+                        u.color,
+                        mode === "wireframe" ? presentationColor(o).map((n) => n / 255) : [0.12, 0.16, 0.18],
+                    );
                     gl.drawArrays(gl.LINES, o.lineStart, o.lineCount);
                 }
                 if (cut) {
+                    gl.uniform3fv(u.occurrenceOffset, [0, 0, 0]);
                     gl.bindVertexArray(cutBuffer.vao);
                     gl.uniform3fv(u.color, mode === "wireframe" ? [0.98, 0.71, 0.4] : [0.29, 0.19, 0.1]);
                     for (const r of cutRanges) if (r.owner.visible) gl.drawArrays(gl.LINES, r.lines, r.lineCount);
@@ -609,7 +636,7 @@ function softwareRenderer() {
                     : unit(cross(sub(vertices[ib], vertices[ia]), sub(vertices[ic], vertices[ia])));
                 const viewN = [dot(n, c.right), dot(n, c.up), dot(n, c.forward)];
                 const light = 0.42 + 0.53 * Math.max(0, dot(key, viewN)) + 0.24 * Math.max(0, dot(fill, viewN));
-                const rgb = (f === selected?.face ? amber : o.color).map((n) => n * light);
+                const rgb = (f === selected?.face ? amber : presentationColor(o)).map((n) => n * light);
                 raster(a, b, d, c, rgb, sides && Math.max(...sides) > 0 ? sides : null);
             }
             if (cut && mode !== "wireframe")
@@ -623,7 +650,7 @@ function softwareRenderer() {
             if (mode !== "solid")
                 for (const o of occurrences.values()) {
                     if (!o.visible) continue;
-                    const color = mode === "wireframe" ? [...o.color, 255] : [31, 41, 46, 255];
+                    const color = mode === "wireframe" ? [...presentationColor(o), 255] : [31, 41, 46, 255];
                     for (const path of o.curves) {
                         let a = project(path[0], c);
                         for (let i = 1; i < path.length; i++) {
@@ -729,7 +756,7 @@ function hitAt(x, y, c, projected) {
         const z = wa * a[2] + wb * b[2] + wc * d[2];
         if (z >= nearest) continue;
         const point = data.vertices[ia].map((n, k) => wa * n + wb * data.vertices[ib][k] + wc * data.vertices[ic][k]);
-        if (cut && cutSign() * ((point[cut.axis] - center[cut.axis]) / radius - cut.at) > 1e-8) continue;
+        if (cut && cutSide(local(displayPoint(point, faceOwners[face].path))) > 1e-8) continue;
         nearest = z;
         const { occurrence, part, face_index } = data.faces[face];
         hit = {
@@ -756,13 +783,15 @@ function pick(clientX, clientY) {
 }
 let publish = Promise.resolve();
 function select(hit) {
+    if (selected) occurrences.get(selected.record.occurrence)?.row?.removeAttribute("aria-current");
     selected = hit;
+    if (hit) occurrences.get(hit.record.occurrence)?.row?.setAttribute("aria-current", "true");
     el("selection").hidden = !hit || measureMode() !== "off";
     if (hit) {
         const { occurrence, part, face_index, point_mm } = hit.record;
         el("occurrence").textContent = occurrence === part ? occurrence : occurrence + " · " + part;
         el("face-index").textContent = "Face " + face_index;
-        el("coords").textContent = point_mm.join(", ") + " mm";
+        el("coords").textContent = pointText(point_mm, occurrence);
         el("copy").textContent = "Copy selection";
     }
     if (data.revision) {
@@ -840,7 +869,7 @@ function updateDrawingChoices(prefer) {
     el("dimension-instance-field").hidden = !sheet || (sheet.size <= 1 && visible.length > 0);
     if (sheet && visible.length === 0) input.append(option("No visible occurrences", ""));
     input.disabled = visible.length < 2;
-    visibleDrawingRows = (sheet?.get(input.value) ?? []).filter(ownersVisible);
+    visibleDrawingRows = (sheet?.get(input.value) ?? []).filter(ownersVisible).map(displayDrawing).filter(Boolean);
     schedule();
 }
 function updateDimensionBounds() {
@@ -851,15 +880,15 @@ function updateDimensionBounds() {
         count++;
         const native = nativeOccurrences.get(owner.path)?.bounds_mm;
         if (native) {
-            addToBounds(bounds, native.slice(0, 3));
-            addToBounds(bounds, native.slice(3));
+            addToBounds(bounds, displayPoint(native.slice(0, 3), owner.path));
+            addToBounds(bounds, displayPoint(native.slice(3), owner.path));
         } else {
             const world = owner.bounds.map((x, k) => x * radius + center[k % 3]);
             addToBounds(bounds, world.slice(0, 3));
             addToBounds(bounds, world.slice(3));
         }
     }
-    dimensionBounds = count === 0 ? null : count === occurrences.size ? data.bounds : bounds;
+    dimensionBounds = count === 0 ? null : count === occurrences.size ? displayBounds : bounds;
     el("bounds").textContent = dimensionBounds
         ? [0, 1, 2].map((k) => formatViewerMillimetres(dimensionBounds[k + 3] - dimensionBounds[k])).join(" × ") + " mm"
         : "No visible bounds";
@@ -904,7 +933,7 @@ function updateMeasureControls(message) {
 function renderMeasurements() {
     const list = el("measure-results");
     list.replaceChildren();
-    for (const m of measurements) {
+    for (const m of measurements.map(displayMeasurement)) {
         const row = document.createElement("li");
         const title = document.createElement("strong");
         title.textContent = m.name + " · " + m.label;
@@ -928,8 +957,9 @@ function nearestVisibleVertex(initialHit, x, y, c, projected) {
         if (!occurrences.get(item.path)?.visible) continue;
         if (initialHit && initialHit.record.occurrence !== item.path) continue;
         for (const point of item.vertices_mm) {
-            if (cut && cutSide(local(point)) > 1e-8) continue;
-            const screen = project(local(point), c);
+            const displayed = local(displayPoint(point, item.path));
+            if (cut && cutSide(displayed) > 1e-8) continue;
+            const screen = project(displayed, c);
             const d = Math.hypot(screen[0] - x, screen[1] - y);
             if (d <= snapPixels) candidates.push({ point, screen, path: item.path, d });
         }
@@ -948,10 +978,10 @@ function planePoint(point, surface) {
     const offset = dot(sub(point, surface.origin_mm), n);
     return point.map((x, k) => x - offset * n[k]);
 }
-function finishMeasurement(name, kind, start, end, value, source, owners, approximate = false) {
+function finishMeasurement(name, kind, start, end, value, source, owners, approximate = false, normal = null) {
     const prefix = approximate ? "≈" : kind === "diameter" ? "Ø" : "";
     const label = prefix + mm(value);
-    measurements.push({ name, kind, start, end, label, value_mm: value, source, owners });
+    measurements.push({ name, kind, start, end, label, value_mm: value, source, owners, normal });
     firstPick = null;
     renderMeasurements();
     updateMeasureControls(
@@ -1040,6 +1070,8 @@ function measureHit(hit) {
                 Math.abs(spacing),
                 firstPick.path + " → " + path + " · Native supporting planes",
                 [firstPick.path, path],
+                false,
+                n,
             );
             break;
         }
@@ -1307,12 +1339,14 @@ function restore() {
             el("measure-snap").checked = s.dimensions.snap !== false;
         }
         syncVisibility();
+        restoreExploded(s.exploded);
         if (s.dimensions?.occurrence) updateDrawingChoices(s.dimensions.occurrence);
         if (s.section && Number.isInteger(s.section.axis) && s.section.axis >= 0 && s.section.axis < 3) {
             el("section-reverse").checked = s.section.reverse === true;
             setCut(s.section.axis, s.section.position_mm);
         }
-        if (s.sectionOpen) sectionPanel(true);
+        if (s.explodeOpen && activePreset) setPanelVisibility("explode", true);
+        else if (s.sectionOpen) sectionPanel(true);
         else if (s.dimensions?.open) dimensionsPanel(true);
         else if (s.panel) panel(true);
         return true;
@@ -1325,11 +1359,15 @@ function stateKey() {
 }
 function live() {
     if (!data.revision) {
+        applyExplodeLink();
         applySectionLink();
         el("connection").textContent = "Offline model";
         return;
     }
-    if (!restore()) applySectionLink();
+    if (!restore()) {
+        applyExplodeLink();
+        applySectionLink();
+    }
     const status = el("connection"),
         dot = el("connection-dot");
     const active = "Live · " + data.revision.slice(0, 8);
@@ -1362,6 +1400,10 @@ function live() {
                             hidden,
                             panel: !el("objects-panel").hidden,
                             sectionOpen: !el("section-panel").hidden,
+                            explodeOpen: !el("explode-panel").hidden,
+                            exploded: activePreset
+                                ? { drawing: activePreset.drawing, scope: activePreset.scope, percent: separation }
+                                : null,
                             section: cut
                                 ? {
                                       axis: cut.axis,
@@ -1411,12 +1453,17 @@ el("section-position").onchange = () => {
 };
 el("section-slide").oninput = () => {
     const axis = cut.axis;
-    setCut(axis, data.bounds[axis] + (size[axis] * el("section-slide").valueAsNumber) / 1000);
+    setCut(
+        axis,
+        displayBounds[axis] +
+            ((displayBounds[axis + 3] - displayBounds[axis]) * el("section-slide").valueAsNumber) / 1000,
+    );
 };
 el("section-link").onclick = async () => {
     if (!cut) return;
     const url = new URL(location.href);
     const fragment = new URLSearchParams(url.hash.slice(1));
+    writeExplodeFragment(fragment);
     const axis = ["x", "y", "z"][cut.axis];
     fragment.set("section", [axis, el("section-position").value, cutSign() < 0 ? "higher" : "lower"].join(","));
     url.hash = fragment.toString();
@@ -1485,7 +1532,8 @@ document.addEventListener("keydown", (e) => {
         if (firstPick) {
             firstPick = null;
             updateMeasureControls();
-        } else if (!el("section-panel").hidden) sectionPanel(false);
+        } else if (!el("explode-panel").hidden) setPanelVisibility("explode", false);
+        else if (!el("section-panel").hidden) sectionPanel(false);
         else if (!el("dimensions-panel").hidden) dimensionsPanel(false);
         else if (!el("objects-panel").hidden) panel(false);
         else if (measureMode() !== "off") setMeasureMode("off");
@@ -1504,6 +1552,7 @@ document.addEventListener("keydown", (e) => {
 initRenderer();
 configureDimensions();
 createRows();
+configureExploded();
 fit();
 gestures();
 live();

@@ -8,7 +8,7 @@ use anyhow::{Context, Result, ensure};
 use cadrum::{DMat3, DVec3, Face, Mesh, SurfaceKind};
 use serde::Serialize;
 use std::{
-    collections::{HashMap, hash_map::Entry},
+    collections::{BTreeMap, HashMap, hash_map::Entry},
     fs::File,
     io::{self, BufWriter, Write},
     path::Path,
@@ -89,6 +89,7 @@ struct SceneOccurrence {
     path: String,
     part: String,
     bounds_mm: [f64; 6],
+    mesh_range: [usize; 2],
     vertices_mm: Vec<[f64; 3]>,
 }
 
@@ -168,6 +169,10 @@ impl Scene {
             path: path.to_owned(),
             part: part.to_owned(),
             bounds_mm,
+            mesh_range: [
+                self.vertices.len(),
+                self.vertices.len() + geometry.mesh.vertices.len(),
+            ],
             vertices_mm: geometry
                 .vertices
                 .iter()
@@ -212,6 +217,14 @@ impl Scene {
 /// World-space geometry for both interactive and offscreen views. Repeated
 /// occurrences share the tessellation and face ordinals of their definition.
 pub(crate) fn scene(model: &Model, id: &str) -> Result<Scene> {
+    scene_at(model, id, &BTreeMap::new())
+}
+
+pub(crate) fn scene_at(
+    model: &Model,
+    id: &str,
+    offsets: &BTreeMap<String, [f64; 3]>,
+) -> Result<Scene> {
     let root = model.shape(id)?;
     let mut scene = Scene {
         bounds: root.bounds(),
@@ -233,12 +246,24 @@ pub(crate) fn scene(model: &Model, id: &str) -> Result<Scene> {
                 }
             };
             let [lo, hi] = solid.bounding_box();
+            let delta = offsets.get(&leaf.path).copied().unwrap_or_default();
+            let mut transform = leaf.transform;
+            for i in 0..3 {
+                transform[4 * i + 3] += delta[i];
+            }
             scene.append(
                 mesh,
                 &leaf.path,
                 &leaf.reference,
-                leaf.transform,
-                [lo.x, lo.y, lo.z, hi.x, hi.y, hi.z],
+                transform,
+                [
+                    lo.x + delta[0],
+                    lo.y + delta[1],
+                    lo.z + delta[2],
+                    hi.x + delta[0],
+                    hi.y + delta[1],
+                    hi.z + delta[2],
+                ],
             );
         }
     } else {
@@ -252,7 +277,28 @@ pub(crate) fn scene(model: &Model, id: &str) -> Result<Scene> {
             && scene.indices.iter().all(|&i| i < scene.vertices.len()),
         "Viewer scene index out of bounds"
     );
+    if !offsets.is_empty() {
+        scene.bounds = combine_bounds(scene.occurrences.iter().map(|o| o.bounds_mm));
+    }
     Ok(scene)
+}
+
+fn combine_bounds(all: impl Iterator<Item = [f64; 6]>) -> [f64; 6] {
+    let mut bounds = [
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+    ];
+    for b in all {
+        for k in 0..3 {
+            bounds[k] = bounds[k].min(b[k]);
+            bounds[k + 3] = bounds[k + 3].max(b[k + 3]);
+        }
+    }
+    bounds
 }
 
 #[derive(Default)]
@@ -267,9 +313,23 @@ pub(crate) fn section_scene(
     model: &Model,
     id: &str,
     cut: PrincipalCut,
+    offsets: &BTreeMap<String, [f64; 3]>,
     visible: impl Fn(&str) -> bool,
 ) -> Result<(Scene, CutMaterials)> {
-    let bounds = model.shape(id)?.bounds();
+    let mut bodies = section::bodies(model, id)?;
+    let bounds = if offsets.is_empty() {
+        model.shape(id)?.bounds()
+    } else {
+        for body in &mut bodies {
+            if let Some(delta) = offsets.get(&body.path) {
+                body.solid = body.solid.clone().translate(DVec3::from(*delta));
+            }
+        }
+        combine_bounds(bodies.iter().map(|b| {
+            let [l, h] = b.solid.bounding_box();
+            [l.x, l.y, l.z, h.x, h.y, h.z]
+        }))
+    };
     cut.validate(bounds)?;
     let tool = cut.tool(bounds);
     let mut scene = Scene {
@@ -281,10 +341,7 @@ pub(crate) fn section_scene(
         1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.,
     ];
     let mut matched = false;
-    for body in section::bodies(model, id)?
-        .into_iter()
-        .filter(|body| visible(&body.path))
-    {
+    for body in bodies.into_iter().filter(|body| visible(&body.path)) {
         matched = true;
         let pieces = cut
             .pieces(&body.solid, &tool)
@@ -345,6 +402,8 @@ struct SceneDocument<'a> {
     revision: Option<&'a str>,
     #[serde(flatten)]
     drawing_report: &'a DimensionReport,
+    #[serde(flatten)]
+    exploded: &'a crate::exploded::Report,
 }
 
 // Part and occurrence names can contain closing script tags. Escape '<' while
@@ -369,6 +428,7 @@ impl serde_json::ser::Formatter for ScriptFormatter {
 fn write_html(
     scene: &Scene,
     drawing_report: &DimensionReport,
+    exploded: &crate::exploded::Report,
     id: &str,
     revision: Option<&str>,
     mut out: impl Write,
@@ -381,6 +441,7 @@ fn write_html(
             .replace("VIEWER_SCRIPT", include_str!("viewer.js"))
             .replace("DIMENSION_RENDERER", include_str!("viewer-dimensions.js"))
             .replace("SECTION_GEOMETRY", include_str!("viewer-section.js"))
+            .replace("EXPLODED_RENDERER", include_str!("viewer-exploded.js"))
             .replace("MODEL_NAME", id)
     };
     out.write_all(expand(before).as_bytes())?;
@@ -388,6 +449,7 @@ fn write_html(
         scene,
         revision,
         drawing_report,
+        exploded,
     }
     .serialize(&mut serde_json::Serializer::with_formatter(
         &mut out,
@@ -403,6 +465,7 @@ pub fn write(model: &Model, id: &str, path: &Path) -> Result<()> {
     write_html(
         &scene,
         &DimensionReport::default(),
+        &Default::default(),
         id,
         None,
         BufWriter::new(File::create(path)?),
@@ -414,6 +477,7 @@ pub fn html(model: &Model, id: &str, revision: Option<&str>) -> Result<String> {
     write_html(
         &scene(model, id)?,
         &DimensionReport::default(),
+        &Default::default(),
         id,
         revision,
         &mut bytes,
@@ -428,6 +492,7 @@ pub fn write_project(project: &Project, model: &Model, id: &str, path: &Path) ->
     write_html(
         &scene,
         &dimensions,
+        &crate::exploded::report(project, model, id)?,
         id,
         None,
         BufWriter::new(File::create(path)?),
@@ -443,6 +508,13 @@ pub fn project_html(
     let scene = scene(model, id)?;
     let dimensions = crate::viewer_dimensions::report(project, model, id)?;
     let mut bytes = Vec::new();
-    write_html(&scene, &dimensions, id, revision, &mut bytes)?;
+    write_html(
+        &scene,
+        &dimensions,
+        &crate::exploded::report(project, model, id)?,
+        id,
+        revision,
+        &mut bytes,
+    )?;
     Ok(String::from_utf8(bytes)?)
 }
