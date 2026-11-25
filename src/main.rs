@@ -226,6 +226,14 @@ enum Command {
         id: String,
         output: PathBuf,
     },
+    /// Write an ordered vector PDF book from the project's factory drawings.
+    DrawingBook {
+        project: PathBuf,
+        output: PathBuf,
+        /// Repeat to select drawing IDs in print order. Defaults to project order.
+        #[arg(long = "sheet", value_name = "ID")]
+        sheets: Vec<String>,
+    },
     /// Export verified STEP files, drawings, BOMs and source to a new directory.
     Package { project: PathBuf, output: PathBuf },
     /// Check a package's source revision, inventory and file hashes.
@@ -627,6 +635,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | Bom { project, .. }
         | Interference { project, .. }
         | Export { project, .. }
+        | DrawingBook { project, .. }
         | Package { project, .. } => project,
     };
     let (mut p, bytes) = read(path)?;
@@ -891,6 +900,21 @@ fn execute(cmd: Command) -> Result<Value> {
             std::io::copy(&mut File::open(tempout)?, &mut file)?;
             file.persist(&output)?;
             Ok(json!({"output":output,"id":id,"revision":rev}))
+        }
+        DrawingBook {
+            project,
+            output,
+            sheets,
+        } => {
+            if let Ok(existing) = output.canonicalize() {
+                ensure!(
+                    existing != project.canonicalize()?,
+                    "Output would overwrite project"
+                );
+            }
+            let mut report = drawings::write_book(&p, &m, &sheets, &output)?;
+            report["revision"] = json!(rev);
+            Ok(report)
         }
         Package { output, .. } => package(
             &p,
