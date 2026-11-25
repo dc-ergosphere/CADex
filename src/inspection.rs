@@ -3,29 +3,42 @@ use anyhow::{Context, Result, ensure};
 use cadrum::{DVec3, SurfaceKind};
 use serde_json::{Value, json};
 
-pub(crate) fn occurrence<'a>(
+pub(crate) fn occurrence_definition<'a>(
     model: &'a Model,
     root: &'a str,
     path: &str,
-) -> Result<(&'a str, Shape)> {
+) -> Result<(&'a str, &'a Shape, Option<[f64; 16]>)> {
     let root_shape = model.shape(root)?;
     if let Ok(leaves) = model.leaves(root) {
         let leaf = leaves
             .iter()
             .find(|v| v.path == path)
             .with_context(|| format!("Unknown leaf occurrence {path} in {root}"))?;
-        let shape = model
-            .shape(&leaf.reference)?
-            .transformed(leaf.transform)
-            .map_err(anyhow::Error::msg)?;
-        Ok((&leaf.reference, shape))
+        Ok((
+            &leaf.reference,
+            model.shape(&leaf.reference)?,
+            Some(leaf.transform),
+        ))
     } else {
         ensure!(
             path == root,
             "Unknown occurrence {path} in single part {root}"
         );
-        Ok((root, root_shape.clone()))
+        Ok((root, root_shape, None))
     }
+}
+
+pub(crate) fn occurrence<'a>(
+    model: &'a Model,
+    root: &'a str,
+    path: &str,
+) -> Result<(&'a str, Shape)> {
+    let (part, shape, transform) = occurrence_definition(model, root, path)?;
+    let placed = match transform {
+        Some(matrix) => shape.transformed(matrix).map_err(anyhow::Error::msg)?,
+        None => shape.clone(),
+    };
+    Ok((part, placed))
 }
 
 pub(crate) fn verify_pick(

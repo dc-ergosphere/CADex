@@ -75,6 +75,7 @@ struct Object {
     step_product_name: String,
     shape: Shape,
     datums: Value,
+    parameters: Value,
     leaves: Option<Vec<Occurrence>>,
     children: Vec<Occurrence>,
 }
@@ -116,7 +117,7 @@ impl std::fmt::Display for CheckFailure {
                 r["actual"],
                 text("metric")
             )?;
-            if r["metric"] == "clearance_mm" {
+            if r.get("first").is_some() && r.get("second").is_some() {
                 write!(f, " between {} and {}", text("first"), text("second"))?;
             }
             if let Some(lo) = r.get("minimum") {
@@ -356,6 +357,7 @@ impl Model {
                         .into(),
                     shape,
                     datums,
+                    parameters: spec["parameters"].clone(),
                     leaves: None,
                     children: vec![],
                 },
@@ -400,6 +402,7 @@ impl Model {
                             .unwrap_or(name)
                             .into(),
                         shape: a.shape,
+                        parameters: spec["parameters"].clone(),
                         datums: spec["datums"].clone(),
                         leaves: Some(a.leaves),
                         children: a.children,
@@ -433,6 +436,13 @@ impl Model {
     }
     pub(crate) fn datums(&self, name: &str) -> Result<&Value> {
         Ok(&self.objects.get(name).context("Unknown object")?.datums)
+    }
+    pub(crate) fn parameters(&self, name: &str) -> Result<&Value> {
+        Ok(&self
+            .objects
+            .get(name)
+            .with_context(|| format!("Unknown object {name}"))?
+            .parameters)
     }
     pub fn shape(&self, name: &str) -> Result<&Shape> {
         Ok(&self
@@ -482,23 +492,32 @@ impl Model {
         let name = id(c)?;
         let object = c["ref"].as_str().context("Expected check ref")?;
         let metric = c["metric"].as_str().context("Expected check metric")?;
-        let subject = p
-            .parts
-            .iter()
-            .chain(&p.assemblies)
-            .find(|s| s["id"] == object)
-            .with_context(|| format!("Unknown object {object}"))?;
-        let c = crate::parameters::substitute(c, &parameter_scope(p, subject)?)?;
+        let mut check = c.clone();
+        if matches!(metric, "axis_angle_deg" | "axis_offset_mm") {
+            for (occurrence, point) in [("first", "first_point"), ("second", "second_point")] {
+                let path = c[occurrence]
+                    .as_str()
+                    .with_context(|| format!("Expected {occurrence} occurrence"))?;
+                let (part, _, _) = crate::inspection::occurrence_definition(self, object, path)?;
+                check[point] = crate::parameters::substitute(&c[point], self.parameters(part)?)
+                    .with_context(|| format!("{point} on {path} ({part})"))?;
+            }
+        }
+        let c = crate::parameters::substitute(&check, self.parameters(object)?)?;
         if metric == "travel_clearance_mm" {
             return crate::travel_clearance::report(p, self, &c);
         }
         let mut report = json!({"id":name,"metric":metric,"ref":object});
-        let m = self.shape(object)?.measurements();
+        let shape = self.shape(object)?;
         let actual = match metric {
-            "x_mm" | "y_mm" | "z_mm" => m["size_mm"][usize::from(metric.as_bytes()[0] - b'x')]
-                .as_f64()
-                .unwrap(),
-            "volume_mm3" | "area_mm2" | "solids" => m[metric].as_f64().unwrap(),
+            "x_mm" | "y_mm" | "z_mm" => {
+                let axis = usize::from(metric.as_bytes()[0] - b'x');
+                let bounds = shape.bounds();
+                bounds[axis + 3] - bounds[axis]
+            }
+            "volume_mm3" => shape.volume(),
+            "area_mm2" => shape.0.iter().map(Solid::area).sum(),
+            "solids" => shape.0.len() as f64,
             "interferences" => self
                 .clashes(object)?
                 .as_array()
@@ -519,16 +538,41 @@ impl Model {
                 report["geometry"] = geometry;
                 distance
             }
+            "axis_angle_deg" | "axis_offset_mm" => {
+                let first = c["first"].as_str().context("Expected first occurrence")?;
+                let second = c["second"].as_str().context("Expected second occurrence")?;
+                let first_point = serde_json::from_value(c["first_point"].clone())
+                    .context("Expected three coordinates for first_point")?;
+                let second_point = serde_json::from_value(c["second_point"].clone())
+                    .context("Expected three coordinates for second_point")?;
+                let tolerance = c
+                    .get("pick_tolerance_mm")
+                    .map(|v| v.as_f64().context("Expected numeric pick_tolerance_mm"))
+                    .transpose()?
+                    .unwrap_or(crate::axes::DEFAULT_PICK_MM);
+                let geometry = crate::axes::inspect(
+                    self,
+                    object,
+                    (first, first_point),
+                    (second, second_point),
+                    tolerance,
+                )?;
+                let actual = geometry[metric]
+                    .as_f64()
+                    .context("Invalid measured axis relation")?;
+                report["first"] = json!(first);
+                report["second"] = json!(second);
+                report["geometry"] = geometry;
+                actual
+            }
             "mass_kg" => crate::mass::properties(p, self, object)?["mass_kg"]
                 .as_f64()
                 .context("Invalid mass")?,
             "cylindrical_face_count" => {
                 let d = c["diameter_mm"].as_f64().context("Expected diameter_mm")?;
-                m["cylindrical_faces"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .filter(|face| (face["diameter_mm"].as_f64().unwrap() - d).abs() < 1e-6)
+                shape.0.iter().flat_map(|s| s.iter_face())
+                    .filter_map(|face| face.surface())
+                    .filter(|s| matches!(s.kind,cadrum::SurfaceKind::Cylinder {radius} if (2.*radius-d).abs()<1e-6))
                     .count() as f64
             }
             _ => bail!("Unknown check metric {metric}"),

@@ -1,5 +1,6 @@
 pub mod assemblies;
 pub mod assembly_sheet;
+pub mod axes;
 pub mod capture;
 pub mod design_tree;
 pub mod drawings;
