@@ -1,6 +1,28 @@
 # Qualification record
 
-CADex uses separate checks for geometric integrity, design intent, interchange and shop-sheet output. This record tracks the iterations leading to the Windows x86-64 1.0 release.
+CADex uses separate checks for geometric integrity, design intent, interchange and shop-sheet output. This record includes the original Windows x86-64 release and subsequent design qualifications.
+
+## Conveyor change order, CADex 1.2.0
+
+An independent agent received a copy of the 100 mm conveyor and the Windows executable. It used the shipped CLI to discover the design, preview and commit a single parameter edit with a source-revision guard, and issue the 150 mm package. The original SHA-256 remained `bcf9faa4c0bad6fb2a202343ae7541c83c258d84e6000354cf2d419b01c8e076`. The revised file and its packaged editable design both hashed to `5e4fb82fbebc2dd61642ef9a8c2f0bada522a17f34f6cb2cbe43a45a65c292b8`. [Conveyor project and drawing register](conveyor.md)
+
+| Evidence | 100 mm belt | 150 mm belt |
+| --- | --- | --- |
+| Reopened installed STEP | 63 solids, 390 × 263.7 × 77 mm | 63 solids, 390 × 313.7 × 77 mm |
+| Roller face, drive shaft, tail shaft | 120, 170, 152 mm | 170, 220, 202 mm |
+| Developed tray | 240.168141 × 122 mm, four Ø4.5 holes | 240.168141 × 172 mm, four Ø4.5 holes |
+| Cross tie, quantity two | CV-302-W100, 124 mm | CV-302-W150, 174 mm |
+| Bearing purchase and location | Four 6001-2RSH, centres at Y = −9 and 129 mm | Four 6001-2RSH, centres at Y = −9 and 179 mm |
+| Motor interface | One Pololu 4743, coupling radial clearance 0.025 mm | Same SKU, clearance and installed drive geometry |
+| Service travel | Four screw-to-slot gaps certified above 0.30 mm over 0–8 mm | Same four continuous clearance requirements passed |
+
+Each project passed 25 authored requirements. Its nine-pose mechanism sweep had zero collisions. The full belt geometry represents mid travel. The change affected six part solids, 19 installed placements and 11 printable sheets. Each package passed the integrity and manufacturing audit for 109 required files. The order BOM counts 62 items, including the complete gearmotor. Its rotating shaft and exterior account for two of the 63 physical solid occurrences.
+
+FreeCAD 1.0 with Open CASCADE 7.8.1 independently reopened both issued sets and checked journal lands, housing counterbores, shaft-tip pin position, formed tray holes, belt volume and installed bearing locations. A separate DXF reader checked the closed cut contour, four bore circles, both bend lines, bend allowance and sheet width against the neutral-axis calculation. All 42 PDFs were rasterized and checked for page size, title blocks and overlapping text. Chromium opened both interactive assemblies offline, displayed the correct shaft dimensions and isolated the selected occurrence. The component drawings still require application-specific belt selection and inspection of manufactured fits.
+
+Reducing the tray setback to 35 mm produced a measurable overlap with the motor mounting hardware. Reducing the take-up stroke to 6 mm invalidated the required 8 mm interval. Both invalid edit batches failed in preview and on guarded commit while preserving the original bytes. A deliberately tilted pedestal produced a measured 0.500000° angular error.
+
+Run `cargo test --release --locked --test conveyor --test step_trim --test axes --test travel_clearance --test projection` for the targeted Rust regressions. The public `compare` command reports affected occurrences, stock and printed sheets when supplied the two editable revisions. [Revision comparison](inspection.md) · [Package verification](verification.md)
 
 ## Design revisions
 
