@@ -105,6 +105,9 @@ impl std::fmt::Display for CheckFailure {
         let r = &self.0;
         let text = |key: &str| r[key].as_str().unwrap_or("?");
         let name = text("id");
+        if text("metric") == "rack_mesh" {
+            return write!(f, "Rack mesh {name} failed: {}", r["failed_criteria"]);
+        }
         if text("metric") == "thread_interface" {
             return write!(
                 f,
@@ -679,6 +682,9 @@ impl Model {
         let name = id(c)?;
         let object = c["ref"].as_str().context("Expected check ref")?;
         let metric = c["metric"].as_str().context("Expected check metric")?;
+        if metric == "rack_mesh" {
+            return crate::gears::rack_mesh::report(p, self, c);
+        }
         if metric == "thread_interface" {
             return crate::threads::interface_check(self, c);
         }
