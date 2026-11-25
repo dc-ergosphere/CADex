@@ -198,9 +198,28 @@ pub(crate) fn coords<const N: usize>(expr: &Value, params: &Value) -> Result<[f6
 }
 
 pub fn evaluate_datums(spec: &Value) -> Result<Value> {
+    Ok(resolve_part_datums(spec, None)?.0)
+}
+
+pub(crate) fn resolve_part_datums(spec: &Value, solid: Option<&Solid>) -> Result<(Value, Value)> {
     let mut datums = json!({});
+    let mut selections = json!({});
+    let mut brep: Option<Vec<u8>> = None;
     if let Some(frames) = spec.get("datums") {
         for (name, frame) in frames.as_object().context("datums must be an object")? {
+            if frame.get("kind").is_some() {
+                if brep.is_none() {
+                    brep = Some(crate::integrity::brep(
+                        solid.context("Geometric datums require the constructed part solid")?,
+                    )?);
+                }
+                let (resolved, evidence) =
+                    crate::geometric_datums::resolve(brep.as_deref().unwrap(), frame)
+                        .with_context(|| format!("datum {name}"))?;
+                datums[name] = resolved;
+                selections[name] = evidence;
+                continue;
+            }
             let mut result = json!({});
             for (field, vector) in frame.as_object().context("expected datum frame")? {
                 ensure!(
@@ -212,7 +231,7 @@ pub fn evaluate_datums(spec: &Value) -> Result<Value> {
             datums[name] = result;
         }
     }
-    Ok(datums)
+    Ok((datums, selections))
 }
 
 #[path = "parts/profiles.rs"]
