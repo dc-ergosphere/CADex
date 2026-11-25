@@ -331,6 +331,7 @@ fn write_html(
         template
             .replace("VIEWER_SCRIPT", include_str!("viewer.js"))
             .replace("DIMENSION_RENDERER", include_str!("viewer-dimensions.js"))
+            .replace("SECTION_GEOMETRY", include_str!("viewer-section.js"))
             .replace("MODEL_NAME", id)
     };
     out.write_all(expand(before).as_bytes())?;

@@ -28,4 +28,8 @@ Use the measurement controls to inspect geometry directly, including on imported
 
 Every manufacturing package includes a self-contained HTML view for each top-level design. Open the corresponding file listed in the manifest's `views` map.
 
+Open **Section** to cut the visible model perpendicular to X, Y or Z. Enter an assembly coordinate in millimetres or drag the slider. **Keep higher coordinates** reverses the retained side. The tinted material follows each visible occurrence and leaves its bores open. A newly exposed CAD face can be picked and measured. The tinted cut surface is generated from the display triangles. Drawing dimensions continue to describe the complete design.
+
+**Copy section link** saves the plane and retained side in a URL. Agents can also append `#section=y,-9,higher` to a live viewer URL or exported HTML file URL to open a specific cut. Coordinates clamp to the assembly bounds. A live rebuild preserves the current cut position.
+
 The browser implementation adapts the camera interaction, axis control and lighting from the MIT-licensed ATK Mesh viewer at revision `67ae6b9`. CADex supplies its own placed B-rep surfaces, CAD edges, occurrence identities and selection verification. The browser code and binary distribution carry the upstream notice. [ATK Mesh source at the reference revision](https://github.com/NathanChambers/mesh-workbench/tree/67ae6b9199ba7f94b103de89477c8db6decd73f5/web)

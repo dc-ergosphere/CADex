@@ -494,6 +494,24 @@ try {
     await click("#fit");
     const leafExtents = await dimensionLabels("overall");
     assert.deepEqual(leafExtents.map(text => Number(text.split(" ")[1])).sort((a, b) => a - b), [2, 3, 7]);
+    await navigate(pathToFileURL(html).href + "#section=z,2,higher");
+    await call("Emulation.setDeviceMetricsOverride", { width: 360, height: 640, deviceScaleFactor: 1, mobile: false });
+    await click("#section-open");
+    assert.deepEqual(
+        await evaluate("[document.querySelector('#section-axis').value, document.querySelector('#section-position').valueAsNumber, document.querySelector('#section-reverse').checked]"),
+        ["2", 2, true],
+    );
+    assert.match(await evaluate("document.querySelector('#section-summary').textContent"), /^[1-9]\d* intersected/);
+    const sectionFits = await evaluate(`["section-open", "section-slide", "section-link"].every(id => {
+        const r = document.getElementById(id).getBoundingClientRect();
+        return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+    })`);
+    assert.ok(sectionFits, "Handheld section controls extend outside the viewport");
+    await screenshot("offline-handheld-section");
+    await evaluate("location.hash = 'section=z,3,lower'");
+    await until("changed section link", () => evaluate("document.querySelector('#section-position').valueAsNumber === 3 && !document.querySelector('#section-reverse').checked"));
+    await click("#section-close");
+    await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 832, deviceScaleFactor: 1, mobile: false });
     assert.deepEqual(offlineRequests, [], "Static export attempted external requests while offline");
     offline = false;
     await call("Network.emulateNetworkConditions", {
@@ -537,6 +555,35 @@ try {
     const { url, revision } = await live(project, "plate");
     await panel(false);
     await select("#view", "top");
+    const uncutPlate = await screenshot("plate-uncut");
+    await click("#section-open");
+    await select("#section-axis", "2");
+    assert.equal(await evaluate("document.querySelector('#section-summary').textContent"), "1 intersected occurrence");
+    await click("#section-close");
+    const sectionPlate = await screenshot("plate-z-section");
+    compare("plate_section", uncutPlate, sectionPlate, 1200);
+    const cssWidth = await evaluate("window.innerWidth");
+    const sample = async (point) => {
+        const screen = await worldPoint(point);
+        const scale = sectionPlate.width / cssWidth;
+        const offset = (Math.round(screen.y * scale) * sectionPlate.width + Math.round(screen.x * scale)) * sectionPlate.channels;
+        return Array.from(sectionPlate.rgb.subarray(offset, offset + 3));
+    };
+    const capPixel = await sample([37, 24, 4]);
+    const holePixel = await sample([10, 10, 4]);
+    assert.ok(capPixel[0] > 175 && capPixel[0] > capPixel[2] + 45, "Section material lacks cap tint: " + capPixel);
+    assert.ok(holePixel[0] < 100 && holePixel[2] < 115, "Through bore should show the workspace through the cap: " + holePixel);
+    await clickAt(await worldPoint([37, 24, 4]));
+    assert.equal(await evaluate("document.querySelector('#selection').hidden"), true, "Picked a native face behind solid cut material");
+    await click("#section-open");
+    await click("#section-reverse");
+    await click("#section-close");
+    const retained = await nativePick(project, "plate", url, await worldPoint([37, 24, 8]));
+    assert.ok(Math.abs(retained.record.point_mm[2] - 8) < 1e-4);
+    await click("#section-open");
+    await select("#section-axis", "off");
+    await click("#section-close");
+    await click("#clear");
     await dimensionPanel(true);
     await select("#dimension-sheet", "plate_detail");
     assert.ok((await dimensionLabels("drawing")).some(text => /6\.60?/.test(text)), "Sheet bore diameter missing");
@@ -578,6 +625,10 @@ try {
     assert.ok(face.distance_mm <= 1e-4);
     results.pick = { ...selection, native_distance_mm: face.distance_mm };
     const before = await screenshot("live-picked-plate");
+    await click("#section-open");
+    await select("#section-axis", "0");
+    await select("#section-position", "33.125");
+    assert.equal(await evaluate("document.querySelector('#section-reverse').checked"), true);
     design.parts[0].parameters.width = 140;
     await writeFile(project, JSON.stringify(design));
     await until("140 mm live revision", () =>
@@ -588,6 +639,13 @@ try {
     const refreshed = await (await fetch(url + "/selection")).json();
     assert.notEqual(refreshed.revision, revision);
     assert.equal(refreshed.selection, null);
+    assert.deepEqual(
+        await evaluate("[document.querySelector('#section-axis').value, document.querySelector('#section-position').valueAsNumber, document.querySelector('#section-reverse').checked, document.querySelector('#section-panel').hidden]"),
+        ["0", 33.125, true, false],
+        "A live rebuild changed the physical cut coordinate, retained side or open panel",
+    );
+    await select("#section-axis", "off");
+    await click("#section-close");
     assert.deepEqual(await dimensionLabels("measure"), [], "Model reload retained stale manual dimensions");
     assert.ok((await dimensionLabels("overall")).includes("X 140 mm"));
     compare("live_revision", before, await screenshot("live-revised-plate"), 1000);
