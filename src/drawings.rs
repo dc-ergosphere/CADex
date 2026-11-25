@@ -1148,7 +1148,24 @@ pub fn render(shape: &Shape, spec: &Value) -> Result<PreparedSheet> {
     })
 }
 
+/// Prepare the same dimensioned shop sheet for export and read-only inspection.
+pub fn project_sheet(
+    project: &crate::project::Project,
+    model: &crate::project::Model,
+    drawing: &Value,
+) -> anyhow::Result<PreparedSheet> {
+    use anyhow::Context;
+    let spec = crate::project::resolve_drawing(project, drawing)?;
+    let (shape, spec) = crate::assembly_sheet::prepare(project, model, &spec)?;
+    render(&shape, &spec)
+        .map_err(anyhow::Error::msg)
+        .with_context(|| format!("Drawing {}", drawing["id"].as_str().unwrap_or("?")))
+}
+
 impl PreparedSheet {
+    pub(crate) fn svg_bytes(&self) -> &[u8] {
+        &self.svg
+    }
     pub fn validate_formats(&self) -> Result<()> {
         self.pdf.as_ref().map(|_| ()).map_err(Clone::clone)
     }

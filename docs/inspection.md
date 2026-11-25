@@ -77,3 +77,28 @@ For coaxial journals and housings, check both angle and offset. For parallel rol
 ```
 
 A witness coordinate expression reads the selected leaf part's parameters and the project parameters visible to that part. This lets an end journal's witness move with its shoulder after a width edit. The requirement limits and pick tolerance use the checked object's parameter scope. `check-report` includes the full axis measurement under `geometry`, including for a failed requirement.
+
+## Comparing revisions
+
+`cadex compare BEFORE AFTER` reads both files, rebuilds their models and reports the differences as `cadex-compare/1`. It writes no project, history, drawing or interchange file. Either input can be a saved revision file from the project's `.cadex-history` directory. `before_revision` and `after_revision` are SHA-256 hashes of the exact input bytes, including whitespace and a UTF-8 BOM.
+
+```sh
+cadex compare machine-100.json machine-150.json
+cadex compare machine-100.json machine-150.json --object bearing_6001
+```
+
+An object selection includes that definition, its dependencies, their drawings and bills of materials. The `focus` field gives the selected definition's before/after measurements, part B-rep hashes and any purchasing identity. Occurrences include each installation of the selected definition and its physical descendants in root-assembly coordinates. A selected part can have identical geometry and move in one or more installations. Project parameters and material definitions are reported project-wide.
+
+| Report field | Evidence |
+| --- | --- |
+| `project_parameters`, `definitions` | Definitions match by exact ID. For local parameter names, the source and evaluated value reveal changes caused by an upstream expression. Changed feature or instance fields are grouped by authored ID when available. Matching uses IDs independent of the project’s declaration order. |
+| `occurrences` | Root ID and full occurrence path match installations across revisions. Added, removed, replaced and moved occurrences carry row-major rigid transforms to that root frame. Movement includes the translation delta in mm and the magnitude of the relative rotation in degrees. |
+| `bom` | Per-definition ordering rows match by reference, with quantity and any supplier identity from the ordinary BOM command. |
+| `drawings` | Drawings match by ID. SHA-256 covers the exported SVG bytes, including projected geometry, dimensions, title block and tables. A failed layout records its diagnostic and leaves other comparisons available. |
+| `materials`, `checks` | Changed material and authored check records. Use `validate` or `check-report` to evaluate the requirements. |
+
+For matched parts, CADex hashes the native B-rep serialization before rendering. Equal hashes mean the serialized content matched in this build. If encodings differ, the report compares part-local bounds, volume and surface area. When those gross measures agree, it intersects both solids and estimates material removed from the old part and added to the new part. This detects changes such as moving a drilled hole while preserving total volume. A small volume difference can accompany a different boundary or topology. The report records an inconclusive result when the intersection calculation fails or returns an inconsistent volume.
+
+The length threshold is 0.000001 mm for each bound and for the magnitude of an occurrence’s translation. The rotation threshold is 0.0000001°. Area and volume use an absolute allowance of 0.000001 mm² or mm³ plus 0.000000001 times the larger measured magnitude. A matching set of measurements establishes agreement at those thresholds. The report includes the thresholds and distinguishes measured geometry from equality of the serialized B-reps.
+
+Unchanged entries are omitted from the change maps. Source hashes can differ solely because of whitespace or declaration order. Both revisions use the same CADex build when comparing geometry and SVG content.

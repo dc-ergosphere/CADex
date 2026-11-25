@@ -66,6 +66,14 @@ enum Command {
     },
     /// Read the parametric definitions and source revision.
     Inspect { project: PathBuf },
+    /// Compare two project files or saved revision files without changing either.
+    Compare {
+        before: PathBuf,
+        after: PathBuf,
+        /// Limit geometry, placements and drawings to this definition and its dependencies.
+        #[arg(long)]
+        object: Option<String>,
+    },
     /// Inspect feature, definition, and occurrence dependencies.
     Tree {
         project: PathBuf,
@@ -279,11 +287,7 @@ fn drawing<'a>(p: &'a Project, id: &str) -> Result<&'a Value> {
         .with_context(|| format!("Unknown drawing {id}"))
 }
 fn sheet(p: &Project, m: &Model, id: &str) -> Result<drawings::PreparedSheet> {
-    let d = project::resolve_drawing(p, drawing(p, id)?)?;
-    let (shape, spec) = cadex::assembly_sheet::prepare(p, m, &d)?;
-    drawings::render(&shape, &spec)
-        .map_err(anyhow::Error::msg)
-        .with_context(|| format!("Drawing {id}"))
+    drawings::project_sheet(p, m, drawing(p, id)?)
 }
 fn validate(p: &Project, m: &Model) -> Result<Value> {
     let checks = m.checks(p)?;
@@ -483,6 +487,17 @@ fn execute(cmd: Command) -> Result<Value> {
             return Ok(json!({}));
         }
         Catalog => return Ok(cadex::design_tree::catalog()),
+        Compare {
+            before,
+            after,
+            object,
+        } => {
+            let left = fs::read(before)
+                .with_context(|| format!("Reading before project {}", before.display()))?;
+            let right = fs::read(after)
+                .with_context(|| format!("Reading after project {}", after.display()))?;
+            return cadex::compare::report(&left, &right, object.as_deref());
+        }
         History { project } => return cadex::history::list(project),
         Restore {
             project,
