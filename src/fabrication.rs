@@ -170,8 +170,8 @@ pub fn cut_list(p: &Project, model: &Model, id: &str) -> Result<Value> {
             .drawings
             .iter()
             .find(|sheet| sheet["ref"] == id)
-            .and_then(|sheet| sheet["number"].as_str())
-            .unwrap_or(id);
+            .and_then(|sheet| sheet.get("number"));
+        let number = crate::project::drawing_number(number, &spec["parameters"], id)?;
         rows.push(json!({"ref":id,"mark":number,"quantity":qty,
             "section":"RHS","width_mm":s.width,"height_mm":s.height,"wall_mm":s.wall,"outside_radius_mm":s.radius,
             "material":material.map(|m|&m.name),"centerline_mm":s.length,"stock_length_mm":s.blank_length(),

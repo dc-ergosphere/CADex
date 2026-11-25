@@ -15,6 +15,7 @@ cadex export examples/fixture.json installation_sheet installation.svg
 | `paper` | Landscape `A3` (420 × 297 mm, default) or `A4` (297 × 210 mm) |
 | `scale` | Printed millimetres per model millimetre. Omit to fit a conventional scale automatically. An explicit scale must fit the sheet. |
 | `title`, `number`, `revision`, `material`, `finish`, `tolerance` | Title block strings. The material can be inherited from the model's material assignment. |
+| Configurable `number` | A drawing number can also be an array such as `["CV-205-W",{"expr":"belt_width"}]`. CADex evaluates it in the drawing subject's parameter scope. A 100 mm configuration carries the mark `CV-205-W100` on its title block, on assembly parts lists and in applicable cut lists. Ordinary text numbers retain their spelling. |
 | `precision` | Decimal places for measured dimensions, from 0 through 6. Defaults to 2. |
 | `notes` | Array of manufacturing instructions. A note can also be a list of text and numeric expressions, e.g. `["Bore to ",{"expr":"pilot_diameter"}," mm."]`. CADex formats each number at the sheet precision when it rebuilds the sheet. Long instructions wrap in the notes area. |
 | `hidden_lines`, `overall_dimensions` | Both default to true. Overall dimensions use the body's bounding extents. Section views suppress hidden lines. |

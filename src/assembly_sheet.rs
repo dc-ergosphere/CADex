@@ -94,15 +94,17 @@ pub fn prepare(project: &Project, model: &Model, spec: &Value) -> Result<(Shape,
     for (i, (&reference, quantity)) in order.quantities.iter().enumerate() {
         let (number, description) = if let Some(purchase) = model.purchases().get(reference) {
             (
-                purchase.part_number.as_str(),
+                purchase.part_number.clone(),
                 format!("{} / {}", purchase.manufacturer, purchase.description),
             )
         } else {
             let drawing = project.drawings.iter().find(|s| s["ref"] == reference);
             (
-                drawing
-                    .and_then(|s| s["number"].as_str())
-                    .unwrap_or(reference),
+                crate::project::drawing_number(
+                    drawing.and_then(|s| s.get("number")),
+                    model.parameters(reference)?,
+                    reference,
+                )?,
                 drawing
                     .and_then(|s| s["title"].as_str())
                     .unwrap_or(reference)

@@ -2,6 +2,34 @@ use cadex::project::{self, Model, Project};
 use serde_json::{Value, json};
 
 #[test]
+fn configuration_marks_use_local_dimensions_and_preserve_fractional_sizes() {
+    let source: Project = serde_json::from_value(json!({
+        "format":"cadex/1","units":"mm","parameters":{"size":90},
+        "parts":[{"id":"pin","parameters":{"size":1.25},"features":[{"id":"pin","op":"cylinder","diameter":"size","length":8}]}],
+        "drawings":[{"id":"pin_sheet","ref":"pin","precision":0,"number":["P-",{"expr":"size"},"-","01"]}]
+    })).unwrap();
+    let mut sheet = source.drawings[0].clone();
+    assert_eq!(
+        project::resolve_drawing(&source, &sheet).unwrap()["number"],
+        "P-1.25-01"
+    );
+    sheet["number"] = json!("P-001");
+    assert_eq!(
+        project::resolve_drawing(&source, &sheet).unwrap()["number"],
+        "P-001"
+    );
+    for malformed in [json!([]), json!(["P-", true]), json!({"typo":1})] {
+        sheet["number"] = malformed;
+        assert!(
+            project::resolve_drawing(&source, &sheet)
+                .unwrap_err()
+                .to_string()
+                .contains("drawing.number")
+        );
+    }
+}
+
+#[test]
 fn one_project_dimension_drives_both_parts_the_mate_and_the_sheet() {
     let mut doc:Project=serde_json::from_value(json!({
         "format":"cadex/1","units":"mm","parameters":{"pilot":"shaft_d - clearance","clearance":0.2,"shaft_d":10},

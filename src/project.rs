@@ -202,6 +202,45 @@ fn ordered_parts(specs: &[Value]) -> Result<Vec<(&Value, BTreeSet<&str>)>> {
     Ok(ordered)
 }
 
+/// The same shop mark identifies a configuration on its drawing, installation sheet and cut list.
+pub(crate) fn drawing_number(
+    number: Option<&Value>,
+    params: &Value,
+    fallback: &str,
+) -> Result<String> {
+    let Some(number) = number else {
+        return Ok(fallback.to_owned());
+    };
+    if let Some(mark) = number.as_str() {
+        return Ok(mark.to_owned());
+    }
+    let evaluated = crate::parameters::substitute(number, params)?;
+    let fragments = evaluated
+        .as_array()
+        .context("drawing.number must be text or an array of text and dimensions")?;
+    let mut mark = String::new();
+    for fragment in fragments {
+        match fragment {
+            Value::String(text) => mark.push_str(text),
+            Value::Number(n) if n.is_f64() => {
+                let value = n.as_f64().context("Invalid drawing.number dimension")?;
+                mark.push_str(&if value == 0. {
+                    "0".into()
+                } else {
+                    value.to_string()
+                });
+            }
+            Value::Number(n) => mark.push_str(&n.to_string()),
+            _ => bail!("A drawing.number fragment must be text or a dimension"),
+        }
+    }
+    ensure!(
+        !mark.is_empty(),
+        "A templated drawing.number must produce a nonempty mark"
+    );
+    Ok(mark)
+}
+
 /// Explicit expression objects let drawing anchors follow feature parameters
 /// while leaving numeric text in machining notes exactly as authored.
 pub fn resolve_drawing(project: &Project, drawing: &Value) -> Result<Value> {
@@ -213,6 +252,9 @@ pub fn resolve_drawing(project: &Project, drawing: &Value) -> Result<Value> {
         .context("Unresolved drawing ref")?;
     let evaluated = evaluated_spec(project, source)?;
     let mut resolved = crate::parameters::substitute(drawing, &evaluated["parameters"])?;
+    if let Some(number) = drawing.get("number") {
+        resolved["number"] = json!(drawing_number(Some(number), &evaluated["parameters"], "")?);
+    }
     // Numeric fragments have already been evaluated in the subject's parameter scope.
     // Keep ordinary authored notes verbatim, including tolerances and instructions.
     let precision = resolved["precision"].as_u64().unwrap_or(2);
