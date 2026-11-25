@@ -74,7 +74,9 @@ fn valid_path(name: &str) -> bool {
             "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
         ) && !["COM", "LPT"].iter().any(|prefix| {
             stem.strip_prefix(prefix).is_some_and(|n| {
-                n.chars().count() == 1 && n.chars().all(|c| c.is_ascii_digit() || "Â¹Â²Â³".contains(c))
+                n.chars().count() == 1
+                    && n.chars()
+                        .all(|c| c.is_ascii_digit() || "Â¹Â²Â³".contains(c))
             })
         })
     })

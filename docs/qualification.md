@@ -2,6 +2,16 @@
 
 CADex uses separate checks for geometric integrity, design intent, interchange and shop-sheet output. This record includes the original Windows x86-64 release and subsequent design qualifications.
 
+## Machining setups and formed components, CADex 1.5.0
+
+Three designs exercise the connection between the installed 3D geometry and the instructions used to manufacture it.
+
+| Design and change | Independent measurements |
+|---|---|
+| Drilling fixture, move the hole pattern 3.25 mm | FreeCAD opened the definition and a 30° installed copy in both revisions. Comparing 44 circular rims and 480 material probes gave a maximum combined rim position and diameter discrepancy of 0.000000014 mm. Four PDF charts retained the machine zero, right-handed coordinates, stages and cross-references. The smallest measured label-to-rim clearance was 1.42 mm on paper. [Hole setup charts](machining.md) |
+| Instrument enclosure, increase depth from 100 to 125 mm | Each assembly had 14 solids. Across both sizes a separate STEP reader checked 32 inside and outside bend cylinders, and the formed rims of 38 pierced openings matched the flat drawings. Both blanks grew 25.00 mm and the lid retained 0.80 mm nominal clearance. Physical bend tooling and clinch installation require a first article. [Enclosure forming and flat development](flanged-trays.md) |
+| Water-circulation fixture, increase stand spacing from 240 to 300 mm | Both five-bend tubes gained 60.00 mm of straight stock. FreeCAD checked the 12 installed solid occurrences per size, annular tube ends, straight runs, toroidal bends and 12 mm socket engagements. Nine A3 pages per size matched their individual sheets. [Fixture measurements and bend schedules](tube-routing-qualification.md) |
+
 ## Instrument-stage change order and dimensional stack, CADex 1.4.0
 
 An independent agent used the CLI to extend the manual X–Y stage from 60 to 110 mm of X travel. It checked the original bench mounting pattern, the 25 mm square payload interface, the M6 × 1 screw leads and the 40 mm Y travel on the issued model. A separate STEP reader inspected all 22 solids at five operating positions. The revised 13-sheet book exposed a 66 mm dimension label crossing two housing outlines. A guarded change to its line position cleared both outlines on the independently issued drawing. [Mechanical design and physical commissioning checks](xy-stage.md)
