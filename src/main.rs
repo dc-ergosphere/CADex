@@ -96,12 +96,12 @@ enum Command {
     SolveSketch { file: PathBuf },
     /// Return a complete starter project JSON document.
     Example {
-        #[arg(value_parser=["plate","fixture","rotary-slide","sheet-bracket","welded-frame","four-bar","gear-train"])]
+        #[arg(value_parser=["plate","fixture","rotary-slide","sheet-bracket","welded-frame","four-bar","gear-train","conveyor"])]
         name: String,
     },
     /// Read bundled authoring documentation.
     Guide {
-        #[arg(default_value="overview",value_parser=["overview","parts","assemblies","drawings","fabrication","gears","inspection","step","viewer"])]
+        #[arg(default_value="overview",value_parser=["overview","parts","assemblies","drawings","fabrication","gears","conveyor","inspection","step","viewer"])]
         topic: String,
     },
     /// Measure a developed sheet-metal blank and optionally export its flat DXF.
@@ -541,6 +541,7 @@ fn execute(cmd: Command) -> Result<Value> {
                 "sheet-bracket" => include_str!("../examples/sheet-bracket.json"),
                 "welded-frame" => include_str!("../examples/welded_frame.json"),
                 "gear-train" => include_str!("../examples/gear_train.json"),
+                "conveyor" => include_str!("../examples/conveyor.json"),
                 "four-bar" => include_str!("../examples/four-bar.json"),
                 _ => include_str!("../examples/rotary_slide.json"),
             })?);
@@ -552,6 +553,7 @@ fn execute(cmd: Command) -> Result<Value> {
                 "drawings" => include_str!("../docs/drawings.md"),
                 "fabrication" => include_str!("../docs/fabrication.md"),
                 "gears" => include_str!("../docs/gears.md"),
+                "conveyor" => include_str!("../docs/conveyor.md"),
                 "inspection" => include_str!("../docs/inspection.md"),
                 "step" => include_str!("../docs/step.md"),
                 "viewer" => include_str!("../docs/viewer.md"),

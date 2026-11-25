@@ -1,0 +1,1707 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {
+    "belt_width": 100,
+    "roller_face": "belt_width+20",
+    "roller_spacing": 300,
+    "slot_travel": 8,
+    "guard_gauge": 1.5,
+    "tray_setback": 40
+  },
+  "materials": {
+    "aluminium": {"name":"6061-T6 aluminium","density_kg_m3":2700},
+    "shaft_steel": {"name":"C45 bright steel","density_kg_m3":7850},
+    "rail_steel": {"name":"S235 steel square tube","density_kg_m3":7850},
+    "mild_steel": {"name":"S235 steel bar","density_kg_m3":7850},
+    "guard_alloy": {"name":"5052-H32 aluminium sheet","density_kg_m3":2680}
+  },
+  "parts": [
+    {
+      "id": "m4_cap_12",
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "SSCF-M4-12-A2",
+        "description": "M4 x 12 socket screw, A2",
+        "source_url": "https://www.accu.co.uk/metric-cap-head-screws/3839-SSCF-M4-12-A2"
+      },
+      "features": [
+        {
+          "id": "thread_envelope",
+          "op": "cylinder",
+          "diameter": 4,
+          "length": 12,
+          "origin": [0,0,-12],
+          "axis": [0,0,1]
+        },
+        {"id":"head","op":"cylinder","diameter":7,"length":4,"origin":[0,0,0],"axis":[0,0,1]},
+        {
+          "id": "key_socket",
+          "op": "extrude",
+          "mode": "cut",
+          "origin": [0,0,4],
+          "length": -2,
+          "profile": [
+            [1.7320508076,0],
+            [0.8660254038,1.5],
+            [-0.8660254038,1.5],
+            [-1.7320508076,0],
+            [-0.8660254038,-1.5],
+            [0.8660254038,-1.5]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "m4_cap_25",
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "SSC-M4-25-A2",
+        "description": "M4 x 25 adjuster screw, A2",
+        "source_url": "https://www.accu.co.uk/metric-cap-head-screws/2830-SSC-M4-25-A2"
+      },
+      "features": [
+        {
+          "id": "thread_envelope",
+          "op": "cylinder",
+          "diameter": 4,
+          "length": 25,
+          "origin": [0,0,-25],
+          "axis": [0,0,1]
+        },
+        {"id":"head","op":"cylinder","diameter":7,"length":4,"origin":[0,0,0],"axis":[0,0,1]},
+        {
+          "id": "key_socket",
+          "op": "extrude",
+          "mode": "cut",
+          "origin": [0,0,4],
+          "length": -2,
+          "profile": [
+            [1.7320508076,0],
+            [0.8660254038,1.5],
+            [-0.8660254038,1.5],
+            [-1.7320508076,0],
+            [-0.8660254038,-1.5],
+            [0.8660254038,-1.5]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "m4_nut",
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "HPN-M4-A2",
+        "description": "M4 full hex nut, A2",
+        "source_url": "https://www.accu.co.uk/hexagon-nuts/7890-HPN-M4-A2"
+      },
+      "features": [
+        {
+          "id": "hex",
+          "op": "extrude",
+          "profile": [
+            [4.0414518843,0],
+            [2.0207259422,3.5],
+            [-2.0207259422,3.5],
+            [-4.0414518843,0],
+            [-2.0207259422,-3.5],
+            [2.0207259422,-3.5]
+          ],
+          "length": 3.2
+        },
+        {"id":"thread_envelope","op":"holes","diameter":4,"centers":[[0,0,0]]}
+      ]
+    },
+    {
+      "id": "bearing_6001",
+      "purchase": {
+        "manufacturer": "SKF",
+        "part_number": "6001-2RSH",
+        "description": "Sealed ball bearing 12 x 28 x 8",
+        "source_url": "https://www.skf.com/group/products/rolling-bearings/ball-bearings/deep-groove-ball-bearings/productid-6001-2RSH"
+      },
+      "features": [
+        {
+          "id": "bearing_envelope",
+          "op": "cylinder",
+          "diameter": 28,
+          "length": 8,
+          "origin": [0,0,0],
+          "axis": [0,0,1]
+        },
+        {"id":"bore","op":"holes","diameter":12,"centers":[[0,0,0]]}
+      ]
+    },
+    {
+      "id": "side_rail",
+      "material_id": "rail_steel",
+      "features": [
+        {
+          "id": "saw_blank",
+          "op": "tube_member",
+          "length": "roller_spacing+90",
+          "width": 20,
+          "height": 20,
+          "wall": 2,
+          "outside_radius": 3
+        },
+        {
+          "id": "fixed_pedestal",
+          "op": "holes",
+          "diameter": 4.5,
+          "centers": [[24,10,20],[66,10,20]],
+          "axis": [0,0,-1],
+          "depth": 2
+        },
+        {
+          "id": "takeup_slot_1",
+          "op": "extrude",
+          "mode": "cut",
+          "origin": ["roller_spacing+24",10,20],
+          "length": -2,
+          "profile": {
+            "start": ["-slot_travel/2",-2.5],
+            "segments": [
+              {"to":["slot_travel/2",-2.5]},
+              {"via":["slot_travel/2+2.5",0],"to":["slot_travel/2",2.5]},
+              {"to":["-slot_travel/2",2.5]},
+              {"via":["-slot_travel/2-2.5",0],"to":["-slot_travel/2",-2.5]}
+            ]
+          }
+        },
+        {
+          "id": "takeup_slot_2",
+          "op": "extrude",
+          "mode": "cut",
+          "origin": ["roller_spacing+66",10,20],
+          "length": -2,
+          "profile": {
+            "start": ["-slot_travel/2",-2.5],
+            "segments": [
+              {"to":["slot_travel/2",-2.5]},
+              {"via":["slot_travel/2+2.5",0],"to":["slot_travel/2",2.5]},
+              {"to":["-slot_travel/2",2.5]},
+              {"via":["-slot_travel/2-2.5",0],"to":["-slot_travel/2",-2.5]}
+            ]
+          }
+        },
+        {"id":"drive_mount","op":"holes","diameter":4.5,"centers":[[15,0,10],[75,0,10]],"axis":[0,1,0]}
+      ]
+    },
+    {
+      "id": "cross_tie",
+      "material_id": "rail_steel",
+      "features": [
+        {
+          "id": "saw_blank",
+          "op": "tube_member",
+          "length": "roller_face+4",
+          "width": 20,
+          "height": 20,
+          "wall": 2,
+          "outside_radius": 3
+        },
+        {
+          "id": "tray_mounts",
+          "op": "holes",
+          "diameter": 4.5,
+          "centers": [[6,10,20],["roller_face-2",10,20]],
+          "axis": [0,0,-1],
+          "depth": 2
+        },
+        {
+          "id": "socket_access",
+          "op": "holes",
+          "diameter": 11,
+          "centers": [[6,10,0],["roller_face-2",10,0]],
+          "depth": 2
+        }
+      ]
+    },
+    {
+      "id": "return_tray",
+      "material_id": "guard_alloy",
+      "features": [
+        {
+          "id": "fold",
+          "op": "bent_strip",
+          "width": "roller_face+2",
+          "thickness": "guard_gauge",
+          "inner_radius": 2,
+          "k_factor": 0.4,
+          "legs": [6,"roller_spacing-2*tray_setback",6],
+          "bends": [-90,-90],
+          "punches": [
+            {"leg":2,"along":"50-tray_setback","across":5,"diameter":4.5},
+            {"leg":2,"along":"50-tray_setback","across":"roller_face-3","diameter":4.5},
+            {"leg":2,"along":"roller_spacing-50-tray_setback","across":5,"diameter":4.5},
+            {"leg":2,"along":"roller_spacing-50-tray_setback","across":"roller_face-3","diameter":4.5}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bearing_block",
+      "material_id": "aluminium",
+      "features": [
+        {"id":"foot","op":"box","origin":[-26,0,0],"size":[52,14,6]},
+        {"id":"pedestal","op":"box","origin":[-17,0,6],"size":[34,14,40]},
+        {
+          "id": "outer_race_seat",
+          "op": "holes",
+          "diameter": 25,
+          "centers": [[0,0,29]],
+          "axis": [0,1,0],
+          "counterbore": {"diameter":28,"depth":8.1}
+        },
+        {"id":"clamp_holes","op":"holes","diameter":4.5,"centers":[[-21,7,0],[21,7,0]]}
+      ]
+    },
+    {
+      "id": "clamp_bar",
+      "material_id": "shaft_steel",
+      "features": [
+        {"id":"stock","op":"box","origin":[-27,-5,0],"size":[54,10,5]},
+        {"id":"nominal_threads","op":"holes","diameter":4,"centers":[[-21,0,0],[21,0,0]]}
+      ]
+    },
+    {
+      "id": "adjuster_lug",
+      "material_id": "mild_steel",
+      "features": [
+        {"id":"stock","op":"box","origin":[0,-5,0],"size":[8,10,10]},
+        {"id":"nominal_thread","op":"holes","diameter":4,"centers":[[0,0,4]],"axis":[1,0,0]}
+      ]
+    },
+    {
+      "id": "roller_sleeve",
+      "material_id": "aluminium",
+      "features": [
+        {
+          "id": "turn_od",
+          "op": "cylinder",
+          "diameter": 40,
+          "length": "roller_face",
+          "origin": [0,0,0],
+          "axis": [0,0,1]
+        },
+        {"id":"bore","op":"holes","diameter":18,"centers":[[0,0,0]]},
+        {"id":"pin_bore","op":"holes","diameter":3,"centers":[[0,0,5]],"axis":[1,0,0]}
+      ]
+    },
+    {
+      "id": "drive_shaft",
+      "material_id": "shaft_steel",
+      "features": [
+        {
+          "id": "turn_profile",
+          "op": "revolve",
+          "profile": [
+            [0,-34],
+            [4,-34],
+            [4,-16],
+            [6,-16],
+            [6,-5],
+            [8,-5],
+            [8,0],
+            [9,0],
+            [9,"roller_face"],
+            [8,"roller_face"],
+            [8,"roller_face+5"],
+            [6,"roller_face+5"],
+            [6,"roller_face+16"],
+            [0,"roller_face+16"]
+          ]
+        },
+        {"id":"pin_bore","op":"holes","diameter":3,"centers":[[0,0,5]],"axis":[1,0,0]},
+        {"id":"coupling_pin","op":"holes","diameter":2.5,"centers":[[0,0,-28]],"axis":[0,1,0]}
+      ]
+    },
+    {
+      "id": "tail_shaft",
+      "material_id": "shaft_steel",
+      "features": [
+        {
+          "id": "turn_profile",
+          "op": "revolve",
+          "profile": [
+            [0,-16],
+            [6,-16],
+            [6,-5],
+            [8,-5],
+            [8,0],
+            [9,0],
+            [9,"roller_face"],
+            [8,"roller_face"],
+            [8,"roller_face+5"],
+            [6,"roller_face+5"],
+            [6,"roller_face+16"],
+            [0,"roller_face+16"]
+          ]
+        },
+        {"id":"pin_bore","op":"holes","diameter":3,"centers":[[0,0,5]],"axis":[1,0,0]}
+      ]
+    },
+    {
+      "id": "roller_pin",
+      "material_id": "shaft_steel",
+      "features": [{"id":"pin","op":"cylinder","diameter":3,"length":38,"origin":[-19,0,0],"axis":[1,0,0]}]
+    },
+    {
+      "id": "endless_belt",
+      "features": [
+        {
+          "id": "running_envelope",
+          "op": "extrude",
+          "plane": "XZ",
+          "length": "belt_width",
+          "profile": {
+            "outer": {
+              "start": [0,-22],
+              "segments": [
+                {"to":["roller_spacing",-22]},
+                {"via":["roller_spacing+22",0],"to":["roller_spacing",22]},
+                {"to":[0,22]},
+                {"via":["0-22",0],"to":[0,-22]}
+              ]
+            },
+            "holes": [
+              {
+                "start": [0,-20],
+                "segments": [
+                  {"to":["roller_spacing",-20]},
+                  {"via":["roller_spacing+20",0],"to":["roller_spacing",20]},
+                  {"to":[0,20]},
+                  {"via":["0-20",0],"to":[0,-20]}
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "motor_adapter",
+      "features": [
+        {"id":"foot","op":"box","origin":[-37,0,0],"size":[74,40,4]},
+        {"id":"motor_flange","op":"box","origin":[-22,0,4],"size":[44,3.5,73]},
+        {"id":"rail_flange","op":"box","origin":[-37,36,4],"size":[74,4,14]},
+        {"id":"pilot","op":"holes","diameter":12.2,"centers":[[0,0,49]],"axis":[0,1,0],"depth":3.5},
+        {
+          "id": "face_bolts",
+          "op": "holes",
+          "diameter": 3.4,
+          "centers": [
+            [15.5,0,56],
+            [7.75,0,69.42339376],
+            [-7.75,0,69.42339376],
+            [-15.5,0,56],
+            [-7.75,0,42.576606240000004],
+            [7.75,0,42.576606240000004]
+          ],
+          "axis": [0,1,0],
+          "depth": 3.5
+        },
+        {
+          "id": "rail_bolts",
+          "op": "holes",
+          "diameter": 4.5,
+          "centers": [[-30,36,10],[30,36,10]],
+          "axis": [0,1,0],
+          "depth": 4
+        }
+      ]
+    },
+    {
+      "id": "motor_pololu_4743",
+      "features": [
+        {"id":"gearbox","op":"cylinder","diameter":36.8,"length":24,"origin":[0,-7,-24],"axis":[0,0,1]},
+        {
+          "id": "motor_case_and_lug_keepout",
+          "op": "cylinder",
+          "diameter": 38,
+          "length": 30.7,
+          "origin": [0,-7,-54.7],
+          "axis": [0,0,1]
+        },
+        {
+          "id": "rear_terminals_keepout",
+          "op": "cylinder",
+          "diameter": 34.8,
+          "length": 5,
+          "origin": [0,-7,-59.7],
+          "axis": [0,0,1]
+        },
+        {"id":"pilot","op":"cylinder","diameter":12,"length":6.5,"origin":[0,0,0],"axis":[0,0,1]},
+        {
+          "id": "rotor_relief",
+          "op": "holes",
+          "diameter": 6.2,
+          "centers": [[0,0,6.5]],
+          "axis": [0,0,-1],
+          "depth": 6.5
+        },
+        {
+          "id": "thread_envelopes",
+          "op": "holes",
+          "diameter": 3,
+          "centers": [
+            [15.5,-7,0],
+            [7.75,6.42339376,0],
+            [-7.75,6.42339376,0],
+            [-15.5,-7,0],
+            [-7.75,-20.42339376,0],
+            [7.75,-20.42339376,0]
+          ],
+          "axis": [0,0,-1],
+          "depth": 3
+        }
+      ]
+    },
+    {
+      "id": "motor_output_shaft",
+      "features": [
+        {
+          "id": "purchased_shaft",
+          "op": "cylinder",
+          "diameter": 6,
+          "length": 22,
+          "origin": [0,0,0],
+          "axis": [0,0,1]
+        },
+        {"id":"flat","op":"box","origin":[-4,-4,10],"size":[8,1.6,12],"mode":"cut"}
+      ]
+    },
+    {
+      "id": "motor_coupling",
+      "features": [
+        {"id":"blank","op":"cylinder","diameter":18,"length":27,"origin":[0,0,0],"axis":[0,0,1]},
+        {"id":"upper_pin_land","op":"box","origin":[-10,8.5,0],"size":[20,2,27],"mode":"cut"},
+        {"id":"lower_pin_land","op":"box","origin":[-10,-10.5,0],"size":[20,2,27],"mode":"cut"},
+        {
+          "id": "wire_edm_D",
+          "op": "extrude",
+          "profile": {
+            "start": [-1.7880226508632378,-2.44],
+            "segments": [{"to":[1.7880226508632378,-2.44]},{"via":[0,3.025],"to":[-1.7880226508632378,-2.44]}]
+          },
+          "length": 27,
+          "mode": "cut"
+        },
+        {
+          "id": "corner_relief",
+          "op": "holes",
+          "diameter": 0.45,
+          "centers": [[-1.7880226508632378,-2.44,0],[1.7880226508632378,-2.44,0]]
+        },
+        {
+          "id": "roller_socket",
+          "op": "holes",
+          "diameter": 8.05,
+          "centers": [[0,0,27]],
+          "axis": [0,0,-1],
+          "depth": 12
+        },
+        {"id":"retainer_pin","op":"holes","diameter":2.5,"centers":[[0,0,22]],"axis":[0,1,0]}
+      ]
+    },
+    {
+      "id": "motor_cross_pin",
+      "features": [
+        {
+          "id": "installed_pin_envelope",
+          "op": "revolve",
+          "profile": [[0.75,0],[1.05,0],[1.25,0.4],[1.25,15.6],[1.05,16],[0.75,16]]
+        },
+        {"id":"compression_slot","op":"box","origin":[-0.1,0,0],"size":[0.2,2,16],"mode":"cut"}
+      ],
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "HSP-2.5-16-A2",
+        "description": "2.5 x 16 slotted spring pin, ISO 8752, installed envelope",
+        "source_url": "https://www.accu.co.uk/slotted-spring-pins/10037-HSP-2-5-16-A2"
+      }
+    },
+    {
+      "id": "motor_m3_cap_6",
+      "features": [
+        {"id":"head","op":"cylinder","diameter":5.5,"length":3,"origin":[0,0,0],"axis":[0,0,1]},
+        {"id":"shank","op":"cylinder","diameter":3,"length":6,"origin":[0,0,-6],"axis":[0,0,1]},
+        {
+          "id": "hex_socket",
+          "op": "extrude",
+          "profile": [
+            [1.44337567,0],
+            [0.72168784,1.25],
+            [-0.72168784,1.25],
+            [-1.44337567,0],
+            [-0.72168784,-1.25],
+            [0.72168784,-1.25]
+          ],
+          "origin": [0,0,3],
+          "length": -1.3,
+          "mode": "cut"
+        }
+      ],
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "SSCF-M3-6-A2",
+        "description": "M3 x 6 socket cap screw, stainless steel A2",
+        "source_url": "https://www.accu.co.uk/metric-cap-head-screws/3817-SSCF-M3-6-A2"
+      }
+    },
+    {
+      "id": "motor_m4_cap_30",
+      "features": [
+        {"id":"head","op":"cylinder","diameter":7,"length":4,"origin":[0,0,0],"axis":[0,0,1]},
+        {"id":"shank","op":"cylinder","diameter":4,"length":30,"origin":[0,0,-30],"axis":[0,0,1]},
+        {
+          "id": "hex_socket",
+          "op": "extrude",
+          "profile": [
+            [1.73205081,0],
+            [0.8660254,1.5],
+            [-0.8660254,1.5],
+            [-1.73205081,0],
+            [-0.8660254,-1.5],
+            [0.8660254,-1.5]
+          ],
+          "origin": [0,0,4],
+          "length": -2,
+          "mode": "cut"
+        }
+      ],
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "SSC-M4-30-12.9-Z",
+        "description": "M4 x 30 socket cap screw, zinc-plated alloy steel",
+        "source_url": "https://www.accu.co.uk/metric-cap-head-screws/386781-SSC-M4-30-12-9-Z"
+      }
+    },
+    {
+      "id": "motor_crush_sleeve",
+      "features": [
+        {
+          "id": "turned_sleeve",
+          "op": "cylinder",
+          "diameter": 7.5,
+          "length": 16,
+          "origin": [0,0,0],
+          "axis": [0,0,1]
+        },
+        {"id":"clearance_bore","op":"holes","diameter":4.5,"centers":[[0,0,0]]}
+      ]
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "welded_base",
+      "datums": {"slide_zero":{"origin":[{"expr":"roller_spacing-slot_travel/2"},0,0],"z":[1,0,0],"x":[0,1,0]}},
+      "instances": [
+        {"id":"drive_side","ref":"side_rail","translation":[-45,-22,0]},
+        {"id":"far_side","ref":"side_rail","translation":[-45,{"expr":"roller_face+2"},0]},
+        {
+          "id": "infeed_tie",
+          "ref": "cross_tie",
+          "translation": [60,-2,0],
+          "rotation": {"axis":[0,0,1],"degrees":90}
+        },
+        {
+          "id": "outfeed_tie",
+          "ref": "cross_tie",
+          "translation": [{"expr":"roller_spacing-40"},-2,0],
+          "rotation": {"axis":[0,0,1],"degrees":90}
+        },
+        {"id":"lug_L","ref":"adjuster_lug","translation":[{"expr":"roller_spacing-43"},-12,20]},
+        {
+          "id": "lug_R",
+          "ref": "adjuster_lug",
+          "translation": [{"expr":"roller_spacing-43"},{"expr":"roller_face+12"},20]
+        }
+      ]
+    },
+    {
+      "id": "drive_unit",
+      "datums": {"slide_datum":{"z":[1,0,0],"x":[0,1,0]}},
+      "instances": [
+        {
+          "id": "sleeve",
+          "ref": "roller_sleeve",
+          "translation": [0,0,49],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "shaft",
+          "ref": "drive_shaft",
+          "translation": [0,0,49],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {"id":"cross_pin","ref":"roller_pin","translation":[0,5,49]},
+        {
+          "id": "block_L",
+          "ref": "bearing_block",
+          "translation": [0,-5,20],
+          "rotation": {"axis":[0,0,1],"degrees":180}
+        },
+        {
+          "id": "bearing_L",
+          "ref": "bearing_6001",
+          "translation": [0,-13,49],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {"id":"clamp_L","ref":"clamp_bar","translation":[0,-12,13]},
+        {"id":"bolt_LA","ref":"m4_cap_12","translation":[-21,-12,26]},
+        {"id":"bolt_LB","ref":"m4_cap_12","translation":[21,-12,26]},
+        {"id":"block_R","ref":"bearing_block","translation":[0,{"expr":"roller_face+5"},20]},
+        {
+          "id": "bearing_R",
+          "ref": "bearing_6001",
+          "translation": [0,{"expr":"roller_face+5"},49],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {"id":"clamp_R","ref":"clamp_bar","translation":[0,{"expr":"roller_face+12"},13]},
+        {"id":"bolt_RA","ref":"m4_cap_12","translation":[-21,{"expr":"roller_face+12"},26]},
+        {"id":"bolt_RB","ref":"m4_cap_12","translation":[21,{"expr":"roller_face+12"},26]}
+      ]
+    },
+    {
+      "id": "tail_unit",
+      "datums": {"slide_datum":{"z":[1,0,0],"x":[0,1,0]}},
+      "instances": [
+        {
+          "id": "sleeve",
+          "ref": "roller_sleeve",
+          "translation": [0,0,49],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "shaft",
+          "ref": "tail_shaft",
+          "translation": [0,0,49],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {"id":"cross_pin","ref":"roller_pin","translation":[0,5,49]},
+        {
+          "id": "block_L",
+          "ref": "bearing_block",
+          "translation": [0,-5,20],
+          "rotation": {"axis":[0,0,1],"degrees":180}
+        },
+        {
+          "id": "bearing_L",
+          "ref": "bearing_6001",
+          "translation": [0,-13,49],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {"id":"clamp_L","ref":"clamp_bar","translation":[0,-12,13]},
+        {"id":"bolt_LA","ref":"m4_cap_12","translation":[-21,-12,26]},
+        {"id":"bolt_LB","ref":"m4_cap_12","translation":[21,-12,26]},
+        {
+          "id": "jack_L",
+          "ref": "m4_cap_25",
+          "translation": [-51,-12,24],
+          "rotation": {"axis":[0,1,0],"degrees":-90}
+        },
+        {"id":"block_R","ref":"bearing_block","translation":[0,{"expr":"roller_face+5"},20]},
+        {
+          "id": "bearing_R",
+          "ref": "bearing_6001",
+          "translation": [0,{"expr":"roller_face+5"},49],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {"id":"clamp_R","ref":"clamp_bar","translation":[0,{"expr":"roller_face+12"},13]},
+        {"id":"bolt_RA","ref":"m4_cap_12","translation":[-21,{"expr":"roller_face+12"},26]},
+        {"id":"bolt_RB","ref":"m4_cap_12","translation":[21,{"expr":"roller_face+12"},26]},
+        {
+          "id": "jack_R",
+          "ref": "m4_cap_25",
+          "translation": [-51,{"expr":"roller_face+12"},24],
+          "rotation": {"axis":[0,1,0],"degrees":-90}
+        }
+      ]
+    },
+    {
+      "id": "tray_installation",
+      "instances": [
+        {
+          "id": "sheet",
+          "ref": "return_tray",
+          "translation": [{"expr":"tray_setback-2"},-1,12],
+          "rotation": {"axis":[0,1,0],"degrees":-90}
+        },
+        {"id":"bolt_AL","ref":"m4_cap_12","translation":[50,4,{"expr":"20+guard_gauge"}]},
+        {"id":"nut_AL","ref":"m4_nut","translation":[50,4,14.8]},
+        {
+          "id": "bolt_AR",
+          "ref": "m4_cap_12",
+          "translation": [50,{"expr":"roller_face-4"},{"expr":"20+guard_gauge"}]
+        },
+        {"id":"nut_AR","ref":"m4_nut","translation":[50,{"expr":"roller_face-4"},14.8]},
+        {
+          "id": "bolt_BL",
+          "ref": "m4_cap_12",
+          "translation": [{"expr":"roller_spacing-50"},4,{"expr":"20+guard_gauge"}]
+        },
+        {"id":"nut_BL","ref":"m4_nut","translation":[{"expr":"roller_spacing-50"},4,14.8]},
+        {
+          "id": "bolt_BR",
+          "ref": "m4_cap_12",
+          "translation": [{"expr":"roller_spacing-50"},{"expr":"roller_face-4"},{"expr":"20+guard_gauge"}]
+        },
+        {
+          "id": "nut_BR",
+          "ref": "m4_nut",
+          "translation": [{"expr":"roller_spacing-50"},{"expr":"roller_face-4"},14.8]
+        }
+      ]
+    },
+    {
+      "id": "motor_gearbox",
+      "purchase": {
+        "manufacturer": "Pololu",
+        "part_number": "4743",
+        "description": "50:1 37D gearmotor, 12 V, without encoder; output shaft included",
+        "source_url": "https://www.pololu.com/product/4743"
+      },
+      "instances": [
+        {"id":"case","ref":"motor_pololu_4743","translation":[0,0,0]},
+        {"id":"shaft","ref":"motor_output_shaft","translation":[0,0,0]}
+      ]
+    },
+    {
+      "id": "motor_drive",
+      "instances": [
+        {"id":"adapter","ref":"motor_adapter","translation":[0,-62,0]},
+        {
+          "id": "gearmotor",
+          "ref": "motor_gearbox",
+          "translation": [0,-62,49],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "coupling",
+          "ref": "motor_coupling",
+          "translation": [0,-50,49],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {"id":"spring_pin","ref":"motor_cross_pin","translation":[0,-28,41]},
+        {
+          "id": "motor_screw_1",
+          "ref": "motor_m3_cap_6",
+          "translation": [15.5,-58.5,56],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "motor_screw_2",
+          "ref": "motor_m3_cap_6",
+          "translation": [7.75,-58.5,69.42339376],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "motor_screw_3",
+          "ref": "motor_m3_cap_6",
+          "translation": [-7.75,-58.5,69.42339376],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "motor_screw_4",
+          "ref": "motor_m3_cap_6",
+          "translation": [-15.5,-58.5,56],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "motor_screw_5",
+          "ref": "motor_m3_cap_6",
+          "translation": [-7.75,-58.5,42.576606240000004],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "motor_screw_6",
+          "ref": "motor_m3_cap_6",
+          "translation": [7.75,-58.5,42.576606240000004],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "rail_screw_left",
+          "ref": "motor_m4_cap_30",
+          "translation": [-30,-26,10],
+          "rotation": {"axis":[1,0,0],"degrees":90}
+        },
+        {
+          "id": "rail_nut_left",
+          "ref": "m4_nut",
+          "translation": [-30,-2,10],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "rail_sleeve_left",
+          "ref": "motor_crush_sleeve",
+          "translation": [-30,-20,10],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "rail_screw_right",
+          "ref": "motor_m4_cap_30",
+          "translation": [30,-26,10],
+          "rotation": {"axis":[1,0,0],"degrees":90}
+        },
+        {
+          "id": "rail_nut_right",
+          "ref": "m4_nut",
+          "translation": [30,-2,10],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        },
+        {
+          "id": "rail_sleeve_right",
+          "ref": "motor_crush_sleeve",
+          "translation": [30,-20,10],
+          "rotation": {"axis":[1,0,0],"degrees":-90}
+        }
+      ]
+    },
+    {
+      "id": "mechanism",
+      "parameters": {"takeup_position":"slot_travel/2"},
+      "instances": [
+        {"id":"base","ref":"welded_base"},
+        {"id":"drive","ref":"drive_unit"},
+        {
+          "id": "takeup",
+          "ref": "tail_unit",
+          "mate": {
+            "to": "base",
+            "target": "slide_zero",
+            "source": "slide_datum",
+            "joint": {"kind":"slider","position":"takeup_position","limits":[0,"slot_travel"]}
+          }
+        },
+        {"id":"tray","ref":"tray_installation"},
+        {
+          "id": "jack_nut_L",
+          "ref": "m4_nut",
+          "translation": [{"expr":"roller_spacing-46.2"},-12,24],
+          "rotation": {"axis":[1,1,1],"degrees":120}
+        },
+        {
+          "id": "jack_nut_R",
+          "ref": "m4_nut",
+          "translation": [{"expr":"roller_spacing-46.2"},{"expr":"roller_face+12"},24],
+          "rotation": {"axis":[1,1,1],"degrees":120}
+        },
+        {"id":"power_unit","ref":"motor_drive"}
+      ]
+    },
+    {
+      "id": "conveyor",
+      "instances": [
+        {"id":"mechanism","ref":"mechanism"},
+        {"id":"belt","ref":"endless_belt","translation":[0,{"expr":"roller_face-10"},49]}
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "motor_adapter_sheet",
+      "ref": "motor_adapter",
+      "number": "CV-501",
+      "title": "Drive motor adapter",
+      "material": "6061-T6 aluminium",
+      "finish": "Deburr 0.2 max",
+      "tolerance": "±0.10 mm unless noted",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "overall_dimensions": false,
+      "hidden_lines": true,
+      "dimensions": [
+        {"view":"top","axis":"x","from":[-37,40],"to":[37,40],"at":46},
+        {"view":"top","axis":"y","from":[-37,0],"to":[-37,40],"at":-44},
+        {"view":"front","axis":"x","from":[-22,77],"to":[22,77],"at":85},
+        {"view":"front","axis":"y","from":[-37,0],"to":[-22,77],"at":-53},
+        {"view":"front","axis":"x","from":[-30,7.75],"to":[30,7.75],"at":-7},
+        {"view":"front","axis":"y","from":[37,0],"to":[37,18],"at":47},
+        {"view":"right","axis":"x","from":[0,77],"to":[3.5,77],"at":82},
+        {"view":"right","axis":"x","from":[36,18],"to":[40,18],"at":25},
+        {"view":"right","axis":"y","from":[36,4],"to":[40,0],"at":50}
+      ],
+      "radial_dimensions": [
+        {
+          "view": "front",
+          "center": [0,49],
+          "anchor": [6.1,49],
+          "offset_mm": [23,9],
+          "tolerance": "+0.05/0",
+          "kind": "diameter"
+        }
+      ],
+      "notes": [
+        "Mill from one billet. Finished base 74 wide x 40 deep x 4 thick. Front motor upright 44 wide, centred, 3.50 ±0.05 thick. Rear rail flange 4 thick, 18 high. Top of motor upright 77 above base.",
+        "Front-view datum: X=0 on centreline, Z=0 on underside. Motor pilot Ø12.20 +0.05/0 through at X0 Z49. Six Ø3.40 through on Ø31.00 PCD centred at X0 Z56; first hole at X+15.50 Z56, others at 60°.",
+        "Rail flange: two Ø4.50 through at X±30.00 Z10.00. All hole centres ±0.05 relative to datum. Motor and rail mating faces parallel within 0.05 over 40. Keep external mounting faces free of burrs.",
+        "Internal foot-to-flange corners may retain up to R1.5 along their roots. Keep fastener seats, underside and mating faces flat."
+      ]
+    },
+    {
+      "id": "motor_coupling_sheet",
+      "ref": "motor_coupling",
+      "number": "CV-502",
+      "title": "Roller drive coupling",
+      "material": "4140 prehard steel",
+      "finish": "Deburr and oil",
+      "tolerance": "±0.05 mm unless noted",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "overall_dimensions": false,
+      "hidden_lines": true,
+      "section": {"axis":"x","at":0},
+      "dimensions": [
+        {"view":"front","axis":"y","from":[9,0],"to":[9,27],"at":15},
+        {"view":"front","axis":"y","from":[-9,22],"to":[-9,27],"at":-14},
+        {"view":"top","axis":"y","from":[0,-8.5],"to":[0,8.5],"at":-14},
+        {"view":"right","axis":"y","from":[4.025,15],"to":[4.025,27],"at":15}
+      ],
+      "radial_dimensions": [
+        {
+          "view": "top",
+          "center": [0,0],
+          "anchor": [9,0],
+          "offset_mm": [13,-10],
+          "tolerance": "±0.05",
+          "kind": "diameter"
+        },
+        {
+          "view": "top",
+          "center": [0,0],
+          "anchor": [4.025,0],
+          "offset_mm": [15,13],
+          "tolerance": "+0.02/0",
+          "kind": "diameter"
+        }
+      ],
+      "notes": [
+        "Turn Ø18 x 27. Mill two opposed full-length flats, 17.00 ±0.05 across, symmetric to bore. From roller end counterbore Ø8.05 +0.02/0 to 12.00 ±0.10 deep, flat bottom. Bore coaxial with OD within 0.03 TIR.",
+        "Motor end: wire EDM coaxial D opening, circular portion Ø6.05 +0.02/0. Flat is 2.44 +0.02/0 from centre toward minus Y in top view. Two Ø0.45 corner reliefs centred where flat intersects circle. EDM through into counterbore.",
+        "Cross-drill Ø2.50 H12 through both wrench flats at 5.00 ±0.03 from roller end, centred on axis. D flat parallel to wrench flats. Locate to matching shaft hole and verify freely with 2.48 gauge before inserting spring pin.",
+        "Break bore entry edges 0.15 max. Keep D working surfaces burr-free. Inspect Ø8 socket and D profile after finishing."
+      ]
+    },
+    {
+      "id": "motor_sleeve_sheet",
+      "ref": "motor_crush_sleeve",
+      "number": "CV-503",
+      "title": "Rail bolt crush sleeve",
+      "material": "Low-carbon steel tube or bar",
+      "finish": "Deburr; thin zinc finish",
+      "tolerance": "Dimensions after finish",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "overall_dimensions": false,
+      "hidden_lines": true,
+      "dimensions": [{"view":"front","axis":"y","from":[3.75,0],"to":[3.75,16],"at":6.5}],
+      "radial_dimensions": [
+        {
+          "view": "top",
+          "center": [0,0],
+          "anchor": [3.75,0],
+          "offset_mm": [7,-10],
+          "tolerance": "±0.10",
+          "kind": "diameter"
+        }
+      ],
+      "notes": [
+        "Make two per drive. Drill Ø4.50 +0.10/0 through. Nominal length 16.00. Measure clear space between inside faces of actual RHS at the bolt station; match sleeve length to that gap +0.00/-0.05. Ends square within 0.05."
+      ]
+    },
+    {
+      "id": "motor_install_sheet",
+      "ref": "motor_drive",
+      "number": "CV-500",
+      "title": "Gearmotor and drive coupling installation",
+      "material": "See component sheets",
+      "finish": "As supplied",
+      "tolerance": "Nominal installation dimensions",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "hidden_lines": false,
+      "overall_dimensions": false,
+      "notes": [
+        "On the bench seat the Pololu #4743 pilot in the adapter. Fit six ISO 4762 M3 x 6 screws from the coupling side with removable threadlocker. Thread engagement 2.50 nominal; 3.0 maximum. Housing and shaft comprise one purchased motor.",
+        "Before installing clamp bars, insert both CV-503 sleeves from an open rail end and align with the through-holes. With motor removed and power isolated, gauge the coupling/shaft cross-hole with a 2.48 pin. Support opposite flat; press in the 2.5 x 16 spring pin 0.5 below each flat.",
+        "Align the motor D flat and slide the whole motor/adapter axially onto the pinned coupling. Seat the rail flange. Fit two M4 x 30 cap screws from outside through flange, walls and sleeves; fit two M4 nuts on the inside face. Leave finger-tight for alignment.",
+        "Shim and align for radial and face indicator runout each at most 0.05 at coupling. Tighten frame fasteners with removable threadlocker; repeat indicator and hand-rotation checks. Guard rotating drive before operation."
+      ]
+    },
+    {
+      "id": "motor_shaft_reference",
+      "ref": "motor_output_shaft",
+      "number": "CV-504",
+      "title": "Motor output shaft - included in Pololu 4743",
+      "material": "Purchased component detail",
+      "finish": "As supplied",
+      "tolerance": "Vendor nominal dimensions",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "overall_dimensions": false,
+      "hidden_lines": false,
+      "dimensions": [
+        {"view":"front","axis":"y","from":[3,0],"to":[3,22],"at":7},
+        {"view":"right","axis":"y","from":[-2.4,10],"to":[-2.4,22],"at":-6}
+      ],
+      "notes": [
+        "Reference body for the purchased Pololu 4743. Do not manufacture or order separately. Ø6 nominal x 22 from gearcase face, last 12 D-flat, 5.4 across opposite tangent and flat. Based on Pololu drawing 0J1735 and matching 50/70-ratio 3D model in 0J1868."
+      ]
+    },
+    {
+      "id": "side_rail_sheet",
+      "ref": "side_rail",
+      "number": "CV-301",
+      "revision": "A",
+      "title": "Slotted side rail",
+      "finish": "Deburr and clean",
+      "tolerance": "Unless specified: +/-0.20 mm",
+      "notes": [
+        "20 x 20 x 2 square steel tube. Saw ends square. Top operations on upper wall only. Horizontal mounting bores through both side walls.",
+        "Use left saw face as X zero and either outside side face as Y zero. Centre all top holes and slots on Y=10.00.",
+        [
+          "Fixed holes dia 4.50 +0.10/-0 at X=24, 66. Slot centres X=",
+          {"expr":"roller_spacing+24"},
+          " and ",
+          {"expr":"roller_spacing+66"},
+          ". Slot width 5.00 +0.10/-0; centre travel ",
+          {"expr":"slot_travel"},
+          ". Ends R2.50."
+        ],
+        "Side bores dia 4.50 +0.10/-0 at X=15 and 75, Z=10.00. Centres +/-0.10 relative to cut datum."
+      ],
+      "section": {"axis":"x","at":105},
+      "dimensions": [
+        {
+          "view": "top",
+          "axis": "x",
+          "from": [0,10],
+          "to": [{"expr":"roller_spacing+90"},10],
+          "at": -40,
+          "tolerance": "+/-0.25"
+        },
+        {"view":"front","axis":"x","from":[15,12.25],"to":[75,12.25],"at":36,"tolerance":"+/-0.10"}
+      ],
+      "overall_dimensions": false
+    },
+    {
+      "id": "cross_tie_sheet",
+      "ref": "cross_tie",
+      "number": ["CV-302-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Tray cross tie",
+      "finish": "Deburr and clean",
+      "tolerance": "Unless specified: +/-0.20 mm",
+      "notes": [
+        "20 x 20 x 2 square steel tube. Centre every bore on the mid-width plane. Both bores at each end share one axis.",
+        "On upper face drill dia 4.50 +0.10/-0 through first wall only. On underside open concentric access holes dia 11 +0.20/-0 for nut driver.",
+        "Bore centres 6.00 +/-0.10 in from each saw end. Deburr both faces. Keep weld clear of holes."
+      ],
+      "dimensions": [
+        {
+          "view": "top",
+          "axis": "x",
+          "from": [6,12.25],
+          "to": [{"expr":"roller_face-2"},12.25],
+          "at": -6,
+          "tolerance": "+/-0.15"
+        }
+      ],
+      "section": {"axis":"x","at":22}
+    },
+    {
+      "id": "adjuster_lug_sheet",
+      "ref": "adjuster_lug",
+      "number": "CV-303",
+      "revision": "A",
+      "title": "Take-up jack lug",
+      "finish": "Deburr and clean",
+      "tolerance": "Unless specified: +/-0.20 mm",
+      "notes": [
+        "Cut from low-carbon weldable bar. Finish 8 axial x 10 wide x 10 high. Thread M4 x 0.7 through the 8 length.",
+        "Axis on width centre and 4.00 +/-0.05 above seating face. Chase thread after welding. Screw must run through by hand."
+      ],
+      "material": "S235 steel bar",
+      "callouts": [
+        {
+          "view": "right",
+          "bore_center": [0,4],
+          "offset_mm": [12,-7],
+          "thread": "M4 x 0.7 - 6H",
+          "thread_depth": "through"
+        }
+      ]
+    },
+    {
+      "id": "frame_sheet",
+      "ref": "welded_base",
+      "number": ["CV-300-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Conveyor base weldment",
+      "finish": "Protect steel; mask threads and pads",
+      "tolerance": "Fit-up per notes",
+      "notes": [
+        "Two side rails, two cross ties, two tapped jack lugs. Both sets of adjustment slots face upwards. Side bores sit at the drive end.",
+        [
+          "Position ties between rails with centres 50.00 from drive roller datum and ",
+          {"expr":"roller_spacing-50"},
+          " from the same datum. Drive roller is 45 from drive-side saw end."
+        ],
+        [
+          "Set clear space between rail inner faces ",
+          {"expr":"roller_face+4"},
+          " +/-0.20. Align ends within 0.25 and top surfaces within 0.15."
+        ],
+        [
+          "Weld each tie at both ends along the two vertical flats, 2 mm leg fillet x 14 long. Jack lugs straddle each rail centre with drive face ",
+          {"expr":"roller_spacing-43"},
+          " from drive datum. Weld both sides of each lug, 2 mm leg x 8 long."
+        ],
+        "Hold in fixture during welding. Keep mounting faces flush, slots open and lugs square to slide motion. Check diagonal difference <=0.50."
+      ],
+      "parts_list": true,
+      "overall_dimensions": false
+    },
+    {
+      "id": "tray_sheet",
+      "ref": "return_tray",
+      "number": ["CV-401-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Folded return tray",
+      "finish": "Deburr edges; no exposed sharp corners",
+      "tolerance": "Unless specified: +/-0.20 mm",
+      "notes": [
+        [
+          "Cut blank to the supplied CUT layer in flats/return_tray.dxf. Finished strip width ",
+          {"expr":"roller_face+2"},
+          ". All four piercings dia 4.50 +0.10/-0."
+        ],
+        [
+          "Form two 90 degree bends in the same direction at the BEND marks. Inside radius 2.00, thickness ",
+          {"expr":"guard_gauge"},
+          ", K=0.40. Both lips have 6.00 tangent straight."
+        ],
+        [
+          "Centre-panel straight length ",
+          {"expr":"roller_spacing-2*tray_setback"},
+          ". Holes ",
+          {"expr":"50-tray_setback"},
+          " from each panel tangent and 5.00 from each side. Bend angle +/-1 degree."
+        ],
+        "Check hole spacing on formed part. Remove burrs on both faces. Install with short lips directed downwards."
+      ],
+      "material": "5052-H32 aluminium",
+      "section": {"axis":"y","at":{"expr":"roller_face/2"}}
+    },
+    {
+      "id": "tray_assembly_sheet",
+      "ref": "tray_installation",
+      "number": ["CV-400-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Return tray installation",
+      "finish": "Deburr and clean",
+      "tolerance": "See CV-401",
+      "notes": [
+        "Fit tray over cross ties, lips downward. Use four socket screws from above and hold the four full nuts with a 7 mm socket through the underside access holes.",
+        "Screw heads sit outside the belt edges. Check free return run and clearance to both guard lips."
+      ],
+      "parts_list": true,
+      "overall_dimensions": false
+    },
+    {
+      "id": "block_sheet",
+      "ref": "bearing_block",
+      "number": "CV-201",
+      "revision": "A",
+      "title": "Bearing pedestal",
+      "finish": "Deburr and clean",
+      "tolerance": "Unless specified: +/-0.20 mm",
+      "notes": [
+        "Machine 52 x 14 x 6 foot and centred 34 wide upright. Overall height 46. Parallel side faces within 0.05. Bore centre on X symmetry plane, 29.00 +/-0.03 above sole.",
+        "From roller side bore dia 28.000 +0.020/+0.010 to depth 8.10 +/-0.03. Back opening dia 25.00 +/-0.10 through to opposite face. Sharp seat corner break 0.15 max.",
+        "Hold seat roundness 0.01. Keep bore axis parallel to sole within 0.03 over 14. Foot holes dia 4.50 +0.10/-0 through, Y=7.00, symmetrical about bore centre."
+      ],
+      "overall_dimensions": false,
+      "precision": 3,
+      "scale": 1.5,
+      "dimensions": [
+        {"view":"top","axis":"x","from":[-21,9.25],"to":[21,9.25],"at":-6,"tolerance":"+/-0.08"},
+        {"view":"front","axis":"x","from":[-26,0],"to":[26,0],"at":-9,"tolerance":"+/-0.10"},
+        {"view":"front","axis":"y","from":[-26,0],"to":[-17,46],"at":-38}
+      ],
+      "radial_dimensions": [
+        {
+          "view": "front",
+          "kind": "diameter",
+          "center": [0,29],
+          "anchor": [14,29],
+          "offset_mm": [10,-10],
+          "tolerance": "+0.020/+0.010"
+        }
+      ]
+    },
+    {
+      "id": "clamp_sheet",
+      "ref": "clamp_bar",
+      "number": "CV-202",
+      "revision": "A",
+      "title": "Tapped clamp bar",
+      "finish": "Deburr and clean",
+      "tolerance": "Unless specified: +/-0.20 mm",
+      "notes": [
+        "Mill 54 x 10 x 5 bright steel bar. Tap both holes M4 x 0.7 through the thickness. Holes on width centreline and 6.00 from each end.",
+        "Deburr threads. Bar slides inside the tube under both top mounting slots; keep outer faces smooth."
+      ],
+      "dimensions": [{"view":"top","axis":"x","from":[-21,2],"to":[21,2],"at":9,"tolerance":"+/-0.08"}],
+      "callouts": [
+        {
+          "view": "top",
+          "bore_center": [-21,0],
+          "offset_mm": [-10,-8],
+          "thread": "M4 x 0.7 - 6H",
+          "thread_depth": "through"
+        }
+      ]
+    },
+    {
+      "id": "sleeve_sheet",
+      "ref": "roller_sleeve",
+      "number": ["CV-203-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Common roller sleeve",
+      "finish": "Deburr and clean",
+      "tolerance": "Unless specified: +/-0.20 mm",
+      "notes": [
+        "Turn roller face and finish bore in one setup. Bore dia 18.000 +0.025/+0.010 through. Hold OD total indicated runout <=0.05 on a bore arbor.",
+        "Cross hole dia 3.000 +0.005/-0 through both walls. Axis on shaft centreline and 5.00 +/-0.03 from datum end. Match-ream sleeve and shaft together for CV-204.",
+        "Edge break 0.2 x 45 degrees. Surface finish on belt face Ra 1.6 micrometres or better."
+      ],
+      "overall_dimensions": false,
+      "dimensions": [
+        {
+          "view": "front",
+          "axis": "y",
+          "from": [20,0],
+          "to": [20,{"expr":"roller_face"}],
+          "at": 35,
+          "tolerance": "+/-0.05"
+        }
+      ],
+      "radial_dimensions": [
+        {
+          "view": "top",
+          "kind": "diameter",
+          "center": [0,0],
+          "anchor": [20,0],
+          "offset_mm": [16,-9],
+          "tolerance": "+/-0.03"
+        }
+      ],
+      "callouts": [{"view":"right","anchor":[1.5,5],"offset_mm":[10,8],"text":"CROSS HOLE / NOTE 2"}]
+    },
+    {
+      "id": "pin_sheet",
+      "ref": "roller_pin",
+      "number": "CV-204",
+      "revision": "A",
+      "title": "Roller cross pin",
+      "finish": "Deburr and clean",
+      "tolerance": "Unless specified: +/-0.20 mm",
+      "notes": [
+        "Finish OD 3.000 +0.008/+0.006, length 38.00 +/-0.10. Break ends 0.2 x 45 degrees. Use with match-reamed sleeve and shaft.",
+        "Press symmetrically below roller OD. Service with the sleeve supported."
+      ],
+      "overall_dimensions": false,
+      "dimensions": [{"view":"front","axis":"x","from":[-19,0],"to":[19,0],"at":-6,"tolerance":"+/-0.10"}],
+      "radial_dimensions": [
+        {
+          "view": "right",
+          "kind": "diameter",
+          "center": [0,0],
+          "anchor": [1.5,0],
+          "offset_mm": [14,-8],
+          "tolerance": "+0.008/+0.006"
+        }
+      ]
+    },
+    {
+      "id": "drive_shaft_sheet",
+      "ref": "drive_shaft",
+      "number": ["CV-205-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Drive roller shaft",
+      "finish": "Deburr and clean",
+      "tolerance": "Unless specified: +/-0.20 mm",
+      "notes": [
+        [
+          "Use the roller-side face of the drive-end spacer shoulder as axial zero. Turn roller pilot dia 18.000 +0/-0.012 from zero to ",
+          {"expr":"roller_face"},
+          "."
+        ],
+        "At both ends turn dia 16 spacer, length 5.00 +/-0.03, then dia 12.000 +0.006/+0.002 bearing seat, length 11.00 +/-0.04. Seat finish Ra 0.8 micrometres. Shoulder radii 0.15 max.",
+        "Roller pin hole dia 3.000 +0.005/-0 through the centre at 5.00 +/-0.03 from axial zero. Match-ream with sleeve CV-203.",
+        "Add dia 8.000 +0/-0.020 drive tip for 18.00 +/-0.04 beyond seat. Cross drill dia 2.50 +0.05/-0 at 6.00 +/-0.05 from tip, perpendicular to sleeve pin axis.",
+        "Hold both journals coaxial within 0.02 total indicator reading. Break all other edges 0.15."
+      ],
+      "overall_dimensions": false,
+      "precision": 2,
+      "dimensions": [
+        {
+          "view": "front",
+          "axis": "y",
+          "from": [9,0],
+          "to": [9,{"expr":"roller_face"}],
+          "at": 25,
+          "tolerance": "+/-0.05"
+        },
+        {"view":"front","axis":"y","from":[6,-16],"to":[8,-5],"at":-24,"tolerance":"+/-0.04"},
+        {"view":"front","axis":"y","from":[4,-34],"to":[4,-16],"at":30,"tolerance":"+/-0.04"}
+      ],
+      "radial_dimensions": [
+        {
+          "view": "top",
+          "kind": "diameter",
+          "center": [0,0],
+          "anchor": [6,0],
+          "offset_mm": [14,-10],
+          "tolerance": "+0.006/+0.002"
+        }
+      ]
+    },
+    {
+      "id": "tail_shaft_sheet",
+      "ref": "tail_shaft",
+      "number": ["CV-206-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Tail roller shaft",
+      "finish": "Deburr and clean",
+      "tolerance": "Unless specified: +/-0.20 mm",
+      "notes": [
+        [
+          "Use the roller-side face of the drive-end spacer shoulder as axial zero. Turn roller pilot dia 18.000 +0/-0.012 from zero to ",
+          {"expr":"roller_face"},
+          "."
+        ],
+        "At both ends turn dia 16 spacer, length 5.00 +/-0.03, then dia 12.000 +0.006/+0.002 bearing seat, length 11.00 +/-0.04. Seat finish Ra 0.8 micrometres. Shoulder radii 0.15 max.",
+        "Roller pin hole dia 3.000 +0.005/-0 through the centre at 5.00 +/-0.03 from axial zero. Match-ream with sleeve CV-203.",
+        "Hold both journals coaxial within 0.02 total indicator reading. Break all other edges 0.15."
+      ],
+      "overall_dimensions": false,
+      "precision": 2,
+      "dimensions": [
+        {
+          "view": "front",
+          "axis": "y",
+          "from": [9,0],
+          "to": [9,{"expr":"roller_face"}],
+          "at": 25,
+          "tolerance": "+/-0.05"
+        },
+        {"view":"front","axis":"y","from":[6,-16],"to":[8,-5],"at":-24,"tolerance":"+/-0.04"}
+      ],
+      "radial_dimensions": [
+        {
+          "view": "top",
+          "kind": "diameter",
+          "center": [0,0],
+          "anchor": [6,0],
+          "offset_mm": [14,-10],
+          "tolerance": "+0.006/+0.002"
+        }
+      ]
+    },
+    {
+      "id": "drive_unit_sheet",
+      "ref": "drive_unit",
+      "number": ["CV-210-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Drive roller unit",
+      "finish": "Clean before assembly",
+      "tolerance": "Assembly per CV-100",
+      "notes": [
+        "Cross-pin sleeve and shaft using CV-204. Set pin ends below the roller surface. Press each bearing onto its shaft seat using the inner race.",
+        "Mount both pedestals with the bearing seats facing the roller. Insert paired tapped bars inside open rail ends before fitting the hold-down screws.",
+        "The drive tip projects on the motor side. Locate shaft with opposed shoulders. Measure free axial end play of 0.10 to 0.30 mm after clamping. Verify free rotation."
+      ],
+      "parts_list": true,
+      "overall_dimensions": false
+    },
+    {
+      "id": "tail_unit_sheet",
+      "ref": "tail_unit",
+      "number": ["CV-211-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Tail roller and take-up",
+      "finish": "Clean before assembly",
+      "tolerance": "Assembly per CV-100",
+      "notes": [
+        "Cross-pin sleeve and shaft using CV-204. Set pin ends below the roller surface. Press each bearing onto its shaft seat using the inner race.",
+        "Mount both pedestals with the bearing seats facing the roller. Insert paired tapped bars inside open rail ends before fitting the hold-down screws.",
+        "Fit both jack screws into the fixed frame lugs, tips against the upstream foot faces. Release foot screws to adjust. Advance both sides equally, then lock the jam nuts and clamp bolts."
+      ],
+      "parts_list": true,
+      "overall_dimensions": false
+    },
+    {
+      "id": "belt_sheet",
+      "ref": "endless_belt",
+      "number": ["CV-402-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Endless conveyor belt",
+      "finish": "Flush endless splice",
+      "tolerance": "Finished dimensions in notes",
+      "notes": [
+        [
+          "Supply one endless belt cut to width ",
+          {"expr":"belt_width"},
+          " +/-0.50; finished thickness 2.00 +/-0.10. No protruding splice."
+        ],
+        [
+          "Fixture nominal inside circumference ",
+          {"expr":"2*roller_spacing+40*3.141592653589793"},
+          " mm over two 40.00 diameter drums at ",
+          {"expr":"roller_spacing"},
+          " mm centres."
+        ],
+        "The CAD body represents the installed nominal path. Confirm free belt length, required pretension and allowable small-pulley diameter with belt supplier for the specified load before ordering."
+      ],
+      "material": "2 mm smooth belt; compound to application",
+      "overall_dimensions": false,
+      "scale": 0.4,
+      "dimensions": [
+        {
+          "view": "top",
+          "axis": "y",
+          "from": [0,0],
+          "to": [0,{"expr":"-belt_width"}],
+          "at": -40,
+          "tolerance": "+/-0.50"
+        }
+      ]
+    },
+    {
+      "id": "conveyor_sheet",
+      "ref": "conveyor",
+      "number": ["CV-100-W",{"expr":"belt_width"}],
+      "revision": "A",
+      "title": "Benchtop belt conveyor",
+      "finish": "Assemble clean",
+      "tolerance": "Installation dimensions in notes",
+      "notes": [
+        [
+          "Set the drive and tail roller axes ",
+          {"expr":"roller_spacing"},
+          " mm apart at mid travel with the belt centred on both faces. Useful adjustment +/-4 mm. Use CV-210 and CV-211 for the roller stations."
+        ],
+        "Level and square frame CV-300. Install drive module per CV-500 and fit return tray per CV-400. Install belt per CV-402; use belt supplier's tension and tracking instructions.",
+        "Measure bearing-seat alignment at both ends. At nominal setup verify 5.5 mm return-belt-to-tray clearance and at least 0.30 mm screw-to-slot clearance over full travel.",
+        "Assembly BOM gives total quantities. Individual production sheets and fabrication files are identified in the package manifest."
+      ],
+      "overall_dimensions": true
+    }
+  ],
+  "checks": [
+    {"id":"motor_no_overlap","ref":"motor_drive","metric":"interferences","expected":0},
+    {"id":"motor_coupling_length","ref":"motor_coupling","metric":"z_mm","expected":27},
+    {
+      "id": "motor_boss_to_coupling",
+      "ref": "motor_drive",
+      "metric": "clearance_mm",
+      "expected": 5.5,
+      "first": "gearmotor/case",
+      "second": "coupling",
+      "tolerance": 0.0001
+    },
+    {
+      "id": "motor_socket_clearance",
+      "ref": "motor_drive",
+      "metric": "clearance_mm",
+      "expected": 0.025,
+      "first": "gearmotor/shaft",
+      "second": "coupling",
+      "tolerance": 0.0001
+    },
+    {
+      "id": "motor_adapter_front_gap",
+      "ref": "motor_drive",
+      "metric": "clearance_mm",
+      "expected": 8.5,
+      "first": "adapter",
+      "second": "coupling",
+      "tolerance": 0.0001
+    },
+    {
+      "id": "mounting_holes",
+      "ref": "bearing_block",
+      "metric": "cylindrical_face_count",
+      "diameter_mm": 4.5,
+      "expected": 2
+    },
+    {"id":"roller_face_width","ref":"roller_sleeve","metric":"z_mm","expected":{"expr":"belt_width+20"}},
+    {"id":"belt_working_width","ref":"endless_belt","metric":"y_mm","expected":{"expr":"belt_width"}},
+    {
+      "id": "drive_bearing_seats",
+      "ref": "drive_shaft",
+      "metric": "cylindrical_face_count",
+      "diameter_mm": 12,
+      "expected": 2
+    },
+    {
+      "id": "pulley_to_tray_gap",
+      "ref": "conveyor",
+      "metric": "clearance_mm",
+      "first": "mechanism/tray/sheet",
+      "second": "belt",
+      "minimum": 4
+    },
+    {"id":"no_nominal_overlap","ref":"conveyor","metric":"interferences","expected":0},
+    {
+      "id": "takeup_slot_LA",
+      "ref": "mechanism",
+      "metric": "travel_clearance_mm",
+      "first": "takeup/bolt_LA",
+      "second": "base/drive_side",
+      "travel": {"slider":"takeup","from_mm":0,"to_mm":8},
+      "minimum_mm": 0.3,
+      "max_evaluations": 129
+    },
+    {
+      "id": "takeup_slot_LB",
+      "ref": "mechanism",
+      "metric": "travel_clearance_mm",
+      "first": "takeup/bolt_LB",
+      "second": "base/drive_side",
+      "travel": {"slider":"takeup","from_mm":0,"to_mm":8},
+      "minimum_mm": 0.3,
+      "max_evaluations": 129
+    },
+    {
+      "id": "drive_housing_L_offset",
+      "ref": "conveyor",
+      "first": "mechanism/drive/shaft",
+      "first_point": [6,0,-9],
+      "second": "mechanism/drive/block_L",
+      "second_point": [14,4,29],
+      "metric": "axis_offset_mm",
+      "maximum": 0.02
+    },
+    {
+      "id": "drive_housing_L_angle",
+      "ref": "conveyor",
+      "first": "mechanism/drive/shaft",
+      "first_point": [6,0,-9],
+      "second": "mechanism/drive/block_L",
+      "second_point": [14,4,29],
+      "metric": "axis_angle_deg",
+      "maximum": 0.05
+    },
+    {
+      "id": "takeup_housing_L_offset",
+      "ref": "conveyor",
+      "first": "mechanism/takeup/shaft",
+      "first_point": [6,0,-9],
+      "second": "mechanism/takeup/block_L",
+      "second_point": [14,4,29],
+      "metric": "axis_offset_mm",
+      "maximum": 0.02
+    },
+    {
+      "id": "takeup_housing_L_angle",
+      "ref": "conveyor",
+      "first": "mechanism/takeup/shaft",
+      "first_point": [6,0,-9],
+      "second": "mechanism/takeup/block_L",
+      "second_point": [14,4,29],
+      "metric": "axis_angle_deg",
+      "maximum": 0.05
+    },
+    {
+      "id": "takeup_slot_RA",
+      "ref": "mechanism",
+      "metric": "travel_clearance_mm",
+      "first": "takeup/bolt_RA",
+      "second": "base/far_side",
+      "travel": {"slider":"takeup","from_mm":0,"to_mm":8},
+      "minimum_mm": 0.3,
+      "max_evaluations": 129
+    },
+    {
+      "id": "takeup_slot_RB",
+      "ref": "mechanism",
+      "metric": "travel_clearance_mm",
+      "first": "takeup/bolt_RB",
+      "second": "base/far_side",
+      "travel": {"slider":"takeup","from_mm":0,"to_mm":8},
+      "minimum_mm": 0.3,
+      "max_evaluations": 129
+    },
+    {
+      "id": "drive_housing_R_offset",
+      "ref": "conveyor",
+      "first": "mechanism/drive/shaft",
+      "first_point": [6,0,{"expr":"roller_face+9"}],
+      "second": "mechanism/drive/block_R",
+      "second_point": [14,4,29],
+      "metric": "axis_offset_mm",
+      "maximum": 0.02
+    },
+    {
+      "id": "drive_housing_R_angle",
+      "ref": "conveyor",
+      "first": "mechanism/drive/shaft",
+      "first_point": [6,0,{"expr":"roller_face+9"}],
+      "second": "mechanism/drive/block_R",
+      "second_point": [14,4,29],
+      "metric": "axis_angle_deg",
+      "maximum": 0.05
+    },
+    {
+      "id": "takeup_housing_R_offset",
+      "ref": "conveyor",
+      "first": "mechanism/takeup/shaft",
+      "first_point": [6,0,{"expr":"roller_face+9"}],
+      "second": "mechanism/takeup/block_R",
+      "second_point": [14,4,29],
+      "metric": "axis_offset_mm",
+      "maximum": 0.02
+    },
+    {
+      "id": "takeup_housing_R_angle",
+      "ref": "conveyor",
+      "first": "mechanism/takeup/shaft",
+      "first_point": [6,0,{"expr":"roller_face+9"}],
+      "second": "mechanism/takeup/block_R",
+      "second_point": [14,4,29],
+      "metric": "axis_angle_deg",
+      "maximum": 0.05
+    },
+    {
+      "id": "roller_spacing",
+      "ref": "conveyor",
+      "first": "mechanism/drive/shaft",
+      "second": "mechanism/takeup/shaft",
+      "first_point": [6,0,{"expr":"roller_face+9"}],
+      "second_point": [6,0,{"expr":"roller_face+9"}],
+      "metric": "axis_offset_mm",
+      "expected": {"expr":"roller_spacing"},
+      "tolerance": 0.1
+    },
+    {
+      "id": "roller_parallelism",
+      "ref": "conveyor",
+      "first": "mechanism/drive/shaft",
+      "second": "mechanism/takeup/shaft",
+      "first_point": [6,0,{"expr":"roller_face+9"}],
+      "second_point": [6,0,{"expr":"roller_face+9"}],
+      "metric": "axis_angle_deg",
+      "maximum": 0.05
+    }
+  ]
+}

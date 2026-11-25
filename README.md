@@ -52,6 +52,7 @@ Successful writes keep the previous bytes next to the project in `<project>.cade
 
 ## Model, assemble and detail
 
+- Revise a benchtop conveyor from belt width through installed bearing positions, welded frame, folded tray and manufacturing sheets. Inspect each journal and certify the four take-up screw clearances across the full adjustment. [Conveyor guide](docs/conveyor.md)
 - Model stock, pockets, hole patterns, shells, turned profiles, sweeps and lofts. Solve dimensional and geometric sketch constraints and inspect the remaining degrees of freedom. [Part modeling reference](docs/parts.md)
 - Assemble nested subassemblies using named datum frames. Use `interference` to find overlapping occurrence pairs and their intersection volumes. The rotary-slide example has a rotary arm, a linear carriage and a stop. The command below checks five poses, including one that contacts the stop. [Rotary slide model](examples/rotary_slide.json)
 - Define a drawing's subject, sheet size, material, finish, tolerances, dimensions, callouts and notes. Use an expression such as `{"expr":"width-margin"}` in a coordinate field to keep a drawing anchor attached across revisions. Generate a measured bore table and a section through a counterbore. [Inspection fixture with five sheets](examples/fixture.json)
