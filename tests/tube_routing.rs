@@ -129,3 +129,28 @@ fn reject_unresolved_tangents_and_nonlocal_material_intersections() {
         assert!(format!("{err:#}").contains(needle), "{err:#}");
     }
 }
+
+#[test]
+fn skew_crossings_use_the_outside_envelope_and_allow_a_resolved_gap() {
+    for (height, pass) in [(7., false), (8., false), (8.1, true)] {
+        let f = blank(
+            json!([
+                [0, 0, 0],
+                [80, 0, 0],
+                [80, 50, 0],
+                [80, 50, 35],
+                [30, 50, 35],
+                [30, 50, height],
+                [30, -20, height]
+            ]),
+            json!([8, 8, 8, 8, 8]),
+        );
+        let result = parts::build_part(&json!({"id":"line","features":[f]}));
+        if pass {
+            result.unwrap();
+        } else {
+            let err = result.err().expect("crossing outer envelopes must fail");
+            assert!(format!("{err:#}").contains("Nonadjacent"), "{err:#}");
+        }
+    }
+}

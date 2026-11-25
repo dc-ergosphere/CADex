@@ -133,8 +133,26 @@ def inspect_step(kit, pitch):
 
     separation=installed["supply_tube"].distToShape(installed["return_tube"])[0]
     close(separation,28)
+    root=Part.read(str(model/"water_loop.step"))
+    def in_material(point):
+        return any(s.isInside(point,1e-7,True) for s in root.Solids)
+    water=[]
+    for y in [-18,18]:
+        water.extend(V(x,y,30) for x in [-42,-36,-23,-18,-15,-10,-5,0,6,12])
+        water.extend(V(pitch+x,y,110) for x in [-12,-6,0,3,6,8])
+    water.extend(V(pitch+8,y,110) for y in range(-18,19))
+    assert not any(in_material(q) for q in water)
+    assert all(in_material(q) for q in [V(-5,-18,34),V(pitch+8,-31,110),V(pitch+8,26,110)])
+    seat_pattern={}
+    for diameter,xs,ys in [(6.6,[-23,pitch+23],[-47,47]),(4,[-3,pitch+3],[-40,40])]:
+        fs=[f for f in plate.Faces if f.Surface.TypeId=="Part::GeomCylinder" and abs(f.Surface.Radius-diameter/2)<1e-6]
+        assert len(fs)==4
+        observed=sorted((round(f.Surface.Center.x,6),round(f.Surface.Center.y,6)) for f in fs)
+        assert observed==[(x,y) for x in xs for y in ys]
+        seat_pattern[str(diameter)]=observed
     return {"reader":"FreeCAD "+'.'.join(App.Version()[:3]),"pitch_mm":pitch,"all_step_files":all_steps,
-            "circuits":report,"tube_to_tube_mm":separation}
+            "circuits":report,"tube_to_tube_mm":separation,"mount_centers_mm_by_diameter":seat_pattern,
+            "clear_lumen_samples_in_manifolds_and_tail_stubs":len(water),"positive_material_control_samples":3}
 
 
 def qualify(args):
@@ -158,6 +176,13 @@ def qualify(args):
         return d["result"]
     edits=out/"change.json"
     save(edits,[{"op":"parameter.set","name":"stand_pitch","value":300}])
+    invalid=out/"insufficient-tangent.json"
+    save(invalid,[{"op":"parameter.set","name":"stand_pitch","value":145}])
+    rejection=subprocess.run([str(exe),"apply",str(before),str(invalid),"--revision",rev],capture_output=True)
+    (out/"rejected-short-order.json").write_bytes(rejection.stdout)
+    result=json.loads(rejection.stdout)
+    assert rejection.returncode and not result["ok"] and "Insufficient straight tangent" in result["error"]
+    assert sha(before)==rev
     run("preview","apply",after,edits,"--preview")
     assert sha(after)==rev
     run("commit","apply",after,edits,"--revision",rev)
