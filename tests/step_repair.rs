@@ -143,6 +143,23 @@ fn unsupported_files_and_concurrent_output_reservations_do_not_publish_partial_b
         1,
     );
     assert_ne!(text, multiple);
+    // A shallow cone changes the host radius by just 0.0014 mm over 14 mm.
+    // Geometric proximity within the user's cap cannot substitute for the
+    // pair of cylindrical supports required by the intersection method.
+    let conical = text.replace(
+        "CYLINDRICAL_SURFACE('',#201,12.)",
+        "CONICAL_SURFACE('',#201,12.,0.0001)",
+    );
+    assert_ne!(text, conical);
+    let refused = step_repair::repair(conical.as_bytes(), 0.004)
+        .err()
+        .expect("conical support");
+    assert!(
+        refused
+            .to_string()
+            .contains("two distinct cylindrical supports"),
+        "{refused:#}"
+    );
     assert!(step_repair::repair(multiple.as_bytes(), 0.004).is_err());
     let ambiguous = step_repair::repair(DAMAGED, 30.)
         .err()
