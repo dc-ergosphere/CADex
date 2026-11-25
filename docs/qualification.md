@@ -2,6 +2,14 @@
 
 CADex uses separate checks for geometric integrity, design intent, interchange and shop-sheet output. This record includes the original Windows x86-64 release and subsequent design qualifications.
 
+## Rack gearing and measured hole position, CADex 1.8.0
+
+The rack carriage exercises a finite straight rack, a spur pinion and a sliding carrier. A module change revises the mating geometry and its printed cutting data. The qualification reopens the installed STEP at multiple mesh phases and checks the actual solid clearances, contact geometry and issued factory sheets.
+
+Planar hole-position inspection compares observed centres with an authored machining setup on the solid. The drill fixture exercises an inclined installation and a separate measured coordinate frame. The supplied inspection records are simulated. The checks include a missing reading, an excessive diametrical deviation and a stale setup revision.
+
+The exchange regression places a body one million millimetres from its definition origin, applies signed angular revisions, writes a named STEP assembly and reimports it. The geometric datum tests use a 0.0000004° bore inclination to verify that the measured angle lies between distinct rejection and acceptance thresholds. [STEP exchange](step.md) · [Geometric datums](geometric-datums.md)
+
 ## Design revision and inspection, CADex 1.7.0
 
 The adjustable inspection vise has nine BOM lines and eighteen installed pieces. The two issued jaw openings are members of one family. A guarded slide-insert revision retained the screw and bench interfaces. FreeCAD deep-checked 108 installed solids across six poses and revisions. The tolerance stack gives 0.225 to 0.375 mm of axial endplay. The lead screw retained 16.5 mm of full-thread engagement over the tested stroke. [Inspection vise, measurements and shop sheets](inspection-vise.md)
