@@ -1029,7 +1029,11 @@
       "overall_dimensions": false,
       "notes": [
         "On the bench seat the Pololu #4743 pilot in the adapter. Fit six ISO 4762 M3 x 6 screws from the coupling side with removable threadlocker. Thread engagement 2.50 nominal; 3.0 maximum. Housing and shaft comprise one purchased motor.",
-        "Before installing clamp bars, insert both CV-503 sleeves from an open rail end and align with the through-holes. With motor removed and power isolated, gauge the coupling/shaft cross-hole with a 2.48 pin. Support opposite flat; press in the 2.5 x 16 spring pin 0.5 below each flat.",
+        [
+          "Before installing clamp bars, insert both ",
+          {"drawing_number":"motor_sleeve_sheet"},
+          " sleeves from an open rail end and align with the through-holes. With motor removed and power isolated, gauge the coupling/shaft cross-hole with a 2.48 pin. Support opposite flat; press in the 2.5 x 16 spring pin 0.5 below each flat."
+        ],
         "Align the motor D flat and slide the whole motor/adapter axially onto the pinned coupling. Seat the rail flange. Fit two M4 x 30 cap screws from outside through flange, walls and sleeves; fit two M4 nuts on the inside face. Leave finger-tight for alignment.",
         "Shim and align for radial and face indicator runout each at most 0.05 at coupling. Tighten frame fasteners with removable threadlocker; repeat indicator and hand-rotation checks. Guard rotating drive before operation."
       ]
@@ -1207,7 +1211,7 @@
       "revision": "A",
       "title": "Return tray installation",
       "finish": "Deburr and clean",
-      "tolerance": "See CV-401",
+      "tolerance": ["See ",{"drawing_number":"tray_sheet"}],
       "notes": [
         "Fit tray over cross ties, lips downward. Use four socket screws from above and hold the four full nuts with a 7 mm socket through the underside access holes.",
         "Screw heads sit outside the belt edges. Check free return run and clearance to both guard lips."
@@ -1280,7 +1284,11 @@
       "tolerance": "Unless specified: +/-0.20 mm",
       "notes": [
         "Turn roller face and finish bore in one setup. Bore dia 18.000 +0.025/+0.010 through. Hold OD total indicated runout <=0.05 on a bore arbor.",
-        "Cross hole dia 3.000 +0.005/-0 through both walls. Axis on shaft centreline and 5.00 +/-0.03 from datum end. Match-ream sleeve and shaft together for CV-204.",
+        [
+          "Cross hole dia 3.000 +0.005/-0 through both walls. Axis on shaft centreline and 5.00 +/-0.03 from datum end. Match-ream sleeve and shaft together for ",
+          {"drawing_number":"pin_sheet"},
+          "."
+        ],
         "Edge break 0.2 x 45 degrees. Surface finish on belt face Ra 1.6 micrometres or better."
       ],
       "overall_dimensions": false,
@@ -1346,7 +1354,11 @@
           "."
         ],
         "At both ends turn dia 16 spacer, length 5.00 +/-0.03, then dia 12.000 +0.006/+0.002 bearing seat, length 11.00 +/-0.04. Seat finish Ra 0.8 micrometres. Shoulder radii 0.15 max.",
-        "Roller pin hole dia 3.000 +0.005/-0 through the centre at 5.00 +/-0.03 from axial zero. Match-ream with sleeve CV-203.",
+        [
+          "Roller pin hole dia 3.000 +0.005/-0 through the centre at 5.00 +/-0.03 from axial zero. Match-ream with sleeve ",
+          {"drawing_number":"sleeve_sheet"},
+          "."
+        ],
         "Add dia 8.000 +0/-0.020 drive tip for 18.00 +/-0.04 beyond seat. Cross drill dia 2.50 +0.05/-0 at 6.00 +/-0.05 from tip, perpendicular to sleeve pin axis.",
         "Hold both journals coaxial within 0.02 total indicator reading. Break all other edges 0.15."
       ],
@@ -1390,7 +1402,11 @@
           "."
         ],
         "At both ends turn dia 16 spacer, length 5.00 +/-0.03, then dia 12.000 +0.006/+0.002 bearing seat, length 11.00 +/-0.04. Seat finish Ra 0.8 micrometres. Shoulder radii 0.15 max.",
-        "Roller pin hole dia 3.000 +0.005/-0 through the centre at 5.00 +/-0.03 from axial zero. Match-ream with sleeve CV-203.",
+        [
+          "Roller pin hole dia 3.000 +0.005/-0 through the centre at 5.00 +/-0.03 from axial zero. Match-ream with sleeve ",
+          {"drawing_number":"sleeve_sheet"},
+          "."
+        ],
         "Hold both journals coaxial within 0.02 total indicator reading. Break all other edges 0.15."
       ],
       "overall_dimensions": false,
@@ -1424,9 +1440,13 @@
       "revision": "A",
       "title": "Drive roller unit",
       "finish": "Clean before assembly",
-      "tolerance": "Assembly per CV-100",
+      "tolerance": ["Assembly per ",{"drawing_number":"conveyor_sheet"}],
       "notes": [
-        "Cross-pin sleeve and shaft using CV-204. Set pin ends below the roller surface. Press each bearing onto its shaft seat using the inner race.",
+        [
+          "Cross-pin sleeve and shaft using ",
+          {"drawing_number":"pin_sheet"},
+          ". Set pin ends below the roller surface. Press each bearing onto its shaft seat using the inner race."
+        ],
         "Mount both pedestals with the bearing seats facing the roller. Insert paired tapped bars inside open rail ends before fitting the hold-down screws.",
         "The drive tip projects on the motor side. Locate shaft with opposed shoulders. Measure free axial end play of 0.10 to 0.30 mm after clamping. Verify free rotation."
       ],
@@ -1440,9 +1460,13 @@
       "revision": "A",
       "title": "Tail roller and take-up",
       "finish": "Clean before assembly",
-      "tolerance": "Assembly per CV-100",
+      "tolerance": ["Assembly per ",{"drawing_number":"conveyor_sheet"}],
       "notes": [
-        "Cross-pin sleeve and shaft using CV-204. Set pin ends below the roller surface. Press each bearing onto its shaft seat using the inner race.",
+        [
+          "Cross-pin sleeve and shaft using ",
+          {"drawing_number":"pin_sheet"},
+          ". Set pin ends below the roller surface. Press each bearing onto its shaft seat using the inner race."
+        ],
         "Mount both pedestals with the bearing seats facing the roller. Insert paired tapped bars inside open rail ends before fitting the hold-down screws.",
         "Fit both jack screws into the fixed frame lugs, tips against the upstream foot faces. Release foot screws to adjust. Advance both sides equally, then lock the jam nuts and clamp bolts."
       ],
@@ -1498,9 +1522,23 @@
         [
           "Set the drive and tail roller axes ",
           {"expr":"roller_spacing"},
-          " mm apart at mid travel with the belt centred on both faces. Useful adjustment +/-4 mm. Use CV-210 and CV-211 for the roller stations."
+          " mm apart at mid travel with the belt centred on both faces. Useful adjustment +/-4 mm. Use ",
+          {"drawing_number":"drive_unit_sheet"},
+          " and ",
+          {"drawing_number":"tail_unit_sheet"},
+          " for the roller stations."
         ],
-        "Level and square frame CV-300. Install drive module per CV-500 and fit return tray per CV-400. Install belt per CV-402; use belt supplier's tension and tracking instructions.",
+        [
+          "Level and square frame ",
+          {"drawing_number":"frame_sheet"},
+          ". Install drive module per ",
+          {"drawing_number":"motor_install_sheet"},
+          " and fit return tray per ",
+          {"drawing_number":"tray_assembly_sheet"},
+          ". Install belt per ",
+          {"drawing_number":"belt_sheet"},
+          "; use belt supplier's tension and tracking instructions."
+        ],
         "Measure bearing-seat alignment at both ends. At nominal setup verify 5.5 mm return-belt-to-tray clearance and at least 0.30 mm screw-to-slot clearance over full travel.",
         "Assembly BOM gives total quantities. Individual production sheets and fabrication files are identified in the package manifest."
       ],

@@ -241,15 +241,66 @@ pub(crate) fn drawing_number(
     Ok(mark)
 }
 
-/// Explicit expression objects let drawing anchors follow feature parameters
-/// while leaving numeric text in machining notes exactly as authored.
-pub fn resolve_drawing(project: &Project, drawing: &Value) -> Result<Value> {
-    let source = project
+fn drawing_subject<'a>(project: &'a Project, drawing: &Value) -> Result<&'a Value> {
+    project
         .parts
         .iter()
         .chain(&project.assemblies)
         .find(|v| v["id"] == drawing["ref"])
-        .context("Unresolved drawing ref")?;
+        .with_context(|| format!("Unresolved drawing ref {}", drawing["ref"]))
+}
+
+fn referenced_mark(project: &Project, fragment: &Value) -> Result<String> {
+    let target_id = fragment["drawing_number"]
+        .as_str()
+        .context("drawing_number requires a drawing ID as text")?;
+    ensure!(
+        fragment.as_object().is_some_and(|map| map.len() == 1),
+        "A drawing_number reference must contain only drawing_number"
+    );
+    let target = project
+        .drawings
+        .iter()
+        .find(|sheet| sheet["id"] == target_id)
+        .with_context(|| format!("Unknown referenced drawing {target_id:?}"))?;
+    // Resolve only the target's mark. Drawings may legitimately cite each other.
+    let params = parameter_scope(project, drawing_subject(project, target)?)?;
+    let mark = drawing_number(target.get("number"), &params, target_id)?;
+    ensure!(
+        !mark.trim().is_empty(),
+        "Referenced drawing {target_id:?} has an empty number"
+    );
+    Ok(mark)
+}
+
+fn resolve_text_fragments(project: &Project, entry: &mut Value, precision: usize) -> Result<()> {
+    let Some(fragments) = entry.as_array() else {
+        return Ok(());
+    };
+    let mut line = String::new();
+    for (index, fragment) in fragments.iter().enumerate() {
+        if let Some(text) = fragment.as_str() {
+            line.push_str(text);
+        } else if let Some(number) = fragment.as_f64() {
+            use std::fmt::Write;
+            write!(line, "{number:.precision$}")?;
+        } else if fragment.get("drawing_number").is_some() {
+            line.push_str(
+                &referenced_mark(project, fragment)
+                    .with_context(|| format!("fragment[{index}]"))?,
+            );
+        } else {
+            bail!("fragment[{index}] requires text, a dimension, or a drawing_number reference");
+        }
+    }
+    *entry = Value::String(line);
+    Ok(())
+}
+
+/// Explicit expression objects let drawing anchors follow feature parameters
+/// while leaving numeric text in machining notes exactly as authored.
+pub fn resolve_drawing(project: &Project, drawing: &Value) -> Result<Value> {
+    let source = drawing_subject(project, drawing)?;
     let evaluated = evaluated_spec(project, source)?;
     let mut resolved = crate::parameters::substitute(drawing, &evaluated["parameters"])?;
     if let Some(number) = drawing.get("number") {
@@ -259,21 +310,25 @@ pub fn resolve_drawing(project: &Project, drawing: &Value) -> Result<Value> {
     // Keep ordinary authored notes verbatim, including tolerances and instructions.
     let precision = resolved["precision"].as_u64().unwrap_or(2);
     ensure!(precision <= 6, "Expected drawing precision between 0 and 6");
+    let precision = precision as usize;
     if let Some(notes) = resolved.get_mut("notes").and_then(Value::as_array_mut) {
-        for note in notes.iter_mut().filter(|note| note.is_array()) {
-            let mut line = String::new();
-            for fragment in note.as_array().unwrap() {
-                if let Some(text) = fragment.as_str() {
-                    line.push_str(text);
-                } else {
-                    let number = fragment
-                        .as_f64()
-                        .context("A drawing note fragment must be text or a dimension")?;
-                    use std::fmt::Write;
-                    write!(line, "{number:.precision$}", precision = precision as usize)?;
-                }
+        for (index, note) in notes.iter_mut().enumerate() {
+            resolve_text_fragments(project, note, precision)
+                .with_context(|| format!("drawing.notes[{index}]"))?;
+        }
+    }
+    for field in ["title", "material", "finish", "tolerance"] {
+        if let Some(entry) = resolved.get_mut(field) {
+            resolve_text_fragments(project, entry, precision)
+                .with_context(|| format!("drawing.{field}"))?;
+        }
+    }
+    if let Some(callouts) = resolved.get_mut("callouts").and_then(Value::as_array_mut) {
+        for (index, callout) in callouts.iter_mut().enumerate() {
+            if let Some(entry) = callout.get_mut("text") {
+                resolve_text_fragments(project, entry, precision)
+                    .with_context(|| format!("drawing.callouts[{index}].text"))?;
             }
-            *note = Value::String(line);
         }
     }
     crate::gears::annotate_drawing(&evaluated, &mut resolved)?;

@@ -94,6 +94,27 @@ fn width_revision_rebuilds_stock_marks_and_placements_while_the_drive_stays_fixe
             .unwrap()
         };
         assert_eq!(drawing("cross_tie_sheet")["number"], tie_mark);
+        let installation = drawing("conveyor_sheet");
+        for (index, detail) in [
+            (0, "drive_unit_sheet"),
+            (0, "tail_unit_sheet"),
+            (1, "frame_sheet"),
+            (1, "motor_install_sheet"),
+            (1, "tray_assembly_sheet"),
+            (1, "belt_sheet"),
+        ] {
+            let mark = drawing(detail)["number"].as_str().unwrap().to_owned();
+            assert!(
+                installation["notes"][index]
+                    .as_str()
+                    .unwrap()
+                    .contains(&mark)
+            );
+        }
+        assert_eq!(
+            drawing("drive_unit_sheet")["tolerance"],
+            format!("Assembly per CV-100-W{width}")
+        );
         let (_, frame) = assembly_sheet::prepare(&design, &model, &drawing("frame_sheet")).unwrap();
         assert_eq!(row(&frame["parts_list"], "cross_tie")["number"], tie_mark);
         let distance = model.check_report(&design, "roller_spacing").unwrap();

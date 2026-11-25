@@ -30,6 +30,48 @@ fn configuration_marks_use_local_dimensions_and_preserve_fractional_sizes() {
 }
 
 #[test]
+fn drawing_references_follow_the_target_mark_and_keep_the_authors_dimensions() {
+    let mut doc: Project = serde_json::from_value(json!({
+        "format":"cadex/1","units":"mm","parameters":{"size":90},
+        "parts":[
+            {"id":"body","parameters":{"size":24},"features":[{"id":"stock","op":"box","size":[24,16,8]}]},
+            {"id":"pin","parameters":{"size":1.25},"features":[{"id":"pin","op":"cylinder","diameter":"size","length":8}]}
+        ],
+        "drawings":[
+            {"id":"assembly_print","ref":"body","precision":1,"notes":[["Use ",{"drawing_number":"pin_detail"}," at ",{"expr":"size"}," mm."]],
+             "tolerance":["Fit per ",{"drawing_number":"pin_detail"}],"callouts":[{"text":["Match ",{"drawing_number":"pin_detail"}]}]},
+            {"id":"pin_detail","ref":"pin","number":["P-",{"expr":"size"}],"notes":[["Fit to ",{"drawing_number":"assembly_print"}]]}
+        ]
+    })).unwrap();
+    for (size, mark) in [(1.25, "P-1.25"), (2.5, "P-2.5")] {
+        doc.parts[1]["parameters"]["size"] = json!(size);
+        let assembly = project::resolve_drawing(&doc, &doc.drawings[0]).unwrap();
+        assert_eq!(assembly["notes"][0], format!("Use {mark} at 24.0 mm."));
+        assert_eq!(assembly["tolerance"], format!("Fit per {mark}"));
+        assert_eq!(assembly["callouts"][0]["text"], format!("Match {mark}"));
+        let pin = project::resolve_drawing(&doc, &doc.drawings[1]).unwrap();
+        assert_eq!(pin["number"], mark);
+        assert_eq!(pin["notes"][0], "Fit to assembly_print");
+    }
+    for (fragment, diagnostic) in [
+        (json!({"drawing_number":"missing"}), "missing"),
+        (json!({"drawing_number":34}), "drawing ID as text"),
+        (
+            json!({"drawing_number":"pin_detail","digits":2}),
+            "only drawing_number",
+        ),
+        (json!({"drawing":"pin_detail"}), "requires text"),
+    ] {
+        doc.drawings[0]["notes"][0][1] = fragment;
+        let error = project::resolve_drawing(&doc, &doc.drawings[0]).unwrap_err();
+        let message = format!("{error:#}");
+        for required in ["notes[0]", "fragment[1]", diagnostic] {
+            assert!(message.contains(required), "{message}");
+        }
+    }
+}
+
+#[test]
 fn one_project_dimension_drives_both_parts_the_mate_and_the_sheet() {
     let mut doc:Project=serde_json::from_value(json!({
         "format":"cadex/1","units":"mm","parameters":{"pilot":"shaft_d - clearance","clearance":0.2,"shaft_d":10},
