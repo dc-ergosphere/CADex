@@ -62,6 +62,39 @@ To save a pose, submit a command batch through `cadex apply`.
 [{"op":"parameter.set","assembly":"rotary_slide","name":"travel","value":0}]
 ```
 
+## Clearance through a slider's travel
+
+Add a named requirement to the project's `checks` array to verify a minimum gap over a continuous interval. This example covers 20 mm of take-up travel between a shaft and a guard.
+
+```json
+{
+  "id": "takeup_guard_gap",
+  "ref": "conveyor",
+  "metric": "travel_clearance_mm",
+  "first": "takeup/shaft",
+  "second": "guard",
+  "travel": {"slider": "takeup", "from_mm": 0, "to_mm": 20},
+  "minimum_mm": 0.5,
+  "max_evaluations": 257
+}
+```
+
+`first` and `second` name distinct leaf occurrences relative to `ref`. `slider` is the installed occurrence carrying the slider mate. For a nested stage it might be `left_station/takeup`. `from_mm` and `to_mm` are absolute joint coordinates, in increasing order and inside any joint limits. `minimum_mm` must be positive. These three dimensions accept numbers or expression objects such as `{"expr":"usable_stroke"}` in the checked assembly's parameter scope.
+
+The checker positions that one physical joint with the parts, datums, design parameters and other joint coordinates held at the project's pose. The moving leaf can sit inside the slider subassembly or on an instance mated to its moving chain. The other leaf must stay fixed. Other installations of the same subassembly stay at their own poses. Revolute drives, arbitrary parameter sweeps and pairs that both move or both stay fixed are outside this check's scope. For coupled motion use `sweep` and specify how finely to sample the driving parameter.
+
+At each tested position CADex measures minimum distance and overlap on the placed solids. It resolves the slider axis from the declared mate frames. For a joint displacement of L mm the relative displacement is L mm, so the distance between the solids can change by at most L mm. Given endpoint distances d₀ and d₁, the entire interval therefore has clearance at least (d₀ + d₁ − L) / 2, less the reported measurement margin. CADex subdivides the least proven interval first. The margin includes the maximum stored topology tolerance of each solid, 0.000001 mm for the native distance calculation, and floating-point rounding at the model's scale. The certificate concerns nominal B-rep geometry at that numerical precision. Manufacturing variation requires its own allowance in the model or the required gap.
+
+Use `cadex check-report PROJECT takeup_guard_gap` to inspect a requirement. The report includes the world axis, range, evaluation count, interval lower bound and closest observed position with world-space witness points. The observed minimum can exceed the true minimum between evaluated poses.
+
+| Status | Interpretation |
+| --- | --- |
+| `certified` | The lower bound covers the entire prescribed range and meets the required clearance. |
+| `failed` | A measured pose violates the gap beyond the measurement margin, or the solids have overlapping volume. |
+| `indeterminate` | A remaining interval straddles the requirement when the evaluation budget or floating-point subdivision limit is reached. Review the interval and the margin. A larger budget can resolve some cases. |
+
+`max_evaluations` counts both endpoints and defaults to 257. `validate`, `apply` (including `--preview`) and `package` require a certificate. On failure those commands exit nonzero and include a structured `check` field alongside the error, so a rejected preview still exposes the proposed geometry's witnesses. `check-report` completes successfully when it can inspect a requirement. Read its `result.status` for the outcome. Invalid paths, malformed checks and unsupported motion produce command errors.
+
 ## Bills of materials and interference
 
 ```sh

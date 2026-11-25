@@ -3,7 +3,11 @@ use anyhow::{Context, Result, ensure};
 use cadrum::{DVec3, SurfaceKind};
 use serde_json::{Value, json};
 
-fn occurrence<'a>(model: &'a Model, root: &'a str, path: &str) -> Result<(&'a str, Shape)> {
+pub(crate) fn occurrence<'a>(
+    model: &'a Model,
+    root: &'a str,
+    path: &str,
+) -> Result<(&'a str, Shape)> {
     let root_shape = model.shape(root)?;
     if let Ok(leaves) = model.leaves(root) {
         let leaf = leaves
@@ -56,6 +60,23 @@ pub fn clearance(model: &Model, assembly: &str, first: &str, second: &str) -> Re
     ensure!(first != second, "Specify two distinct occurrences");
     let (_, a) = occurrence(model, assembly, first)?;
     let (_, b) = occurrence(model, assembly, second)?;
+    let pair = solid_clearance(&a, &b)?;
+    Ok(
+        json!({"assembly":assembly, "first":first, "second":second, "distance_mm":pair.distance_mm,
+       "witness_first_mm":pair.witness_first_mm, "witness_second_mm":pair.witness_second_mm,
+       "intersection_volume_mm3":pair.intersection_volume_mm3}),
+    )
+}
+
+#[derive(Clone, Copy, serde::Serialize)]
+pub(crate) struct SolidClearance {
+    pub distance_mm: f64,
+    pub witness_first_mm: [f64; 3],
+    pub witness_second_mm: [f64; 3],
+    pub intersection_volume_mm3: f64,
+}
+
+pub(crate) fn solid_clearance(a: &Shape, b: &Shape) -> Result<SolidClearance> {
     let mut best = (f64::INFINITY, [0.; 3], [0.; 3]);
     for left in &a.0 {
         for right in &b.0 {
@@ -65,11 +86,17 @@ pub fn clearance(model: &Model, assembly: &str, first: &str, second: &str) -> Re
             }
         }
     }
-    let overlap = a.common_volume(&b).map_err(anyhow::Error::msg)?;
-    Ok(
-        json!({"assembly":assembly,"first":first,"second":second,"distance_mm":if overlap>0.{0.}else{best.0},
-        "witness_first_mm":best.1,"witness_second_mm":best.2,"intersection_volume_mm3":overlap}),
-    )
+    let overlap = a.common_volume(b).map_err(anyhow::Error::msg)?;
+    ensure!(
+        best.0.is_finite() && overlap.is_finite() && overlap >= 0.,
+        "Invalid solid clearance"
+    );
+    Ok(SolidClearance {
+        distance_mm: if overlap > 0. { 0. } else { best.0 },
+        witness_first_mm: best.1,
+        witness_second_mm: best.2,
+        intersection_volume_mm3: overlap,
+    })
 }
 
 pub fn surface(

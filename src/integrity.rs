@@ -4,6 +4,13 @@ use cadrum::Solid;
 use std::ffi::{CStr, c_char, c_void};
 
 unsafe extern "C" {
+    fn cadex_topology_tolerance(
+        bytes: *const u8,
+        length: usize,
+        tolerance: *mut f64,
+        message: *mut c_char,
+        capacity: usize,
+    ) -> bool;
     fn cadex_check_brep(
         bytes: *const u8,
         length: usize,
@@ -27,6 +34,28 @@ unsafe extern "C" {
         message: *mut c_char,
         capacity: usize,
     ) -> bool;
+}
+
+pub(crate) fn topology_tolerance(solid: &Solid) -> Result<f64> {
+    let bytes = brep(solid)?;
+    let mut tolerance = f64::NAN;
+    let mut message = [0 as c_char; 256];
+    // The input bytes and both output buffers remain live for this call.
+    let ok = unsafe {
+        cadex_topology_tolerance(
+            bytes.as_ptr(),
+            bytes.len(),
+            &mut tolerance,
+            message.as_mut_ptr(),
+            message.len(),
+        )
+    };
+    native_result(ok, &message)?;
+    ensure!(
+        tolerance.is_finite() && tolerance >= 0.,
+        "Invalid B-rep tolerance"
+    );
+    Ok(tolerance)
 }
 
 fn brep(solid: &Solid) -> Result<Vec<u8>> {

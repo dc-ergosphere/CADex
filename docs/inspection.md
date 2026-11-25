@@ -28,3 +28,16 @@ For the bundled fixture, changing `check_disc` can affect the `loaded_nest` suba
 
 - For an edit, start with `example_project` and send `[entry.example]` to `apply`. Each edit example uses a fresh copy of the project.
 - For a feature, add a part to `example_project`. Give its `features` array the preceding operations at `feature_contexts[entry.context]`, then append `entry.example`. The examples use these supporting features for machining, finishing and pattern operations.
+## Scalar design checks
+
+Use `expected` with an optional nonnegative `tolerance` for a nominal dimension. The default tolerance is 0.000001 in the metric's units. For a limit, supply an inclusive `minimum`, `maximum`, or both. A check uses one comparison form. Numeric requirements may use `{"expr":"roller_face"}` syntax to follow the checked part's or assembly's evaluated parameters, including project parameters.
+
+```json
+[
+  {"id":"roller_width","ref":"roller","metric":"z_mm","expected":{"expr":"roller_face"},"tolerance":0.01},
+  {"id":"return_gap","ref":"conveyor","metric":"clearance_mm","first":"return_belt","second":"tray","minimum":1.5},
+  {"id":"weight_budget","ref":"conveyor","metric":"mass_kg","maximum":25}
+]
+```
+
+`cadex check-report PROJECT ID` evaluates the named requirement and returns the actual measurement, resolved requirements and a `passed` or `failed` status. For `clearance_mm` it also gives the occurrence paths, closest points on the solids and intersection volume at the authored pose. Validation, edit previews and manufacturing packages enforce these requirements. Their failure envelopes include the evaluated record under `check`. For clearance over a slider's full travel, see `cadex guide assemblies`.

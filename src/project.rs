@@ -82,12 +82,70 @@ pub struct Model {
     objects: BTreeMap<String, Object>,
 }
 
-pub fn evaluated_spec(project: &Project, spec: &Value) -> Result<Value> {
+#[derive(Debug)]
+pub struct CheckFailure(pub Value);
+
+impl std::fmt::Display for CheckFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let r = &self.0;
+        let text = |key: &str| r[key].as_str().unwrap_or("?");
+        let name = text("id");
+        if text("metric") == "travel_clearance_mm" {
+            let sample = &r["closest_observed"];
+            write!(
+                f,
+                "Check {name} {} for {}: {} and {}, slider {}. Observed {} mm at {} mm, required minimum {} mm. Range lower bound {} mm, least proven interval {} mm ({})",
+                text("status"),
+                text("ref"),
+                text("first"),
+                text("second"),
+                text("slider"),
+                sample["distance_mm"],
+                sample["position_mm"],
+                r["minimum_mm"],
+                r["lower_bound_mm"],
+                r["least_proven_interval_mm"],
+                text("reason")
+            )
+        } else if r.get("minimum").is_some() || r.get("maximum").is_some() {
+            write!(
+                f,
+                "Check {name} on {}: measured {} {}",
+                text("ref"),
+                r["actual"],
+                text("metric")
+            )?;
+            if r["metric"] == "clearance_mm" {
+                write!(f, " between {} and {}", text("first"), text("second"))?;
+            }
+            if let Some(lo) = r.get("minimum") {
+                write!(f, ", required minimum {lo}")?;
+            }
+            if let Some(hi) = r.get("maximum") {
+                write!(f, ", required maximum {hi}")?;
+            }
+            Ok(())
+        } else {
+            write!(
+                f,
+                "Check {name}: measured {}, expected {} ± {}",
+                r["actual"], r["expected"], r["tolerance"]
+            )
+        }
+    }
+}
+impl std::error::Error for CheckFailure {}
+
+fn parameter_scope(project: &Project, spec: &Value) -> Result<Value> {
     let global = crate::parameters::resolve(
         &Default::default(),
         Some(&Value::Object(project.parameters.clone())),
     )?;
-    let local = crate::parameters::resolve(global.as_object().unwrap(), spec.get("parameters"))?;
+    crate::parameters::resolve(global.as_object().unwrap(), spec.get("parameters"))
+}
+
+pub fn evaluated_spec(project: &Project, spec: &Value) -> Result<Value> {
+    let local = parameter_scope(project, spec)?;
     let mut result = crate::parameters::substitute(spec, &local)?;
     result["parameters"] = local;
     Ok(result)
@@ -389,60 +447,133 @@ impl Model {
         assemblies::inspect_interferences(self.leaves(name)?, &self.definitions(), 1e-6)
             .map_err(anyhow::Error::msg)
     }
-    pub fn checks(&self, p: &Project) -> Result<Vec<Value>> {
-        let mut results = vec![];
-        for c in &p.checks {
-            let name = id(c)?;
-            let object = c["ref"].as_str().context("Expected check ref")?;
-            let m = self.shape(object)?.measurements();
-            let metric = c["metric"].as_str().context("Expected check metric")?;
-            let actual = match metric {
-                "x_mm" | "y_mm" | "z_mm" => m["size_mm"][usize::from(metric.as_bytes()[0] - b'x')]
-                    .as_f64()
-                    .unwrap(),
-                "volume_mm3" | "area_mm2" | "solids" => m[metric].as_f64().unwrap(),
-                "interferences" => self
-                    .clashes(object)?
-                    .as_array()
-                    .context("Expected interference list")?
-                    .len() as f64,
-                "clearance_mm" => crate::inspection::clearance(
+    fn evaluate_check(&self, p: &Project, c: &Value) -> Result<Value> {
+        let name = id(c)?;
+        let object = c["ref"].as_str().context("Expected check ref")?;
+        let metric = c["metric"].as_str().context("Expected check metric")?;
+        let subject = p
+            .parts
+            .iter()
+            .chain(&p.assemblies)
+            .find(|s| s["id"] == object)
+            .with_context(|| format!("Unknown object {object}"))?;
+        let c = crate::parameters::substitute(c, &parameter_scope(p, subject)?)?;
+        if metric == "travel_clearance_mm" {
+            return crate::travel_clearance::report(p, self, &c);
+        }
+        let mut report = json!({"id":name,"metric":metric,"ref":object});
+        let m = self.shape(object)?.measurements();
+        let actual = match metric {
+            "x_mm" | "y_mm" | "z_mm" => m["size_mm"][usize::from(metric.as_bytes()[0] - b'x')]
+                .as_f64()
+                .unwrap(),
+            "volume_mm3" | "area_mm2" | "solids" => m[metric].as_f64().unwrap(),
+            "interferences" => self
+                .clashes(object)?
+                .as_array()
+                .context("Expected interference list")?
+                .len() as f64,
+            "clearance_mm" => {
+                let geometry = crate::inspection::clearance(
                     self,
                     object,
                     c["first"].as_str().context("Expected first occurrence")?,
                     c["second"].as_str().context("Expected second occurrence")?,
-                )?["distance_mm"]
+                )?;
+                let distance = geometry["distance_mm"]
                     .as_f64()
-                    .context("Invalid clearance")?,
-                "mass_kg" => crate::mass::properties(p, self, object)?["mass_kg"]
-                    .as_f64()
-                    .context("Invalid mass")?,
-                "cylindrical_face_count" => {
-                    let d = c["diameter_mm"].as_f64().context("Expected diameter_mm")?;
-                    m["cylindrical_faces"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .filter(|face| (face["diameter_mm"].as_f64().unwrap() - d).abs() < 1e-6)
-                        .count() as f64
-                }
-                _ => bail!("Unknown check metric {metric}"),
-            };
-            let expected = c["expected"]
+                    .context("Invalid clearance")?;
+                report["first"] = c["first"].clone();
+                report["second"] = c["second"].clone();
+                report["geometry"] = geometry;
+                distance
+            }
+            "mass_kg" => crate::mass::properties(p, self, object)?["mass_kg"]
                 .as_f64()
-                .context("Expected a numeric expected value")?;
-            let tol = match c.get("tolerance") {
-                Some(v) => v.as_f64().context("Expected numeric tolerance")?,
-                None => 1e-6,
-            };
-            ensure!(tol >= 0., "Negative tolerance on {name}");
+                .context("Invalid mass")?,
+            "cylindrical_face_count" => {
+                let d = c["diameter_mm"].as_f64().context("Expected diameter_mm")?;
+                m["cylindrical_faces"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|face| (face["diameter_mm"].as_f64().unwrap() - d).abs() < 1e-6)
+                    .count() as f64
+            }
+            _ => bail!("Unknown check metric {metric}"),
+        };
+        report["actual"] = json!(actual);
+        let number = |key: &str| {
+            c.get(key)
+                .map(|v| {
+                    v.as_f64()
+                        .with_context(|| format!("Expected numeric {key}"))
+                })
+                .transpose()
+        };
+        let minimum = number("minimum")?;
+        let maximum = number("maximum")?;
+        let pass = if minimum.is_some() || maximum.is_some() {
             ensure!(
-                (actual - expected).abs() <= tol,
-                "Check {name}: measured {actual}, expected {expected} ± {tol}"
+                c.get("expected").is_none() && c.get("tolerance").is_none(),
+                "Use either minimum/maximum or expected/tolerance"
             );
-            results.push(json!({"id":name,"actual":actual,"expected":expected,"tolerance":tol}));
-        }
-        Ok(results)
+            ensure!(
+                !matches!((minimum,maximum),(Some(lo),Some(hi)) if lo>hi),
+                "minimum exceeds maximum"
+            );
+            if let Some(lo) = minimum {
+                report["minimum"] = json!(lo);
+            }
+            if let Some(hi) = maximum {
+                report["maximum"] = json!(hi);
+            }
+            minimum.is_none_or(|lo| actual >= lo) && maximum.is_none_or(|hi| actual <= hi)
+        } else {
+            let expected =
+                number("expected")?.context("Expected numeric expected, minimum or maximum")?;
+            let tol = number("tolerance")?.unwrap_or(1e-6);
+            ensure!(tol >= 0., "Negative tolerance on {name}");
+            report["expected"] = json!(expected);
+            report["tolerance"] = json!(tol);
+            (actual - expected).abs() <= tol
+        };
+        report["status"] = json!(if pass { "passed" } else { "failed" });
+        Ok(report)
+    }
+
+    /// Evaluate a named requirement without enforcing the outcome. Invalid
+    /// inputs still return an error; a geometric failure returns its evidence.
+    pub fn check_report(&self, p: &Project, name: &str) -> Result<Value> {
+        let c = p
+            .checks
+            .iter()
+            .find(|c| c["id"] == name)
+            .with_context(|| format!("Unknown check {name}"))?;
+        self.evaluate_check(p, c)
+            .with_context(|| format!("Check {name}"))
+    }
+
+    pub fn checks(&self, p: &Project) -> Result<Vec<Value>> {
+        p.checks
+            .iter()
+            .map(|c| {
+                let name = id(c)?;
+                let report = self
+                    .evaluate_check(p, c)
+                    .with_context(|| format!("Check {name}"))?;
+                match report["status"].as_str() {
+                    Some("certified") => Ok(report),
+                    Some("passed") if report.get("expected").is_some() => {
+                        // Keep the existing successful scalar validation record.
+                        Ok(json!({"id":name,"actual":report["actual"],"expected":report["expected"],
+                            "tolerance":report["tolerance"]}))
+                    }
+                    Some("passed") => Ok(report),
+                    _ => Err(CheckFailure(report).into()),
+                }
+            })
+            .collect()
     }
 }
 

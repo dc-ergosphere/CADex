@@ -10,6 +10,7 @@
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Solid.hxx>
+#include <algorithm>
 #include <cstdio>
 #include <cmath>
 #include <exception>
@@ -87,6 +88,16 @@ extern "C" bool cadex_distance(const unsigned char* a, std::size_t a_len,
         const gp_Pnt& q = measure.PointOnShape2(1);
         p.Coord(result[1], result[2], result[3]);
         q.Coord(result[4], result[5], result[6]);
+    });
+}
+
+extern "C" bool cadex_topology_tolerance(const unsigned char* bytes, std::size_t length,
+                                         double* tolerance, char* message, std::size_t capacity) noexcept {
+    return run_occt(message, capacity, [&] {
+        const TopoDS_Solid solid = read_solid(bytes, length);
+        *tolerance = std::max({BRep_Tool::MaxTolerance(solid, TopAbs_VERTEX),
+                               BRep_Tool::MaxTolerance(solid, TopAbs_EDGE),
+                               BRep_Tool::MaxTolerance(solid, TopAbs_FACE)});
     });
 }
 
