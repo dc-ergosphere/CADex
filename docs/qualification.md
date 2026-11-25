@@ -34,6 +34,10 @@ Imports of two externally generated assemblies recovered a shared bar, a repeate
 - A near-zero cone tip triggered an upstream constructor abort. The replacement uses a checked revolved section. A subprocess test requires a structured error for the pathological input and verifies that pointed and truncated cones remain valid.
 - An independent Chromium session exercised rendering, pointer selection, resolution of a clicked point against the native solid, and automatic model refresh after a width edit. Run `node --experimental-websocket tests/browser.mjs` with Node 20 and Chrome installed. Set `CADEX_EXE` and `BROWSER_EXE` to select executables.
 
+The 1.0.1 viewer was exercised in Chrome with both WebGL2 and the Canvas 2D software renderer. An exported fixture opened directly from disk with browser networking disabled. The tests drove orbit, pan, zoom, fit, shading and wireframe, then hid the disc to expose the pocket. A 64 × 40 pixel drag translated the image by that exact amount. Fit restored the original capture. A pick on an isolated pin in perspective resolved to its cylindrical CAD face within 0.0007 mm. A separate PNG read-back test checks a native Rust top view against the expected image coordinates of four real through holes.
+
+A gear-train capture exposed a face-identity error where patterned teeth shared the kernel's underlying face pointer across distinct placements. The corrected scene retains all 687 placed faces across seven components, 55,958 triangles and 1,995 topological edges. In Chrome, a pick on an isolated input gear resolved to tooth flank 85 within 0.0022 mm of the native surface. Browser checks can be repeated with `CADEX_VIEWER_RENDERER=webgl2` or `canvas2d`. Set `CADEX_SCREENSHOTS` to keep the images and measurements.
+
 ## Project and CLI integrity
 
 The CLI checks revision hashes against the exact source bytes. A package preserves those bytes in `design.json`, including any UTF-8 BOM, so its SHA-256 matches `manifest.source_revision`. A packaged design can be inspected and edited against the revision recorded in its manifest.

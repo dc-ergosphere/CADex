@@ -28,6 +28,33 @@ fn json_body(response: String) -> Value {
     serde_json::from_str(response.split_once("\r\n\r\n").unwrap().1).unwrap()
 }
 #[test]
+fn view_opens_the_main_assembly_and_exposes_a_local_url_for_automation() {
+    let temp = tempfile::tempdir().unwrap();
+    let project = temp.path().join("fixture.json");
+    fs::write(&project, include_bytes!("../examples/fixture.json")).unwrap();
+    let mut process = Running(
+        Command::new(env!("CARGO_BIN_EXE_cadex"))
+            .arg("view")
+            .arg(project)
+            .arg("--no-open")
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut line = String::new();
+    BufReader::new(process.0.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let reply: Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(reply["result"]["object"], "inspection_fixture");
+    let host = reply["result"]["url"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("http://")
+        .unwrap();
+    assert!(request(host, "GET", "/", "").contains("upper/disc"));
+}
+#[test]
 fn selection_expires_on_rebuild_and_last_good_view_survives_an_invalid_edit() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("p.json");

@@ -28,6 +28,7 @@ try {
         Copy-Item -LiteralPath $fixture.FullName -Destination $fixtureDir
     }
     $notice = [IO.Directory]::CreateDirectory((Join-Path $bundle 'third-party')).FullName
+    Copy-Item -LiteralPath (Join-Path $repo 'third-party\atk-mesh-LICENSE.txt') -Destination $notice
     $sdk = if ($env:OCCT_ROOT) { $env:OCCT_ROOT } else {
         (Get-ChildItem -LiteralPath $TargetDir -Directory -Filter 'occt-*windows_msvc_MD' | Select-Object -First 1).FullName
     }
@@ -54,9 +55,13 @@ Open PowerShell in this directory and run
 
   .\cadex.exe --help
   .\cadex.exe validate examples\fixture.json
-  .\cadex.exe watch examples\fixture.json inspection_fixture
+  .\cadex.exe view examples\fixture.json inspection_fixture
 
-Open the URL printed by watch. Ctrl+C closes the server.
+The view opens in your browser. Ctrl+C closes the server.
+For a 3D image without opening a browser, run
+
+  .\cadex.exe capture examples\gear_train.json train gears.png --mode edges
+
 To generate the fixture's STEP files, drawings and BOMs, run
 
   .\cadex.exe package examples\fixture.json fixture-package
@@ -70,6 +75,16 @@ Agent instructions are in .agents\skills\cadex\SKILL.md.
     $exe = Join-Path $bundle 'cadex.exe'
     & $exe validate (Join-Path $bundle 'examples\plate.json') | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Bundled executable smoke test failed' }
+    $modelCheck = Join-Path $stage 'verify-viewer.html'
+    & $exe export (Join-Path $bundle 'examples\plate.json') plate $modelCheck | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Bundled interactive model export failed' }
+    $viewer = [IO.File]::ReadAllText($modelCheck)
+    $script = [IO.File]::ReadAllText((Join-Path $repo 'src\viewer.js'))
+    $template = [IO.File]::ReadAllText((Join-Path $repo 'src\viewer.html'))
+    $split = $template.Replace('VIEWER_SCRIPT',$script).Replace('MODEL_NAME','plate') -csplit 'MODEL_DATA',2
+    if ($split.Count -ne 2 -or !$viewer.StartsWith($split[0]) -or !$viewer.EndsWith($split[1])) {
+        throw 'Bundled executable contains different viewer assets from this source tree'
+    }
     $tempZip = Join-Path $stage 'release.zip'
     # Registry source archives may give licence files a Unix-epoch timestamp.
     # ZIP represents years 1980 through 2107. Change only the staged copies.
@@ -83,7 +98,7 @@ Agent instructions are in .agents\skills\cadex\SKILL.md.
     $opened = [IO.Compression.ZipFile]::OpenRead($tempZip)
     try {
         $entries = @($opened.Entries | ForEach-Object { $_.FullName.Replace('\','/') })
-        foreach ($entry in @('cadex.exe','START-HERE.txt','.agents/skills/cadex/SKILL.md','examples/fixture.json','docs/step.md','tests/fixtures/freecad-nested.step','third-party/OCCT_LGPL_EXCEPTION.txt')) {
+        foreach ($entry in @('cadex.exe','START-HERE.txt','.agents/skills/cadex/SKILL.md','examples/fixture.json','docs/step.md','docs/viewer.md','tests/fixtures/freecad-nested.step','third-party/OCCT_LGPL_EXCEPTION.txt','third-party/atk-mesh-LICENSE.txt')) {
             if ($entries -cnotcontains "$base/$entry") { throw "Release archive missing $entry" }
         }
     } finally { $opened.Dispose() }

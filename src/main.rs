@@ -30,6 +30,33 @@ struct Cli {
 enum Command {
     /// Create an empty millimetre-based project.
     Init { project: PathBuf },
+    /// Open a live, interactive 3D view. With no object, show the largest root assembly.
+    View {
+        project: PathBuf,
+        object: Option<String>,
+        #[arg(long, default_value_t = 0)]
+        port: u16,
+        /// Print the local URL without opening a browser.
+        #[arg(long)]
+        no_open: bool,
+    },
+    /// Render an orthographic 3D view to PNG in the native Rust process.
+    Capture {
+        project: PathBuf,
+        object: String,
+        output: PathBuf,
+        #[arg(long, value_enum, default_value = "iso")]
+        view: cadex::capture::View,
+        #[arg(long, value_enum, default_value = "shaded")]
+        mode: cadex::capture::Mode,
+        #[arg(long, default_value_t = 1024)]
+        width: u32,
+        #[arg(long, default_value_t = 768)]
+        height: u32,
+        /// Show only this occurrence path or subassembly.
+        #[arg(long)]
+        occurrence: Option<String>,
+    },
     /// Review a live model in the browser; read the latest picked occurrence at /selection.
     Watch {
         project: PathBuf,
@@ -74,7 +101,7 @@ enum Command {
     },
     /// Read bundled authoring documentation.
     Guide {
-        #[arg(default_value="overview",value_parser=["overview","parts","assemblies","drawings","fabrication","gears","inspection","step"])]
+        #[arg(default_value="overview",value_parser=["overview","parts","assemblies","drawings","fabrication","gears","inspection","step","viewer"])]
         topic: String,
     },
     /// Measure a developed sheet-metal blank and optionally export its flat DXF.
@@ -312,11 +339,17 @@ fn package(
     fs::create_dir_all(parent(out))?;
     let staging = tempfile::tempdir_in(parent(out))?;
     let dir = staging.path();
-    for sub in ["models", "sheets", "bom"] {
+    for sub in ["models", "sheets", "bom", "views"] {
         fs::create_dir(dir.join(sub))?;
     }
     for id in m.ids() {
         export(p, m, id, &dir.join("models").join(format!("{id}.step")))?;
+    }
+    let mut views = BTreeMap::new();
+    for id in cadex::design_tree::roots(p)? {
+        let relative = format!("views/{id}.html");
+        cadex::viewer::write(m, id, &dir.join(&relative))?;
+        views.insert(id, relative);
     }
     let mut flat_patterns = BTreeMap::new();
     for part in &p.parts {
@@ -379,7 +412,7 @@ fn package(
     }
     fs::write(dir.join("design.json"), source_bytes)?;
     let mut files = BTreeMap::new();
-    for folder in ["", "models", "sheets", "bom", "flats", "cuts"] {
+    for folder in ["", "models", "sheets", "bom", "flats", "cuts", "views"] {
         if !dir.join(folder).is_dir() {
             continue;
         }
@@ -407,7 +440,7 @@ fn package(
             (obj["id"].as_str().unwrap(), ids)
         })
         .collect();
-    let manifest = json!({"cadex_version":env!("CARGO_PKG_VERSION"),"source_revision":revision,"validation":validation,"drawing_coverage":sheets,"flat_patterns":flat_patterns,"sha256":files});
+    let manifest = json!({"cadex_version":env!("CARGO_PKG_VERSION"),"source_revision":revision,"validation":validation,"drawing_coverage":sheets,"views":views,"flat_patterns":flat_patterns,"sha256":files});
     fs::write(
         dir.join("manifest.json"),
         serde_json::to_vec_pretty(&manifest)?,
@@ -418,6 +451,15 @@ fn package(
 fn execute(cmd: Command) -> Result<Value> {
     use Command::*;
     let path = match &cmd {
+        View {
+            project,
+            object,
+            port,
+            no_open,
+        } => {
+            cadex::watch::view(project.clone(), object.clone(), *port, !no_open)?;
+            return Ok(json!({}));
+        }
         Catalog => return Ok(cadex::design_tree::catalog()),
         History { project } => return cadex::history::list(project),
         Restore {
@@ -474,6 +516,7 @@ fn execute(cmd: Command) -> Result<Value> {
                 "gears" => include_str!("../docs/gears.md"),
                 "inspection" => include_str!("../docs/inspection.md"),
                 "step" => include_str!("../docs/step.md"),
+                "viewer" => include_str!("../docs/viewer.md"),
                 _ => include_str!("../README.md"),
             };
             return Ok(json!({"topic":topic, "markdown":markdown}));
@@ -494,6 +537,7 @@ fn execute(cmd: Command) -> Result<Value> {
             );
         }
         ImportStep { project, .. }
+        | Capture { project, .. }
         | Sweep { project, .. }
         | Probe { project, .. }
         | Flat { project, .. }
@@ -570,6 +614,46 @@ fn execute(cmd: Command) -> Result<Value> {
     }
     let m = Model::build(&p)?;
     match cmd {
+        Capture {
+            object,
+            output,
+            view,
+            mode,
+            width,
+            height,
+            occurrence,
+            project,
+        } => {
+            ensure!(
+                output
+                    .extension()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|s| s.eq_ignore_ascii_case("png")),
+                "3D capture output must have a .png extension"
+            );
+            if let Ok(existing) = output.canonicalize() {
+                ensure!(
+                    existing != project.canonicalize()?,
+                    "Output would overwrite project"
+                );
+            }
+            fs::create_dir_all(parent(&output))?;
+            let mut file = NamedTempFile::new_in(parent(&output))?;
+            let picture = cadex::capture::write(
+                &m,
+                &object,
+                &cadex::capture::Options {
+                    view,
+                    mode,
+                    width,
+                    height,
+                    occurrence,
+                },
+                &mut file,
+            )?;
+            file.persist(&output)?;
+            Ok(json!({"output":output,"id":object,"revision":rev,"capture":picture}))
+        }
         Tree { id, .. } => cadex::design_tree::tree(&p, &m, id.as_deref()),
         Profile {
             project,

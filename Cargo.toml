@@ -1,10 +1,11 @@
 [package]
 name = "cadex"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 description = "Agent-native mechanical CAD with parametric solids, assemblies and factory drawings"
-include = ["Cargo.toml", "Cargo.lock", "build.rs", "README.md", "src/**", "native/**", "docs/*.md", "examples/*.json", "tests/**/*.rs", "tests/fixtures/*.step", "tests/browser.mjs", "scripts/package-windows.ps1", ".agents/skills/cadex/SKILL.md"]
+include = ["Cargo.toml", "Cargo.lock", "build.rs", "README.md", "src/**", "native/**", "third-party/**", "docs/*.md", "examples/*.json", "tests/**/*.rs", "tests/fixtures/*.step", "tests/browser.mjs", "scripts/package-windows.ps1", ".agents/skills/cadex/SKILL.md"]
 [dependencies]
+png = "0.17.16"
 tiny_http = "0.12"
 dxf = "0.6.2"
 base64 = "0.22"

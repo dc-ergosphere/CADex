@@ -75,6 +75,20 @@ struct Definition<'a> {
     dependencies: BTreeSet<&'a str>,
 }
 
+/// Top-level designs that can be opened individually in a manufacturing package.
+pub fn roots(p: &Project) -> Result<Vec<&str>> {
+    let definitions = definitions(p)?;
+    let inputs: BTreeSet<_> = definitions
+        .values()
+        .flat_map(|d| d.dependencies.iter().copied())
+        .collect();
+    Ok(definitions
+        .keys()
+        .copied()
+        .filter(|id| !inputs.contains(id))
+        .collect())
+}
+
 fn definitions(p: &Project) -> Result<BTreeMap<&str, Definition<'_>>> {
     let mut definitions = BTreeMap::new();
     for part in &p.parts {

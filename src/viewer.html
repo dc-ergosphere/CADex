@@ -1,12 +1,537 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MODEL_NAME · CADex</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#eef1f3;color:#172a32;font:15px Inter,system-ui,sans-serif}header,footer{position:absolute;left:24px;right:24px;display:flex;align-items:center;justify-content:space-between;gap:16px}header{top:20px}footer{bottom:20px;font-size:13px}h1{font-size:20px;margin:0}canvas{width:100vw;height:100dvh;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}button,select{background:white;color:inherit;border:1px solid #a8b6bc;border-radius:5px;padding:7px;font:inherit}nav{display:flex;gap:6px}output{font-variant-numeric:tabular-nums}
-aside{position:absolute;right:24px;bottom:56px;padding:14px;background:#fff;border:1px solid #a8b6bc;border-radius:6px;max-width:min(380px,90vw)}aside strong,aside span{display:block;margin:0 0 8px}aside span{color:#495e67;font-variant-numeric:tabular-nums}
-</style>
-<canvas aria-label="Interactive mechanical model. Drag to orbit and scroll to zoom."></canvas>
-<header><h1>MODEL_NAME</h1><nav><select aria-label="Orientation"><option>Isometric</option><option>Top</option><option>Front</option><option>Right</option></select><button id="fit">Fit</button></nav></header>
-<aside hidden><strong id="occurrence"></strong><span id="coords"></span><button id="copy">Copy selection</button></aside>
-<footer><span>Click to select · Drag to orbit · Scroll to zoom</span><output></output></footer>
-<script>const data=MODEL_DATA;</script><script>VIEWER_SCRIPT</script></html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta name="theme-color" content="#171b20" />
+        <title>MODEL_NAME · CADex</title>
+        <style>
+            :root {
+                color-scheme: dark;
+                font:
+                    13px Inter,
+                    "Segoe UI",
+                    system-ui,
+                    sans-serif;
+                color: #e1e8eb;
+                background: #1a2026;
+                --surface: #222a32;
+                --line: #39434c;
+                --dim: #aab6bf;
+                --accent: #a7d9d2;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+            }
+            main {
+                height: 100vh;
+                height: 100dvh;
+                display: grid;
+                grid-template-rows: auto minmax(0, 1fr) auto;
+                overflow: hidden;
+            }
+            button,
+            select,
+            input {
+                font: inherit;
+                color: inherit;
+            }
+            button,
+            select {
+                min-height: 33px;
+                padding: 6px 11px;
+                background: transparent;
+                border: 1px solid transparent;
+                border-radius: 5px;
+                cursor: pointer;
+            }
+            button:hover,
+            select:hover {
+                background: #39434c;
+            }
+            button:disabled {
+                opacity: 0.42;
+                cursor: default;
+            }
+            button:focus-visible,
+            select:focus-visible,
+            input:focus-visible,
+            canvas:focus-visible {
+                outline: 2px solid #8ec9c5;
+                outline-offset: 2px;
+            }
+            button[aria-pressed="true"],
+            button[aria-expanded="true"] {
+                background: #334846;
+                border-color: #4b6965;
+                color: #d3f3ef;
+            }
+            [hidden] {
+                display: none !important;
+            }
+            header,
+            footer {
+                position: relative;
+                z-index: 2;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                background: #171c21;
+            }
+            header {
+                padding: 11px 18px;
+                border-bottom: 1px solid var(--line);
+            }
+            .identity {
+                min-width: 0;
+                display: flex;
+                align-items: center;
+                gap: 13px;
+                margin-right: auto;
+            }
+            .brand {
+                font-size: 19px;
+                font-weight: 700;
+                letter-spacing: -1px;
+                color: #e1eeeb;
+            }
+            header h1 {
+                font-size: 14px;
+                font-weight: 550;
+                letter-spacing: 0.01em;
+                margin: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .model {
+                border-left: 1px solid var(--line);
+                padding-left: 13px;
+                min-width: 0;
+            }
+            .connection {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                margin-top: 2px;
+                color: var(--dim);
+                font-size: 10px;
+                letter-spacing: 0.025em;
+            }
+            #connection-dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #81929e;
+            }
+            #connection-dot[data-state="live"] {
+                background: #85c8b2;
+            }
+            #connection-dot[data-state="error"] {
+                background: #e6ad6e;
+            }
+            .segmented,
+            .view-controls {
+                display: flex;
+                align-items: center;
+                gap: 2px;
+                padding: 3px;
+                border: 1px solid var(--line);
+                background: #20262d;
+                border-radius: 7px;
+            }
+            .segmented button {
+                font-size: 12px;
+            }
+            #objects-open {
+                border: 1px solid var(--line);
+                font-size: 12px;
+            }
+            #stage {
+                position: relative;
+                min-width: 0;
+                min-height: 0;
+                background: radial-gradient(ellipse at 50% 46%, #252d34 0%, #1a2026 77%);
+            }
+            canvas {
+                display: block;
+                width: 100%;
+                height: 100%;
+                touch-action: none;
+                cursor: grab;
+                outline-offset: -3px !important;
+            }
+            canvas:active {
+                cursor: grabbing;
+            }
+            .view-controls {
+                position: absolute;
+                bottom: 16px;
+                left: 50%;
+                transform: translateX(-50%);
+                box-shadow: 0 5px 20px #0004;
+                z-index: 1;
+            }
+            .view-controls select {
+                max-width: 134px;
+                font-size: 12px;
+                min-width: 0;
+            }
+            select option {
+                background: #20262d;
+            }
+            #fit {
+                border-left: 1px solid var(--line);
+                border-radius: 0 4px 4px 0;
+            }
+            #gizmo {
+                position: absolute;
+                top: 12px;
+                right: 18px;
+                width: 98px;
+                height: 98px;
+                pointer-events: none;
+            }
+            .axis,
+            .axis-line {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+            }
+            .axis {
+                display: grid;
+                place-items: center;
+                pointer-events: auto;
+                border-radius: 50%;
+                width: 23px;
+                height: 23px;
+                min-height: 0;
+                padding: 0;
+                border: 1px solid currentColor;
+                font:
+                    600 10px "Segoe UI",
+                    sans-serif;
+                background: #263039;
+                color: var(--axis);
+            }
+            .axis:hover,
+            .axis[aria-pressed="true"] {
+                background: var(--axis);
+                color: #162027;
+            }
+            .axis-line {
+                transform-origin: left;
+                height: 1px;
+                background: var(--axis);
+                opacity: 0.7;
+                pointer-events: none;
+            }
+            .axis[data-rear="true"] {
+                background: #1d252c;
+                color: color-mix(in srgb, var(--axis), #607078 40%);
+            }
+            #objects-panel,
+            #selection,
+            #notice {
+                position: absolute;
+                z-index: 2;
+                background: #1e252ced;
+                border: 1px solid #45515b;
+                border-radius: 8px;
+                box-shadow: 0 10px 30px #0004;
+            }
+            #objects-panel {
+                left: 16px;
+                top: 16px;
+                width: min(300px, calc(100% - 32px));
+                max-height: calc(100% - 86px);
+                display: flex;
+                flex-direction: column;
+                padding: 12px;
+                gap: 10px;
+            }
+            .heading,
+            .row,
+            .tools {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+            }
+            .heading {
+                justify-content: space-between;
+                font-weight: 600;
+            }
+            .heading button {
+                min-height: 25px;
+                font-size: 12px;
+                padding: 3px 6px;
+                color: var(--dim);
+            }
+            #objects-search {
+                background: #171e25;
+                width: 100%;
+                padding: 8px 10px;
+                border: 1px solid var(--line);
+                border-radius: 4px;
+            }
+            .tools {
+                justify-content: space-between;
+                color: var(--dim);
+                font-size: 11px;
+            }
+            .tools button,
+            .small {
+                min-height: 27px;
+                border: 1px solid var(--line);
+                font-size: 11px;
+                padding: 3px 7px;
+            }
+            #objects-list {
+                overflow: auto;
+                min-height: 0;
+                scrollbar-width: thin;
+            }
+            .row {
+                padding: 7px 0;
+                border-top: 1px solid #39434c80;
+            }
+            .row label {
+                min-width: 0;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex: 1;
+                cursor: pointer;
+            }
+            .row input {
+                accent-color: #92c4be;
+            }
+            .swatch {
+                width: 8px;
+                height: 8px;
+                flex: none;
+                border-radius: 2px;
+            }
+            .path {
+                display: block;
+                overflow-wrap: anywhere;
+                font-size: 12px;
+            }
+            .part {
+                display: block;
+                font-size: 10px;
+                color: var(--dim);
+                margin-top: 2px;
+            }
+            .row input:not(:checked) ~ span {
+                opacity: 0.5;
+            }
+            #selection {
+                padding: 12px 14px;
+                right: 16px;
+                bottom: 16px;
+                max-width: min(280px, calc(100% - 32px));
+                font-variant-numeric: tabular-nums;
+            }
+            #selection .heading {
+                gap: 18px;
+                margin-bottom: 7px;
+            }
+            #occurrence {
+                display: block;
+                overflow-wrap: anywhere;
+            }
+            #coords,
+            #face-index {
+                display: block;
+                color: var(--dim);
+                font-size: 12px;
+                margin: 5px 0;
+            }
+            #copy {
+                margin-top: 4px;
+            }
+            #notice {
+                top: 12px;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 8px 12px;
+                color: #ffd5a3;
+                max-width: min(85%, 560px);
+                font-size: 12px;
+            }
+            footer {
+                flex-wrap: wrap;
+                justify-content: space-between;
+                padding: 7px 18px;
+                border-top: 1px solid var(--line);
+                font-size: 11px;
+                color: var(--dim);
+                font-variant-numeric: tabular-nums;
+            }
+            footer .metrics {
+                display: flex;
+                align-items: center;
+                gap: 11px;
+            }
+            output {
+                color: #dbe5e9;
+                font-size: 12px;
+            }
+            @media (max-width: 850px) {
+                #selection {
+                    bottom: 65px;
+                }
+                .hint {
+                    display: none;
+                }
+            }
+            @media (max-width: 600px) {
+                header {
+                    gap: 6px;
+                    padding: 8px 10px;
+                    flex-wrap: wrap;
+                }
+                .identity {
+                    flex: 1 1 calc(100% - 110px);
+                    order: 0;
+                }
+                .segmented {
+                    order: 2;
+                }
+                #objects-open {
+                    order: 1;
+                }
+                .segmented button {
+                    min-height: 29px;
+                    padding: 3px 11px;
+                }
+                .view-controls {
+                    bottom: 9px;
+                }
+                .view-controls select {
+                    max-width: 120px;
+                    padding-inline: 5px;
+                }
+                footer {
+                    padding: 7px 10px;
+                }
+                #gizmo {
+                    top: 3px;
+                    right: 6px;
+                    transform: scale(0.84);
+                    transform-origin: top right;
+                }
+                #objects-panel {
+                    top: 8px;
+                    left: 8px;
+                    width: min(300px, calc(100% - 16px));
+                }
+                #selection {
+                    right: 8px;
+                    bottom: 63px;
+                }
+            }
+            @media (max-height: 440px) {
+                #viewport {
+                    height: calc(100% - 48px);
+                }
+                .view-controls {
+                    bottom: 3px;
+                }
+                .connection,
+                footer .hint {
+                    display: none;
+                }
+                header {
+                    padding-block: 4px;
+                }
+                #objects-panel {
+                    top: 4px;
+                    max-height: calc(100% - 10px);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main aria-label="CADex model viewer">
+            <header>
+                <div class="identity">
+                    <span class="brand">CADex</span>
+                    <div class="model">
+                        <h1>MODEL_NAME</h1>
+                        <div class="connection">
+                            <i id="connection-dot" aria-hidden="true"></i><span id="connection"></span>
+                        </div>
+                    </div>
+                </div>
+                <nav class="segmented" aria-label="Display mode">
+                    <button data-render-mode="solid" aria-pressed="false">Solid</button>
+                    <button data-render-mode="edges" aria-pressed="true">Solid + edges</button>
+                    <button data-render-mode="wireframe" aria-pressed="false">Wireframe</button>
+                </nav>
+                <button id="objects-open" aria-expanded="false" aria-controls="objects-panel">Occurrences</button>
+            </header>
+            <section id="stage" aria-label="Model workspace">
+                <canvas
+                    id="viewport"
+                    tabindex="0"
+                    aria-label="3D model. Drag to orbit, right-drag to pan, scroll to zoom. Click a face to inspect it."
+                ></canvas>
+                <div id="gizmo" role="group" aria-label="Snap to a camera axis"></div>
+                <nav class="view-controls" aria-label="Camera controls">
+                    <select id="view" aria-label="Orientation">
+                        <option value="custom" disabled>Custom view</option>
+                        <option value="iso" selected>Isometric</option>
+                        <option value="front">Front</option>
+                        <option value="back">Back</option>
+                        <option value="left">Left</option>
+                        <option value="right">Right</option>
+                        <option value="top">Top</option>
+                        <option value="bottom">Bottom</option>
+                    </select>
+                    <select id="projection" aria-label="Projection">
+                        <option value="orthographic">Orthographic</option>
+                        <option value="perspective">Perspective</option>
+                    </select>
+                    <button id="fit" title="Fit visible geometry (F)">Fit</button>
+                </nav>
+                <aside id="objects-panel" aria-label="Occurrence visibility" hidden>
+                    <div class="heading">
+                        Occurrences<button id="objects-close" aria-label="Close occurrences">Close</button>
+                    </div>
+                    <input
+                        id="objects-search"
+                        type="search"
+                        aria-label="Filter occurrences"
+                        placeholder="Find path or part"
+                    />
+                    <div class="tools">
+                        <span id="objects-summary"></span><button id="objects-show-all">Show all</button>
+                    </div>
+                    <div id="objects-list"></div>
+                </aside>
+                <aside id="selection" aria-label="Selected face" hidden>
+                    <div class="heading">
+                        <span>Selected face</span><button id="clear" aria-label="Clear selection">Clear</button>
+                    </div>
+                    <strong id="occurrence"></strong><span id="face-index"></span><span id="coords"></span
+                    ><button id="copy" class="small">Copy selection</button>
+                </aside>
+                <div id="notice" role="status" hidden></div>
+            </section>
+            <footer>
+                <div class="metrics"><output id="bounds"></output><span id="statistics"></span></div>
+                <span class="hint">Drag to orbit · Right-drag to pan · Scroll to zoom · Click a face</span>
+            </footer>
+        </main>
+        <!-- prettier-ignore -->
+        <script>const data=MODEL_DATA;</script>
+        <script>
+            VIEWER_SCRIPT;
+        </script>
+    </body>
+</html>

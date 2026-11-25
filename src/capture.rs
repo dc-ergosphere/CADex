@@ -1,0 +1,294 @@
+//! Orthographic PNG capture for agents. The browser and native renderer use
+//! the same placed geometry, B-rep edge curves, Z-up views and part palette.
+use crate::{project::Model, viewer::scene};
+use anyhow::{Context, Result, ensure};
+use clap::ValueEnum;
+use glam::{DVec2, DVec3};
+use serde::Serialize;
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io::Write,
+};
+
+#[derive(Clone, Copy, ValueEnum, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum View {
+    Iso,
+    Top,
+    Front,
+    Right,
+    Back,
+    Left,
+    Bottom,
+}
+#[derive(Clone, Copy, PartialEq, ValueEnum, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    Shaded,
+    Edges,
+    Wireframe,
+}
+pub struct Options {
+    pub view: View,
+    pub mode: Mode,
+    pub width: u32,
+    pub height: u32,
+    pub occurrence: Option<String>,
+}
+const BACKGROUND: [u8; 3] = [26, 32, 38];
+const PALETTE: [[u8; 3]; 6] = [
+    [168, 186, 194],
+    [118, 166, 166],
+    [198, 171, 132],
+    [142, 163, 190],
+    [175, 151, 172],
+    [158, 177, 148],
+];
+
+struct Frame {
+    right: DVec3,
+    up: DVec3,
+    eye: DVec3,
+}
+impl Frame {
+    fn new(view: View) -> Self {
+        let (eye, right) = match view {
+            View::Iso => (
+                DVec3::new(1., -1., 1.).normalize(),
+                DVec3::new(1., 1., 0.).normalize(),
+            ),
+            View::Top => (DVec3::Z, DVec3::X),
+            View::Bottom => (-DVec3::Z, DVec3::X),
+            View::Front => (-DVec3::Y, DVec3::X),
+            View::Back => (DVec3::Y, -DVec3::X),
+            View::Right => (DVec3::X, DVec3::Y),
+            View::Left => (-DVec3::X, -DVec3::Y),
+        };
+        Self {
+            right,
+            up: eye.cross(right),
+            eye,
+        }
+    }
+    fn project(&self, p: DVec3) -> DVec3 {
+        DVec3::new(self.right.dot(p), -self.up.dot(p), self.eye.dot(p))
+    }
+}
+struct Raster {
+    width: usize,
+    height: usize,
+    pixels: Vec<[u8; 3]>,
+    depth: Vec<f64>,
+}
+impl Raster {
+    fn triangle(&mut self, points: [DVec3; 3], lights: [f64; 3], tint: [u8; 3], shaded: bool) {
+        let [a, b, c] = points;
+        let ab = (b - a).truncate();
+        let ac = (c - a).truncate();
+        let area = ab.perp_dot(ac);
+        if area.abs() < 1e-10 {
+            return;
+        }
+        let lo = a.min(b).min(c).floor().max(DVec3::ZERO);
+        let hi = a.max(b).max(c).ceil();
+        for y in lo.y as usize..=(hi.y as usize).min(self.height - 1) {
+            for x in lo.x as usize..=(hi.x as usize).min(self.width - 1) {
+                let delta = DVec2::new(x as f64 + 0.5, y as f64 + 0.5) - a.truncate();
+                let u = delta.perp_dot(ac) / area;
+                let v = ab.perp_dot(delta) / area;
+                let w = 1. - u - v;
+                if u < -1e-9 || v < -1e-9 || w < -1e-9 {
+                    continue;
+                }
+                let z = w * a.z + u * b.z + v * c.z;
+                let i = y * self.width + x;
+                if z <= self.depth[i] {
+                    continue;
+                }
+                self.depth[i] = z;
+                if shaded {
+                    let light = w * lights[0] + u * lights[1] + v * lights[2];
+                    self.pixels[i] =
+                        tint.map(|n| (f64::from(n) * light).round().clamp(0., 255.) as u8);
+                }
+            }
+        }
+    }
+    fn edge(&mut self, a: DVec3, b: DVec3, bias: f64, mode: Mode, line_width: usize) {
+        let delta = b - a;
+        let steps = delta.x.abs().max(delta.y.abs()).ceil().max(1.) as usize;
+        for step in 0..=steps {
+            let p = a + delta * (step as f64 / steps as f64);
+            let x = p.x.floor() as isize;
+            let y = p.y.floor() as isize;
+            for offset_y in 0..line_width as isize {
+                for offset_x in 0..line_width as isize {
+                    let (x, y) = (x + offset_x, y + offset_y);
+                    if x < 0 || y < 0 || x as usize >= self.width || y as usize >= self.height {
+                        continue;
+                    }
+                    let i = y as usize * self.width + x as usize;
+                    if p.z + bias >= self.depth[i] {
+                        self.pixels[i] = if mode == Mode::Wireframe {
+                            [187, 209, 215]
+                        } else {
+                            [45, 57, 63]
+                        };
+                    } else if mode == Mode::Wireframe && self.pixels[i] == BACKGROUND {
+                        self.pixels[i] = [86, 106, 115];
+                    }
+                }
+            }
+        }
+    }
+    fn rgb(&self, sample: usize) -> Vec<u8> {
+        let mut rgb = Vec::with_capacity(self.width * self.height * 3 / (sample * sample));
+        for y in (0..self.height).step_by(sample) {
+            for x in (0..self.width).step_by(sample) {
+                let mut sum = [0usize; 3];
+                for j in 0..sample {
+                    for i in 0..sample {
+                        for (channel, value) in sum
+                            .iter_mut()
+                            .zip(self.pixels[(y + j) * self.width + x + i])
+                        {
+                            *channel += usize::from(value);
+                        }
+                    }
+                }
+                rgb.extend(sum.map(|c| ((c + sample * sample / 2) / (sample * sample)) as u8));
+            }
+        }
+        rgb
+    }
+}
+
+pub fn write(model: &Model, id: &str, options: &Options, writer: impl Write) -> Result<Value> {
+    let Options {
+        width,
+        height,
+        view,
+        mode,
+        ..
+    } = *options;
+    ensure!(
+        (64..=4096).contains(&width)
+            && (64..=4096).contains(&height)
+            && u64::from(width) * u64::from(height) <= 4_194_304,
+        "Capture dimensions must be 64 to 4096 pixels per side and at most 4194304 pixels total"
+    );
+    let scene = scene(model, id)?;
+    let visible = |path: &str| {
+        options.occurrence.as_deref().is_none_or(|selected| {
+            path == selected
+                || path
+                    .strip_prefix(selected)
+                    .is_some_and(|suffix| suffix.starts_with('/'))
+        })
+    };
+    let mut parts = BTreeMap::new();
+    let colors = scene
+        .faces
+        .iter()
+        .map(|f| {
+            let next = parts.len();
+            let color = *parts.entry(f.part.as_str()).or_insert(next);
+            visible(&f.occurrence).then_some(PALETTE[color % PALETTE.len()])
+        })
+        .collect::<Vec<_>>();
+    let paths: BTreeSet<_> = scene
+        .faces
+        .iter()
+        .filter(|f| visible(&f.occurrence))
+        .map(|f| f.occurrence.as_str())
+        .collect();
+    ensure!(!paths.is_empty(), "No occurrence matches the selected path");
+    let frame = Frame::new(view);
+    let origin = DVec3::from_array(*scene.vertices.first().context("Empty model")?);
+    let project = |p: [f64; 3]| frame.project(DVec3::from_array(p) - origin);
+    let mut vertices = scene
+        .vertices
+        .iter()
+        .copied()
+        .map(project)
+        .collect::<Vec<_>>();
+    let mut lo = DVec3::splat(f64::INFINITY);
+    let mut hi = -lo;
+    let mut triangles = 0;
+    for (triangle, &face) in scene.indices.chunks_exact(3).zip(&scene.face_indices) {
+        if colors[face].is_none() {
+            continue;
+        }
+        triangles += 1;
+        for &i in triangle {
+            lo = lo.min(vertices[i]);
+            hi = hi.max(vertices[i]);
+        }
+    }
+    ensure!(triangles > 0, "Model has no visible triangles");
+    let sample = if width * height <= 1_048_576 { 2 } else { 1 };
+    let (w, h) = (width as usize * sample, height as usize * sample);
+    let scale =
+        0.85 * (w as f64 / (hi.x - lo.x).max(1e-12)).min(h as f64 / (hi.y - lo.y).max(1e-12));
+    let center = (lo + hi) * 0.5;
+    let screen = |p: DVec3| {
+        DVec3::new(
+            (p.x - center.x) * scale + w as f64 * 0.5,
+            (p.y - center.y) * scale + h as f64 * 0.5,
+            p.z,
+        )
+    };
+    for p in &mut vertices {
+        *p = screen(*p);
+    }
+    let key = DVec3::new(-0.45, -0.72, 0.72).normalize();
+    let fill = DVec3::new(0.8, -0.25, 0.35).normalize();
+    let lights = scene
+        .normals
+        .iter()
+        .map(|n| {
+            let n = frame.project(DVec3::from_array(*n));
+            0.42 + 0.53 * n.dot(key).max(0.) + 0.24 * n.dot(fill).max(0.)
+        })
+        .collect::<Vec<_>>();
+    let mut raster = Raster {
+        width: w,
+        height: h,
+        pixels: vec![BACKGROUND; w * h],
+        depth: vec![f64::NEG_INFINITY; w * h],
+    };
+    for (t, &face) in scene.indices.chunks_exact(3).zip(&scene.face_indices) {
+        if let Some(color) = colors[face] {
+            let indices = [t[0], t[1], t[2]];
+            raster.triangle(
+                indices.map(|i| vertices[i]),
+                indices.map(|i| lights[i]),
+                color,
+                mode != Mode::Wireframe,
+            );
+        }
+    }
+    if mode != Mode::Shaded {
+        for edge in scene.edges.iter().filter(|e| visible(&e.occurrence)) {
+            for pair in edge.points.windows(2) {
+                raster.edge(
+                    screen(project(pair[0])),
+                    screen(project(pair[1])),
+                    1.5 / scale + 0.025,
+                    mode,
+                    sample,
+                );
+            }
+        }
+    }
+    let mut encoder = png::Encoder::new(writer, width, height);
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut png = encoder.write_header()?;
+    png.write_image_data(&raster.rgb(sample))?;
+    png.finish()?;
+    Ok(
+        json!({"width":width,"height":height,"view":view,"mode":mode,"triangles":triangles,"occurrences":paths,"projection":"orthographic"}),
+    )
+}

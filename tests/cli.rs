@@ -150,6 +150,9 @@ fn package_real_files_and_validate_hashes() {
     fs::write(dir.join("plate.json"), &original).unwrap();
     let result_value = result(cmd(dir, &["package", "plate.json", "out"]), true);
     let manifest = &result_value["manifest"];
+    assert_eq!(manifest["views"]["plate"], "views/plate.html");
+    let viewer = fs::read_to_string(dir.join("out/views/plate.html")).unwrap();
+    assert!(viewer.contains("data-render-mode=\"wireframe\"") && viewer.contains("const data="));
     assert_eq!(fs::read(dir.join("out/design.json")).unwrap(), original);
     assert_eq!(
         manifest["source_revision"],

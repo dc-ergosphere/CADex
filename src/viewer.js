@@ -1,161 +1,923 @@
-const canvas = document.querySelector("canvas");
-const context = canvas.getContext("2d");
-const size = [0, 1, 2].map(i => data.bounds[i+3] - data.bounds[i]);
-const center = size.map((s, i) => data.bounds[i] + s/2);
-const vertices = data.vertices.map(p => p.map((v, i) => v - center[i]));
-const colors = [[135,164,177], [178,187,191], [120,153,159], [174,154,124]];
-const parts = [...new Set(data.faces.map(f => f.part))];
-const faceColors = data.faces.map(f => colors[parts.indexOf(f.part) % colors.length]);
-document.querySelector("output").textContent = size.map(n => Number(n.toFixed(3))).join(" × ") + " mm";
+/* Camera interaction, axis gizmo and shading adapted from atk-mesh / mesh-workbench.
+MIT License
 
-let yaw = .56, pitch = .48, zoom = 1;
-let drag, down, selection, frame, buffer, depths, hits, projected;
+Copyright (c) 2026 Nathan Chambers
 
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+"use strict";
+const el = (id) => document.getElementById(id);
+let canvas = el("viewport");
+const palette = [
+    [168, 186, 194],
+    [118, 166, 166],
+    [198, 171, 132],
+    [142, 163, 190],
+    [175, 151, 172],
+    [158, 177, 148],
+];
+const amber = [244, 180, 91];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const sub = (a, b) => a.map((x, k) => x - b[k]);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a) => {
+    const length = Math.hypot(...a) || 1;
+    return a.map((n) => n / length);
+};
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const size = [0, 1, 2].map((i) => data.bounds[i + 3] - data.bounds[i]);
+const center = size.map((s, i) => data.bounds[i] + s / 2);
+const radius = Math.hypot(...size) / 2 || 1;
+const local = (p) => p.map((v, i) => (v - center[i]) / radius);
+const vertices = data.vertices.map(local);
+const occurrences = new Map(),
+    materials = new Map();
+function newBounds() {
+    return [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+}
+function addToBounds(b, p) {
+    for (let k = 0; k < 3; k++) {
+        b[k] = Math.min(b[k], p[k]);
+        b[k + 3] = Math.max(b[k + 3], p[k]);
+    }
+}
+const faceOwners = data.faces.map((face) => {
+    if (!materials.has(face.part)) materials.set(face.part, palette[materials.size % palette.length]);
+    if (!occurrences.has(face.occurrence))
+        occurrences.set(face.occurrence, {
+            path: face.occurrence,
+            part: face.part,
+            color: materials.get(face.part),
+            bounds: newBounds(),
+            ranges: [],
+            curves: [],
+            visible: true,
+        });
+    return occurrences.get(face.occurrence);
+});
+for (let i = 0; i < data.indices.length; i += 3) {
+    const owner = faceOwners[data.faceIndices[i / 3]],
+        ranges = owner.ranges;
+    if (!ranges.length || ranges[ranges.length - 1].end !== i) ranges.push({ start: i, end: i });
+    ranges[ranges.length - 1].end = i + 3;
+    for (let j = i; j < i + 3; j++) addToBounds(owner.bounds, vertices[data.indices[j]]);
+}
+for (const edge of data.edges || []) {
+    const group = occurrences.get(edge.occurrence);
+    if (group && edge.points.length > 1) group.curves.push(edge.points.map(local));
+}
+const isoPitch = Math.asin(1 / Math.sqrt(3)),
+    halfPi = Math.PI / 2;
+const views = {
+    iso: [Math.PI / 4, isoPitch],
+    front: [0, 0],
+    back: [Math.PI, 0],
+    right: [halfPi, 0],
+    left: [-halfPi, 0],
+    top: [0, halfPi],
+    bottom: [0, -halfPi],
+};
+let yaw = views.iso[0],
+    pitch = isoPitch,
+    target = [0, 0, 0],
+    halfSpan = 1,
+    fitExtents = [1, 1, 0],
+    zoom = 1,
+    mode = "edges",
+    perspective = false,
+    selected = null;
+let frame = 0,
+    renderer,
+    liveProblem = "",
+    graphicsProblem = "";
+function notice() {
+    const n = el("notice");
+    n.textContent = graphicsProblem || liveProblem;
+    n.hidden = !n.textContent;
+}
+function basis() {
+    const c = Math.cos(yaw),
+        s = Math.sin(yaw),
+        u = Math.sin(pitch),
+        v = Math.cos(pitch);
+    return { right: [c, s, 0], up: [-s * u, c * u, v], forward: [s * v, -c * v, u] };
+}
+function camera() {
+    const b = basis(),
+        halfY = halfSpan / zoom;
+    const halfX = (halfY * canvas.width) / canvas.height;
+    const centerDepth = -dot(target, b.forward);
+    // Keep the near plane ahead of the model even when zooming into a detail.
+    const distance = Math.max(halfSpan * 2.65, centerDepth + 1.25);
+    const near = Math.max(0.01, distance - centerDepth - 1.04),
+        far = distance - centerDepth + 1.04;
+    return { ...b, target, halfX, halfY, distance, near, far, perspective };
+}
+function project(p, c) {
+    const q = sub(p, c.target),
+        z = c.distance - dot(q, c.forward);
+    const scale = c.perspective ? c.distance / z : 1;
+    return [
+        ((1 + (dot(q, c.right) * scale) / c.halfX) * canvas.width) / 2,
+        ((1 - (dot(q, c.up) * scale) / c.halfY) * canvas.height) / 2,
+        z,
+    ];
+}
+function fit() {
+    const visible = Array.from(occurrences.values()).filter((o) => o.visible);
+    const bbox = newBounds();
+    for (const o of visible) {
+        addToBounds(bbox, o.bounds.slice(0, 3));
+        addToBounds(bbox, o.bounds.slice(3));
+    }
+    if (!visible.length) return;
+    target = [0, 1, 2].map((k) => (bbox[k] + bbox[k + 3]) / 2);
+    const b = basis();
+    fitExtents = [0, 0, 0];
+    // Save the visible projected extents so rotating a phone can preserve its framing.
+    for (const o of visible)
+        for (const r of o.ranges)
+            for (let i = r.start; i < r.end; i++) {
+                const q = sub(vertices[data.indices[i]], target);
+                fitExtents[0] = Math.max(fitExtents[0], Math.abs(dot(q, b.right)));
+                fitExtents[1] = Math.max(fitExtents[1], Math.abs(dot(q, b.up)));
+                if (perspective) fitExtents[2] = Math.max(fitExtents[2], dot(q, b.forward) / 2.65);
+            }
+    zoom = 1;
+    resize();
+}
+function resize() {
+    const aspect = Math.max(canvas.clientWidth, 1) / Math.max(canvas.clientHeight, 1);
+    const extent = Math.max(fitExtents[0] / aspect, fitExtents[1]) + fitExtents[2];
+    halfSpan = Math.max(1e-7, extent * 1.25);
+    schedule();
+}
 function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
 }
-
 function draw() {
     frame = 0;
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    const width = Math.round(canvas.clientWidth * ratio);
-    const height = Math.round(canvas.clientHeight * ratio);
-    if (!buffer || width !== canvas.width || height !== canvas.height) {
-        canvas.width = width;
-        canvas.height = height;
-        buffer = context.createImageData(width, height);
-        depths = new Float64Array(width * height);
-        hits = new Int32Array(width * height);
+    if (!renderer) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(canvas.clientWidth * dpr)),
+        h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
     }
-    buffer.data.fill(0);
-    depths.fill(-Infinity);
-    hits.fill(-1);
-    const c = Math.cos(yaw), s = Math.sin(yaw), v = Math.cos(pitch), u = Math.sin(pitch);
-    const scale = .80 * Math.min(width, height) * zoom / Math.hypot(...size);
-    projected = vertices.map(([x,y,z]) => [
-        width/2 + scale * (c*x+s*y),
-        height/2 - scale * (v*z + u*(-s*x+c*y)),
-        v*(s*x-c*y) + u*z
-    ]);
+    renderer.draw(camera());
+    updateGizmo();
+    canvas.dataset.ready = "true";
+}
+function setView(view) {
+    if (!views[view]) return;
+    [yaw, pitch] = views[view];
+    el("view").value = view;
+    schedule();
+}
+
+function webglRenderer(gl) {
+    const vertex = `#version 300 es
+    layout(location=0) in vec3 position;
+    layout(location=1) in vec3 normal;
+    layout(location=2) in float faceId;
+    uniform mat3 view;
+    uniform vec3 target;
+    uniform vec2 halfSize;
+    uniform vec3 clipRange;
+    uniform bool perspective;
+    uniform bool line;
+    out vec3 viewNormal;
+    flat out int face;
+    void main(){
+        vec3 q=view*(position-target);
+        float d=clipRange.x, z=d-q.z, n=clipRange.y, f=clipRange.z;
+        if(perspective){
+            gl_Position=vec4(q.xy*d/halfSize,((f+n)*z-2.0*f*n)/(f-n),z);
+        }else{
+            gl_Position=vec4(q.xy/halfSize,(2.0*z-f-n)/(f-n),1.0);
+        }
+        if(line) gl_Position.z-=0.0005*gl_Position.w;
+        viewNormal=view*normal;
+        face=int(faceId+0.5);
+    }`;
+    const fragment = `#version 300 es
+    precision highp float;
+    precision highp int;
+    flat in int face;
+    in vec3 viewNormal;
+    uniform vec3 color;
+    uniform int selectedFace;
+    uniform bool line;
+    uniform bool selectedOnly;
+    out vec4 pixel;
+    void main(){
+        if(line){pixel=vec4(color,1.0);return;}
+        if(selectedOnly && face!=selectedFace) discard;
+        vec3 n=normalize(viewNormal);
+        float key=max(0.0,dot(n,normalize(vec3(-.45,.72,.72))));
+        float fill=max(0.0,dot(n,normalize(vec3(.8,.25,.35))));
+        float shade=.42+.53*key+.24*fill;
+        vec3 base=face==selectedFace?vec3(244.,180.,91.)/255.:color;
+        pixel=vec4(base*shade,1.0);
+    }`;
+    function compile(kind, text) {
+        const shader = gl.createShader(kind);
+        gl.shaderSource(shader, text);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+        return shader;
+    }
+    const program = gl.createProgram();
+    const shaders = [compile(gl.VERTEX_SHADER, vertex), compile(gl.FRAGMENT_SHADER, fragment)];
+    for (const shader of shaders) gl.attachShader(program, shader);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    for (const shader of shaders) gl.deleteShader(shader);
+    gl.useProgram(program);
+    const u = {};
+    for (const name of [
+        "view",
+        "target",
+        "halfSize",
+        "clipRange",
+        "perspective",
+        "line",
+        "color",
+        "selectedFace",
+        "selectedOnly",
+    ])
+        u[name] = gl.getUniformLocation(program, name);
+    function upload(values, stride, attributes) {
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
+        let offset = 0;
+        attributes.forEach((length, index) => {
+            gl.enableVertexAttribArray(index);
+            gl.vertexAttribPointer(index, length, gl.FLOAT, false, stride * 4, offset * 4);
+            offset += length;
+        });
+        return vao;
+    }
+    const surfaces = new Float32Array(data.indices.length * 7);
     for (let i = 0; i < data.indices.length; i += 3) {
-        const a = projected[data.indices[i]], b = projected[data.indices[i+1]], d = projected[data.indices[i+2]];
-        const bx = b[0]-a[0], by = b[1]-a[1], dx = d[0]-a[0], dy = d[1]-a[1];
-        const area = bx*dy - by*dx;
-        if (area >= -1e-12) continue;
-        const left = Math.max(0, Math.floor(Math.min(a[0],b[0],d[0])));
-        const right = Math.min(width-1, Math.ceil(Math.max(a[0],b[0],d[0])));
-        const top = Math.max(0, Math.floor(Math.min(a[1],b[1],d[1])));
-        const bottom = Math.min(height-1, Math.ceil(Math.max(a[1],b[1],d[1])));
-        const db = b[2]-a[2], dd = d[2]-a[2];
-        const nx = -(by*dd-db*dy)*scale, ny = -(db*dx-bx*dd)*scale, nz = -area;
-        const light = .47+.53*Math.max(0,(-.35*nx-.69*ny+.63*nz)/Math.hypot(nx,ny,nz));
-        const face = data.faceIndices[i/3];
-        const rgb = selection?.face === face ? [238,159,67] : faceColors[face];
-        const r = rgb[0]*light, g = rgb[1]*light, blue = rgb[2]*light;
-        for (let y = top; y <= bottom; y++) {
-            let p = y*width + left;
-            for (let x = left; x <= right; x++, p++) {
-                const x0 = x+.5-a[0], y0 = y+.5-a[1];
-                const wb = (x0*dy-y0*dx)/area, wd = (bx*y0-by*x0)/area;
-                if (wb < -1e-9 || wd < -1e-9 || wb+wd > 1+1e-9) continue;
-                const depth = a[2]+wb*db+wd*dd;
-                if (depth <= depths[p]) continue;
-                depths[p] = depth;
-                hits[p] = i;
-                const offset = p*4;
-                buffer.data[offset] = r;
-                buffer.data[offset+1] = g;
-                buffer.data[offset+2] = blue;
-                buffer.data[offset+3] = 255;
-            }
+        const a = vertices[data.indices[i]],
+            b = vertices[data.indices[i + 1]],
+            c = vertices[data.indices[i + 2]];
+        const flat = data.normals ? null : unit(cross(sub(b, a), sub(c, a)));
+        for (let k = i; k < i + 3; k++) {
+            const id = data.indices[k];
+            surfaces.set(vertices[id], 7 * k);
+            surfaces.set(data.normals?.[id] || flat, 7 * k + 3);
+            surfaces[7 * k + 6] = data.faceIndices[i / 3];
         }
     }
-    context.putImageData(buffer, 0, 0);
+    const tris = upload(surfaces, 7, [3, 3, 1]);
+    const lines = [];
+    for (const o of occurrences.values()) {
+        o.lineStart = lines.length / 3;
+        for (const path of o.curves) for (let i = 1; i < path.length; i++) lines.push(...path[i - 1], ...path[i]);
+        o.lineCount = lines.length / 3 - o.lineStart;
+    }
+    const edges = upload(new Float32Array(lines), 3, [3]);
+    gl.clearColor(0, 0, 0, 0);
+    gl.depthFunc(gl.LEQUAL);
+    return {
+        draw(c) {
+            if (gl.isContextLost()) return;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            gl.useProgram(program);
+            const r = c.right,
+                v = c.up,
+                w = c.forward;
+            gl.uniformMatrix3fv(
+                u.view,
+                false,
+                new Float32Array([r[0], v[0], w[0], r[1], v[1], w[1], r[2], v[2], w[2]]),
+            );
+            gl.uniform3fv(u.target, c.target);
+            gl.uniform2f(u.halfSize, c.halfX, c.halfY);
+            gl.uniform3f(u.clipRange, c.distance, c.near, c.far);
+            gl.uniform1i(u.perspective, c.perspective);
+            gl.uniform1i(u.selectedFace, selected?.face ?? -1);
+            gl.enable(gl.DEPTH_TEST);
+            gl.uniform1i(u.line, false);
+            gl.uniform1i(u.selectedOnly, mode === "wireframe");
+            gl.bindVertexArray(tris);
+            for (const o of occurrences.values()) {
+                if (!o.visible || (mode === "wireframe" && o.path !== selected?.record.occurrence)) continue;
+                gl.uniform3fv(
+                    u.color,
+                    o.color.map((n) => n / 255),
+                );
+                for (const range of o.ranges) gl.drawArrays(gl.TRIANGLES, range.start, range.end - range.start);
+            }
+            if (mode !== "solid") {
+                gl.bindVertexArray(edges);
+                gl.uniform1i(u.line, true);
+                if (mode === "wireframe") gl.disable(gl.DEPTH_TEST);
+                for (const o of occurrences.values()) {
+                    if (!o.visible) continue;
+                    gl.uniform3fv(
+                        u.color,
+                        mode === "wireframe" ? o.color.map((n) => n / 255) : [0.12, 0.16, 0.18],
+                    );
+                    gl.drawArrays(gl.LINES, o.lineStart, o.lineCount);
+                }
+            }
+        },
+    };
 }
 
-function pick(event) {
-    if (frame) {cancelAnimationFrame(frame); draw();}
-    const x = Math.floor(event.offsetX * canvas.width / canvas.clientWidth);
-    const y = Math.floor(event.offsetY * canvas.height / canvas.clientHeight);
-    const i = hits[y*canvas.width+x];
-    selection = null;
-    if (i >= 0) {
-        const ids = data.indices.slice(i,i+3);
-        const [a,b,c] = ids.map(index => projected[index]);
-        const px = x+.5-a[0], py = y+.5-a[1], bx = b[0]-a[0], by = b[1]-a[1], cx = c[0]-a[0], cy = c[1]-a[1];
-        const area = bx*cy-by*cx, u = (px*cy-py*cx)/area, v = (bx*py-by*px)/area;
-        const point = [0,1,2].map(k => Number(((1-u-v)*data.vertices[ids[0]][k]+u*data.vertices[ids[1]][k]+v*data.vertices[ids[2]][k]).toFixed(4)));
-        const face = data.faceIndices[i/3];
-        const record = {...data.faces[face],point_mm:point};
-        selection = {face,record};
-        document.querySelector("#occurrence").textContent = record.occurrence + " · " + record.part;
-        document.querySelector("#coords").textContent = point.join(", ") + " mm";
-        document.querySelector("#copy").textContent = "Copy selection";
+function softwareRenderer() {
+    const ctx = canvas.getContext("2d");
+    let pixels, depth;
+    const key = unit([-0.45, 0.72, 0.72]),
+        fill = unit([0.8, 0.25, 0.35]);
+    function segment(a, b, c, color, wire) {
+        const dx = b[0] - a[0],
+            dy = b[1] - a[1];
+        let first = 0,
+            last = 1;
+        for (let k = 0; k < 2; k++) {
+            const delta = k ? dy : dx,
+                end = k ? canvas.height - 1 : canvas.width - 1;
+            if (Math.abs(delta) < 1e-12) {
+                if (a[k] < 0 || a[k] > end) return;
+                continue;
+            }
+            const p = -a[k] / delta,
+                q = (end - a[k]) / delta;
+            first = Math.max(first, Math.min(p, q));
+            last = Math.min(last, Math.max(p, q));
+        }
+        if (last < first) return;
+        const count = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * (last - first)));
+        for (let i = 0; i <= count; i++) {
+            const t = first + ((last - first) * i) / count;
+            const x = Math.round(a[0] + t * dx),
+                y = Math.round(a[1] + t * dy);
+            const index = y * canvas.width + x;
+            const z = c.perspective ? 1 / ((1 - t) / a[2] + t / b[2]) : a[2] + (b[2] - a[2]) * t;
+            if (!wire && z > depth[index] + 0.002) continue;
+            pixels.data.set(color, index * 4);
+        }
     }
-    document.querySelector("aside").hidden = !selection;
-    if (data.revision) fetch("/selection", {
-        method: "POST", headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({revision:data.revision,selection:selection?.record ?? null})
-    }).catch(() => {});
+    return {
+        draw(c) {
+            const w = canvas.width,
+                h = canvas.height;
+            if (!pixels || w !== pixels.width || h !== pixels.height) {
+                pixels = ctx.createImageData(w, h);
+                depth = new Float32Array(w * h);
+            }
+            pixels.data.fill(0);
+            depth.fill(Infinity);
+            const screen = vertices.map((p) => project(p, c));
+            for (let i = 0; i < data.indices.length; i += 3) {
+                const f = data.faceIndices[i / 3],
+                    o = faceOwners[f];
+                if (!o.visible || (mode === "wireframe" && selected?.face !== f)) continue;
+                const ia = data.indices[i],
+                    ib = data.indices[i + 1],
+                    ic = data.indices[i + 2];
+                const a = screen[ia],
+                    b = screen[ib],
+                    d = screen[ic];
+                const bx = b[0] - a[0],
+                    by = b[1] - a[1],
+                    dx = d[0] - a[0],
+                    dy = d[1] - a[1],
+                    area = bx * dy - by * dx;
+                if (Math.abs(area) < 1e-12) continue;
+                const left = Math.max(0, Math.floor(Math.min(a[0], b[0], d[0]))),
+                    right = Math.min(w - 1, Math.ceil(Math.max(a[0], b[0], d[0])));
+                const top = Math.max(0, Math.floor(Math.min(a[1], b[1], d[1]))),
+                    bottom = Math.min(h - 1, Math.ceil(Math.max(a[1], b[1], d[1])));
+                const normals = data.normals;
+                const n = normals
+                    ? unit(normals[ia].map((v, k) => v + normals[ib][k] + normals[ic][k]))
+                    : unit(cross(sub(vertices[ib], vertices[ia]), sub(vertices[ic], vertices[ia])));
+                const viewN = [dot(n, c.right), dot(n, c.up), dot(n, c.forward)];
+                const light = 0.42 + 0.53 * Math.max(0, dot(key, viewN)) + 0.24 * Math.max(0, dot(fill, viewN));
+                const rgb = (f === selected?.face ? amber : o.color).map((n) => n * light);
+                for (let y = top; y <= bottom; y++) {
+                    for (let x = left; x <= right; x++) {
+                        const px = x + 0.5 - a[0],
+                            py = y + 0.5 - a[1],
+                            u = (px * dy - py * dx) / area,
+                            v = (bx * py - by * px) / area;
+                        if (u < 0 || v < 0 || u + v > 1) continue;
+                        const z = c.perspective
+                            ? 1 / ((1 - u - v) / a[2] + u / b[2] + v / d[2])
+                            : a[2] + u * (b[2] - a[2]) + v * (d[2] - a[2]);
+                        const index = y * w + x;
+                        if (z >= depth[index]) continue;
+                        depth[index] = z;
+                        const offset = index * 4;
+                        pixels.data[offset] = rgb[0];
+                        pixels.data[offset + 1] = rgb[1];
+                        pixels.data[offset + 2] = rgb[2];
+                        pixels.data[offset + 3] = 255;
+                    }
+                }
+            }
+            if (mode !== "solid")
+                for (const o of occurrences.values()) {
+                    if (!o.visible) continue;
+                    const color = mode === "wireframe" ? [...o.color, 255] : [31, 41, 46, 255];
+                    for (const path of o.curves) {
+                        let a = project(path[0], c);
+                        for (let i = 1; i < path.length; i++) {
+                            const b = project(path[i], c);
+                            segment(a, b, c, color, mode === "wireframe");
+                            a = b;
+                        }
+                    }
+                }
+            ctx.putImageData(pixels, 0, 0);
+        },
+    };
+}
+function initRenderer() {
+    const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
+    if (gl) {
+        try {
+            renderer = webglRenderer(gl);
+            canvas.dataset.renderer = "webgl2";
+            canvas.addEventListener("webglcontextlost", (event) => {
+                event.preventDefault();
+                canvas.dataset.ready = "false";
+                graphicsProblem = "Graphics paused. Waiting for the browser to restore the viewport.";
+                notice();
+            });
+            canvas.addEventListener("webglcontextrestored", () => {
+                renderer = webglRenderer(gl);
+                graphicsProblem = "";
+                notice();
+                schedule();
+            });
+            return;
+        } catch (error) {
+            console.warn("CADex WebGL renderer", error);
+            const replacement = canvas.cloneNode(false);
+            canvas.replaceWith(replacement);
+            canvas = replacement;
+        }
+    }
+    renderer = softwareRenderer();
+    canvas.dataset.renderer = "canvas2d";
+}
+function pick(clientX, clientY) {
+    const box = canvas.getBoundingClientRect(),
+        x = ((clientX - box.left) * canvas.width) / box.width,
+        y = ((clientY - box.top) * canvas.height) / box.height;
+    const c = camera(),
+        projected = vertices.map((p) => project(p, c));
+    let nearest = Infinity,
+        hit = null;
+    for (let i = 0; i < data.indices.length; i += 3) {
+        const face = data.faceIndices[i / 3];
+        if (!faceOwners[face].visible) continue;
+        const ia = data.indices[i],
+            ib = data.indices[i + 1],
+            ic = data.indices[i + 2];
+        const a = projected[ia],
+            b = projected[ib],
+            d = projected[ic];
+        const bx = b[0] - a[0],
+            by = b[1] - a[1],
+            dx = d[0] - a[0],
+            dy = d[1] - a[1];
+        const area = bx * dy - by * dx;
+        if (Math.abs(area) < 1e-12) continue;
+        const px = x - a[0],
+            py = y - a[1],
+            u = (px * dy - py * dx) / area,
+            v = (bx * py - by * px) / area;
+        if (u < -1e-8 || v < -1e-8 || u + v > 1 + 1e-8) continue;
+        let wa = 1 - u - v,
+            wb = u,
+            wc = v;
+        if (c.perspective) {
+            wa /= a[2];
+            wb /= b[2];
+            wc /= d[2];
+            const total = wa + wb + wc;
+            wa /= total;
+            wb /= total;
+            wc /= total;
+        }
+        const z = wa * a[2] + wb * b[2] + wc * d[2];
+        if (z >= nearest) continue;
+        nearest = z;
+        const point = data.vertices[ia].map((n, k) =>
+            Number((wa * n + wb * data.vertices[ib][k] + wc * data.vertices[ic][k]).toFixed(5)),
+        );
+        hit = { face, record: { ...data.faces[face], point_mm: point } };
+    }
+    select(hit);
+}
+let publish = Promise.resolve();
+function select(hit) {
+    selected = hit;
+    el("selection").hidden = !hit;
+    if (hit) {
+        const { occurrence, part, face_index, point_mm } = hit.record;
+        el("occurrence").textContent = occurrence === part ? occurrence : occurrence + " · " + part;
+        el("face-index").textContent = "Face " + face_index;
+        el("coords").textContent = point_mm.join(", ") + " mm";
+        el("copy").textContent = "Copy selection";
+    }
+    if (data.revision) {
+        const body = JSON.stringify({ revision: data.revision, selection: hit?.record ?? null });
+        publish = publish
+            .then(async () => {
+                const r = await fetch("/selection", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body,
+                });
+                if (!r.ok) throw Error(await r.text());
+            })
+            .catch((error) => {
+                if (selected === hit) {
+                    liveProblem = "Selection could not be shared: " + error.message;
+                    notice();
+                }
+            });
+    }
     schedule();
 }
 
-document.querySelector("#copy").onclick = async () => {
-    if (!selection) return;
-    const value = JSON.stringify(selection.record);
+const axes = [
+    ["right", "+X", [1, 0, 0], "#e6a498"],
+    ["left", "−X", [-1, 0, 0], "#e6a498"],
+    ["back", "+Y", [0, 1, 0], "#a7c69a"],
+    ["front", "−Y", [0, -1, 0], "#a7c69a"],
+    ["top", "+Z", [0, 0, 1], "#8ebae1"],
+    ["bottom", "−Z", [0, 0, -1], "#8ebae1"],
+].map(([name, label, direction, color]) => {
+    const button = document.createElement("button"),
+        line = document.createElement("span");
+    button.type = "button";
+    button.className = "axis";
+    button.id = "camera-" + name;
+    button.textContent = label;
+    button.title = name[0].toUpperCase() + name.slice(1) + " (" + label + ")";
+    button.setAttribute("aria-label", button.title);
+    button.addEventListener("click", () => setView(name));
+    line.className = "axis-line";
+    line.setAttribute("aria-hidden", "true");
+    line.style.setProperty("--axis", color);
+    button.style.setProperty("--axis", color);
+    el("gizmo").append(line, button);
+    return { name, direction, button, line };
+});
+function updateGizmo() {
+    const c = basis();
+    const dots = axes.map((axis) => ({
+        ...axis,
+        x: 35 * dot(axis.direction, c.right),
+        y: -35 * dot(axis.direction, c.up),
+        depth: dot(axis.direction, c.forward),
+    }));
+    // At an axis-aligned view the two facing handles project to the same point.
+    for (let pass = 0; pass < 10; pass++) {
+        let separated = true;
+        for (let i = 0; i < dots.length; i++)
+            for (let j = i + 1; j < dots.length; j++) {
+                const a = dots[i],
+                    b = dots[j],
+                    dx = b.x - a.x,
+                    dy = b.y - a.y,
+                    d = Math.hypot(dx, dy);
+                if (d >= 23.9) continue;
+                const move = (24 - d) / 2,
+                    ux = d > 0.01 ? dx / d : 1,
+                    uy = d > 0.01 ? dy / d : 0;
+                a.x -= ux * move;
+                a.y -= uy * move;
+                b.x += ux * move;
+                b.y += uy * move;
+                separated = false;
+            }
+        if (separated) break;
+    }
+    for (const { button, line, x, y, depth } of dots) {
+        button.style.transform = `translate(calc(-50% + ${x}px),calc(-50% + ${y}px))`;
+        button.style.zIndex = String(10 + Math.round(depth * 5));
+        button.dataset.rear = String(depth < -0.01);
+        button.setAttribute("aria-pressed", String(depth > 1 - 1e-8));
+        line.style.width = Math.hypot(x, y) + "px";
+        line.style.transform = `rotate(${Math.atan2(y, x)}rad)`;
+    }
+}
+function syncVisibility() {
+    let count = 0,
+        matched = 0;
+    const query = el("objects-search").value.toLowerCase().trim();
+    for (const o of occurrences.values()) {
+        o.checkbox.checked = o.visible;
+        o.row.hidden = !`${o.path} ${o.part}`.toLowerCase().includes(query);
+        if (!o.row.hidden) matched++;
+        if (o.visible) count++;
+    }
+    el("objects-summary").textContent = matched
+        ? `${count} of ${occurrences.size} visible`
+        : "No matching occurrences";
+    el("statistics").textContent = `${count}/${occurrences.size} visible · ${data.faces.length} faces`;
+    el("objects-show-all").disabled = count === occurrences.size;
+    el("fit").disabled = !count;
+    if (selected && !occurrences.get(selected.record.occurrence).visible) select(null);
+    schedule();
+}
+function createRows() {
+    const sorted = Array.from(occurrences.values()).sort((a, b) => a.path.localeCompare(b.path));
+    for (const o of sorted) {
+        const row = document.createElement("div"),
+            label = document.createElement("label"),
+            check = document.createElement("input");
+        const swatch = document.createElement("span"),
+            description = document.createElement("span"),
+            path = document.createElement("span"),
+            part = document.createElement("small");
+        row.className = "row";
+        row.dataset.occurrence = o.path;
+        check.type = "checkbox";
+        check.dataset.visible = o.path;
+        check.setAttribute("aria-label", "Show " + o.path);
+        check.addEventListener("change", () => {
+            o.visible = check.checked;
+            syncVisibility();
+        });
+        swatch.className = "swatch";
+        swatch.style.background = `rgb(${o.color.join(",")})`;
+        path.className = "path";
+        path.textContent = o.path;
+        description.append(path);
+        if (o.part !== o.path) {
+            part.className = "part";
+            part.textContent = o.part;
+            description.append(part);
+        }
+        const solo = document.createElement("button");
+        solo.type = "button";
+        solo.className = "small";
+        solo.textContent = "Isolate";
+        solo.dataset.isolate = o.path;
+        solo.setAttribute("aria-label", "Isolate " + o.path);
+        solo.addEventListener("click", () => {
+            for (const other of occurrences.values()) other.visible = other === o;
+            syncVisibility();
+        });
+        label.append(check, swatch, description);
+        row.append(label, solo);
+        el("objects-list").append(row);
+        o.row = row;
+        o.checkbox = check;
+    }
+    syncVisibility();
+}
+function panel(open) {
+    el("objects-panel").hidden = !open;
+    el("objects-open").setAttribute("aria-expanded", String(open));
+    if (open) el("objects-search").focus();
+    else el("objects-open").focus();
+}
+function setMode(value) {
+    mode = value;
+    for (const button of document.querySelectorAll("[data-render-mode]"))
+        button.setAttribute("aria-pressed", String(button.dataset.renderMode === mode));
+    schedule();
+}
+function pan(dx, dy) {
+    const c = basis(),
+        amount = (2 * halfSpan) / zoom / Math.max(1, canvas.clientHeight);
+    target = target.map((n, k) => n + amount * (-dx * c.right[k] + dy * c.up[k]));
+    schedule();
+}
+function magnify(factor) {
+    zoom = clamp(zoom * factor, 0.025, 150);
+    schedule();
+}
+function gestures() {
+    const pointers = new Map();
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener("pointerdown", (e) => {
+        if (e.button > 2) return;
+        e.preventDefault();
+        canvas.focus({ preventScroll: true });
+        canvas.setPointerCapture(e.pointerId);
+        const pointer = {
+            startX: e.clientX,
+            startY: e.clientY,
+            x: e.clientX,
+            y: e.clientY,
+            click: e.button === 0 && !e.shiftKey,
+        };
+        pointers.set(e.pointerId, pointer);
+        if (pointers.size > 1) for (const p of pointers.values()) p.click = false;
+    });
+    canvas.addEventListener("pointermove", (e) => {
+        const p = pointers.get(e.pointerId);
+        if (!p) return;
+        if (p.click && Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < 3) return;
+        p.click = false;
+        const dx = e.clientX - p.x,
+            dy = e.clientY - p.y;
+        const other = Array.from(pointers.values()).find((other) => other !== p);
+        if (other) {
+            const old = Math.hypot(p.x - other.x, p.y - other.y),
+                now = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+            if (old > 1 && now > 1) magnify(now / old);
+            pan(dx / 2, dy / 2);
+        } else if ((e.buttons & 6) !== 0 || e.shiftKey) {
+            pan(dx, dy);
+        } else {
+            yaw -= dx * 0.006;
+            pitch = clamp(pitch + dy * 0.006, -halfPi, halfPi);
+            el("view").value = "custom";
+            schedule();
+        }
+        p.x = e.clientX;
+        p.y = e.clientY;
+    });
+    canvas.addEventListener("pointerup", (e) => {
+        const p = pointers.get(e.pointerId);
+        if (p?.click && Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < 3) pick(e.clientX, e.clientY);
+        pointers.delete(e.pointerId);
+    });
+    for (const event of ["pointercancel", "lostpointercapture"])
+        canvas.addEventListener(event, (e) => pointers.delete(e.pointerId));
+    canvas.addEventListener(
+        "wheel",
+        (e) => {
+            e.preventDefault();
+            const units = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+            magnify(Math.exp(-clamp(e.deltaY * units * 0.001, -1, 1)));
+        },
+        { passive: false },
+    );
+}
+function restore() {
     try {
-        await navigator.clipboard.writeText(value);
-        document.querySelector("#copy").textContent = "Copied";
-    } catch { window.prompt("Copy selection", value); }
-};
-canvas.onpointerdown = e => {
-    down = drag = [e.clientX,e.clientY];
-    canvas.setPointerCapture(e.pointerId);
-};
-canvas.onpointermove = e => {
-    if (!drag) return;
-    yaw += (e.clientX-drag[0])*.009;
-    pitch = Math.min(Math.PI/2, Math.max(-Math.PI/2, pitch+(e.clientY-drag[1])*.009));
-    drag = [e.clientX,e.clientY];
-    document.querySelector("select").selectedIndex = -1;
-    schedule();
-};
-canvas.onpointerup = e => {
-    if (down && Math.hypot(e.clientX-down[0],e.clientY-down[1]) < 3) pick(e);
-    down = drag = null;
-};
-canvas.onpointercancel = () => down = drag = null;
-canvas.onwheel = e => {
-    e.preventDefault();
-    zoom = Math.max(.08, Math.min(32, zoom*Math.exp(-e.deltaY*.001)));
-    schedule();
-};
-document.querySelector("select").onchange = e => {
-    [yaw,pitch] = [[.56,.48],[0,Math.PI/2],[0,0],[Math.PI/2,0]][e.target.selectedIndex];
-    schedule();
-};
-document.querySelector("#fit").onclick = () => { zoom=1; schedule(); };
-window.onresize = schedule;
-if (data.revision) {
-    const restore = sessionStorage.getItem("cadexOrientation");
-    if (restore) {
-        [yaw,pitch,zoom] = JSON.parse(restore);
-        sessionStorage.removeItem("cadexOrientation");
+        const key = stateKey(),
+            raw = sessionStorage.getItem(key);
+        if (!raw) return;
+        sessionStorage.removeItem(key);
+        const s = JSON.parse(raw);
+        if (
+            ![s.yaw, s.pitch, s.halfSpan, s.zoom].every(Number.isFinite) ||
+            !Array.isArray(s.target) ||
+            s.target.length !== 3 ||
+            !s.target.every(Number.isFinite) ||
+            s.halfSpan <= 0 ||
+            s.zoom <= 0
+        )
+            return;
+        yaw = s.yaw;
+        pitch = clamp(s.pitch, -halfPi, halfPi);
+        target = s.target;
+        halfSpan = s.halfSpan;
+        if (Array.isArray(s.fitExtents) && s.fitExtents.length === 3 && s.fitExtents.every(n => Number.isFinite(n) && n >= 0)) {
+            fitExtents = s.fitExtents;
+        }
+        zoom = s.zoom;
+        el("view").value = Object.hasOwn(views, s.view) ? s.view : "custom";
+        perspective = s.perspective === true;
+        el("projection").value = perspective ? "perspective" : "orthographic";
+        if (["solid", "edges", "wireframe"].includes(s.mode)) setMode(s.mode);
+        const hidden = new Set(Array.isArray(s.hidden) ? s.hidden : []);
+        for (const o of occurrences.values()) o.visible = !hidden.has(o.path);
+        syncVisibility();
+        if (s.panel) panel(true);
+    } catch {
+        /* Storage can be disabled in private or sandboxed browser windows. */
     }
-    const hint = document.querySelector("footer span");
-    const initialHint = hint.textContent;
+}
+function stateKey() {
+    return "cadex-view:" + location.pathname + ":" + document.querySelector("h1").textContent;
+}
+function live() {
+    if (!data.revision) {
+        el("connection").textContent = "Offline model";
+        return;
+    }
+    restore();
+    const status = el("connection"),
+        dot = el("connection-dot");
+    const active = "Live · " + data.revision.slice(0, 8);
+    status.textContent = active;
+    dot.dataset.state = "live";
     async function refresh() {
         try {
-            const state = await (await fetch("/status", {cache:"no-store"})).json();
+            const response = await fetch("/status", { cache: "no-store" });
+            if (!response.ok) throw Error(response.statusText);
+            const state = await response.json();
             if (state.revision !== data.revision) {
-                sessionStorage.setItem("cadexOrientation", JSON.stringify([yaw,pitch,zoom]));
+                const hidden = Array.from(occurrences.values())
+                    .filter((o) => !o.visible)
+                    .map((o) => o.path);
+                try {
+                    sessionStorage.setItem(
+                        stateKey(),
+                        JSON.stringify({
+                            target,
+                            yaw,
+                            pitch,
+                            zoom,
+                            halfSpan,
+                            fitExtents,
+                            view: el("view").value,
+                            perspective,
+                            mode,
+                            hidden,
+                            panel: !el("objects-panel").hidden,
+                        }),
+                    );
+                } catch {}
                 location.reload();
                 return;
             }
-            hint.textContent = state.error || initialHint;
-        } catch {hint.textContent = "Viewer disconnected. Retrying…";}
+            liveProblem = state.error || "";
+            status.textContent = liveProblem ? "Rebuild failed · last valid model" : active;
+            dot.dataset.state = liveProblem ? "error" : "live";
+        } catch {
+            status.textContent = "Reconnecting";
+            dot.dataset.state = "error";
+            liveProblem = "Live viewer disconnected. Retrying…";
+        }
+        notice();
         setTimeout(refresh, 800);
     }
     setTimeout(refresh, 800);
 }
+el("bounds").textContent = size.map((n) => Number(n.toFixed(3))).join(" × ") + " mm";
+el("objects-open").onclick = () => panel(el("objects-panel").hidden);
+el("objects-close").onclick = () => panel(false);
+el("objects-search").oninput = syncVisibility;
+el("objects-show-all").onclick = () => {
+    for (const o of occurrences.values()) o.visible = true;
+    syncVisibility();
+};
+for (const button of document.querySelectorAll("[data-render-mode]"))
+    button.onclick = () => setMode(button.dataset.renderMode);
+el("view").onchange = (e) => setView(e.target.value);
+el("projection").onchange = (e) => {
+    perspective = e.target.value === "perspective";
+    schedule();
+};
+el("fit").onclick = fit;
+el("clear").onclick = () => select(null);
+el("copy").onclick = async () => {
+    if (!selected) return;
+    const text = JSON.stringify(selected.record);
+    try {
+        await navigator.clipboard.writeText(text);
+        el("copy").textContent = "Copied";
+    } catch {
+        window.prompt("Copy selection", text);
+    }
+};
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+        if (!el("objects-panel").hidden) panel(false);
+        else select(null);
+    } else if (
+        e.key.toLowerCase() === "f" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !["INPUT", "SELECT"].includes(e.target.tagName)
+    ) {
+        e.preventDefault();
+        fit();
+    }
+});
+initRenderer();
+createRows();
+fit();
+gestures();
+live();
+new ResizeObserver(resize).observe(canvas);
 schedule();

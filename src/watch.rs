@@ -13,6 +13,7 @@ use tiny_http::{Header, Method, Request, Response, Server};
 
 struct State {
     project: PathBuf,
+    requested: Option<String>,
     id: String,
     last_attempt: Option<String>,
     revision: String,
@@ -32,7 +33,23 @@ impl State {
         if self.revision != revision {
             let project = crate::json_io::project(&bytes)?;
             let model = Model::build(&project)?;
-            self.html = crate::viewer::html(&model, &self.id, Some(&revision))?;
+            let id = match &self.requested {
+                Some(id) => id.as_str(),
+                None => {
+                    // A parent assembly contains every leaf of its children. Prefer
+                    // a root to its single-child subassembly when their sizes tie.
+                    crate::design_tree::roots(&project)?
+                        .into_iter()
+                        .max_by_key(|id| {
+                            model
+                                .leaves(id)
+                                .map_or((0, false), |leaves| (leaves.len(), true))
+                        })
+                        .context("The project has no part or assembly to view")?
+                }
+            };
+            self.html = crate::viewer::html(&model, id, Some(&revision))?;
+            self.id = id.to_owned();
             self.model = Some(model);
             self.revision = revision;
             self.selection = Value::Null;
@@ -90,9 +107,37 @@ fn selection(req: &mut Request, state: &mut State) -> Result<()> {
 }
 
 pub fn run(project: PathBuf, id: String, port: u16) -> Result<()> {
+    view(project, Some(id), port, false)
+}
+
+fn open_browser(url: &str) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        let mut c = std::process::Command::new("rundll32.exe");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    };
+    #[cfg(target_os = "macos")]
+    let mut command = std::process::Command::new("open");
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let mut command = std::process::Command::new("xdg-open");
+    command
+        .arg(url)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map(|mut child| {
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+        })
+}
+
+pub fn view(project: PathBuf, requested: Option<String>, port: u16, open: bool) -> Result<()> {
     let mut state = State {
         project,
-        id,
+        requested,
+        id: String::new(),
         last_attempt: None,
         revision: String::new(),
         html: String::new(),
@@ -105,9 +150,14 @@ pub fn run(project: PathBuf, id: String, port: u16) -> Result<()> {
         .map_err(|e| anyhow::anyhow!("{e}"))?;
     let host = server.server_addr().to_string();
     let origin = format!("http://{host}");
+    let browser_error = if open {
+        open_browser(&origin).err().map(|e| e.to_string())
+    } else {
+        None
+    };
     println!(
         "{}",
-        json!({"ok":true,"result":{"url":origin,"selection_url":format!("{origin}/selection"),"revision":state.revision}})
+        json!({"ok":true,"result":{"url":origin,"selection_url":format!("{origin}/selection"),"object":state.id,"revision":state.revision,"browser_error":browser_error}})
     );
     std::io::stdout().flush()?;
     for mut req in server.incoming_requests() {

@@ -1,6 +1,6 @@
 # CADex
 
-CADex is a Rust CLI for building editable mechanical parts, mating them into assemblies and generating engineering drawings. A project is a JSON document in millimetres. The CLI rebuilds its boundary-representation solids with Open CASCADE through the Rust crate `cadrum`. The model editor, sketch solver, assembly system, drawing generator and CLI run as native Rust code. A small C++ binding calls the kernel's topology checker and distance routines. The optional viewer uses browser JavaScript bundled into the executable.
+CADex is a Rust CLI for building editable mechanical parts, mating them into assemblies and generating engineering drawings. A project is a JSON document in millimetres. The CLI rebuilds its boundary-representation solids with Open CASCADE through the Rust crate `cadrum`. The model editor, sketch solver, assembly system, drawing generator and CLI run as native Rust code. A small C++ binding calls the kernel's topology checker and distance routines. The interactive 3D viewer uses browser JavaScript bundled into the executable. Its camera controls, lighting and WebGL rendering adapt the ATK Mesh visualiser. A native Rust renderer also generates PNG captures for an agent to inspect.
 
 ## Build and try it
 
@@ -19,7 +19,7 @@ $cadex = ".\target\debug\cadex.exe"
 & $cadex package examples/fixture.json out/fixture-package
 ```
 
-Open the HTML file to orbit the model and select faces offline. For a shared session run `cadex watch examples/fixture.json inspection_fixture` and open the printed loopback URL. The view refreshes after a successful rebuild. A click identifies the occurrence and world-space point for the agent at `/selection`. `cadex surface` resolves a picked point against the actual trimmed faces. The displayed face index belongs to that snapshot.
+Run `cadex view examples/fixture.json` to open the inspection fixture in the interactive 3D viewer. Orbit, pan, zoom, switch between shaded and wireframe views, isolate an occurrence and click a surface. An agent can read the pick at `/selection` and resolve it with `cadex surface`. The view refreshes as the project changes. Open an exported HTML file for offline inspection. `cadex capture` also produces a shaded or wireframe PNG directly from the model. Manufacturing packages include the offline 3D views under `views/`. [Viewer and capture guide](docs/viewer.md)
 
 The package contains located STEP solids, PDF, SVG and DXF drawing sheets, assembly BOMs, the editable project, design-check results and SHA-256 hashes. Eligible formed parts also receive a full-size flat DXF and bend schedule. Assemblies of structural tube receive cut lists. A sheet DXF uses paper millimetres at the drawing scale. Use the flat DXF for the developed blank. Choose a new output directory for each package revision. Each STEP export goes through a read-back check of topology, solid count, volume and bounds.
 
