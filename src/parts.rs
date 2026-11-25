@@ -360,13 +360,22 @@ impl Feature<'_> {
             Some(v) if v.as_str() == Some("through") => None,
             Some(_) => Some(self.positive("depth")?),
         };
-        let [min, max] = stock.bounding_box();
+        let [min, max] = if blind.is_some() {
+            crate::integrity::optimal_bounds(&stock)?
+        } else {
+            stock.bounding_box()
+        };
         let recess = self.recess(radius, blind, axis)?;
         let mid = (min + max) * 0.5;
         let half = (max - min).dot(axis.abs()) * 0.5 + 1.;
+        let far_corner = DVec3::select(axis.cmpge(DVec3::ZERO), max, min);
         for (i, p) in self.points("centers")?.iter().enumerate() {
             let c = placement.point(DVec3::from_array(coords(p, self.params)?));
             let (start, height) = match blind {
+                // If the specified bottom already reaches the far side of the
+                // entire stock, the remaining cutter is in free space. Moving
+                // its cap off a tangent exit avoids a spurious STEP trim.
+                Some(h) if h >= (far_corner - c).dot(axis) => (c, h + 1.),
                 Some(h) => (c, h),
                 None => (c + axis * ((mid - c).dot(axis) - half), half * 2.),
             };
