@@ -1,13 +1,13 @@
 //! Orthographic line drawing on a tessellated B-rep. Split each candidate edge
 //! at triangle boundaries and depth crossings before classifying visibility.
-use crate::kernel::ProjectedLine;
-use cadrum::{DVec2, DVec3, Mesh};
+use crate::kernel::{ProjectedLine, Shape, triangle_faces};
+use cadrum::{DVec2, DVec3};
 use std::collections::BTreeMap;
 
 type Key = [i64; 3];
 struct Edge {
     ends: [usize; 2],
-    first_face: u64,
+    first_face: usize,
     direction: i8,
     silhouette: bool,
     boundary: bool,
@@ -115,7 +115,8 @@ impl Triangle {
     }
 }
 
-pub fn project(mesh: &Mesh, dir: DVec3, up: DVec3) -> Vec<ProjectedLine> {
+pub fn project(shape: &Shape, dir: DVec3, up: DVec3) -> Result<Vec<ProjectedLine>, String> {
+    let mesh = shape.mesh()?;
     let right = up.cross(dir);
     let points: Vec<_> = mesh
         .vertices
@@ -123,7 +124,7 @@ pub fn project(mesh: &Mesh, dir: DVec3, up: DVec3) -> Vec<ProjectedLine> {
         .map(|v| DVec3::new(v.dot(right), v.dot(up), v.dot(dir)))
         .collect();
     if points.is_empty() {
-        return vec![];
+        return Ok(vec![]);
     }
     let origin = points[0];
     let span = points
@@ -132,9 +133,22 @@ pub fn project(mesh: &Mesh, dir: DVec3, up: DVec3) -> Vec<ProjectedLine> {
         .fold(1., f64::max);
     let eps = (span * 1e-10).max(1e-8);
     let key = |p: DVec3| -> Key { ((p - origin) / eps).round().as_i64vec3().to_array() };
-    let mut edges: BTreeMap<(Key, Key), Edge> = BTreeMap::new();
+    // Cadrum meshes the full compound in one pass. Recover the solid owner of
+    // each located face before comparing adjacent triangles. Coincident meshes
+    // in a press fit can have identical vertices and opposite surface normals.
+    let (owners, face_ids): (Vec<_>, Vec<_>) = shape
+        .0
+        .iter()
+        .enumerate()
+        .flat_map(|(owner, solid)| solid.iter_face().map(move |face| (owner, face.id())))
+        .unzip();
+    let face_indices = triangle_faces(&face_ids, &mesh.face_ids).map_err(|e| e.to_string())?;
+    let mut edges: Vec<BTreeMap<(Key, Key), Edge>> =
+        shape.0.iter().map(|_| BTreeMap::new()).collect();
     let mut triangles = vec![];
     for (i, idx) in mesh.indices.chunks_exact(3).enumerate() {
+        let face = face_indices[i];
+        let body_edges = &mut edges[owners[face]];
         let p = [points[idx[0]], points[idx[1]], points[idx[2]]];
         let n = (p[1] - p[0]).cross(p[2] - p[0]);
         let sign = if n.z.abs() <= 1e-11 * n.length() {
@@ -162,15 +176,15 @@ pub fn project(mesh: &Mesh, dir: DVec3, up: DVec3) -> Vec<ProjectedLine> {
                 continue;
             }
             let k = if ka < kb { (ka, kb) } else { (kb, ka) };
-            edges
+            body_edges
                 .entry(k)
                 .and_modify(|e| {
-                    e.boundary |= e.first_face != mesh.face_ids[i];
+                    e.boundary |= e.first_face != face;
                     e.silhouette |= sign != e.direction && (sign == 1 || e.direction == 1);
                 })
                 .or_insert(Edge {
                     ends: [a, b],
-                    first_face: mesh.face_ids[i],
+                    first_face: face,
                     direction: sign,
                     boundary: false,
                     silhouette: false,
@@ -180,7 +194,13 @@ pub fn project(mesh: &Mesh, dir: DVec3, up: DVec3) -> Vec<ProjectedLine> {
     let index = TriangleIndex::build(&triangles, &mut (0..triangles.len()).collect::<Vec<_>>());
     let mut candidates = Vec::new();
     let mut lines = vec![];
-    for edge in edges.values().filter(|e| e.boundary || e.silhouette) {
+    // Visibility still uses the combined triangle index, so any body may
+    // occlude a real edge from another body.
+    for edge in edges
+        .into_iter()
+        .flat_map(BTreeMap::into_values)
+        .filter(|e| e.boundary || e.silhouette)
+    {
         let a = points[edge.ends[0]];
         let b = points[edge.ends[1]];
         if a.truncate().distance(b.truncate()) <= eps {
@@ -219,7 +239,7 @@ pub fn project(mesh: &Mesh, dir: DVec3, up: DVec3) -> Vec<ProjectedLine> {
         }
         emit(false, pos, 1.);
     }
-    stitch(lines, eps)
+    Ok(stitch(lines, eps))
 }
 
 // Joining adjacent segments also preserves dash phase around a hidden circle.
