@@ -1,0 +1,1180 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {
+    "stand_pitch": 240
+  },
+  "materials": {
+    "copper": {
+      "name": "C12200 annealed seamless copper",
+      "density_kg_m3": 8940
+    },
+    "brass": {
+      "name": "C69300 lead-free brass",
+      "density_kg_m3": 8300
+    },
+    "plate": {
+      "name": "6061-T6 aluminium",
+      "density_kg_m3": 2700
+    },
+    "stainless": {
+      "name": "A2 stainless steel",
+      "density_kg_m3": 7900
+    }
+  },
+  "parts": [
+    {
+      "id": "supply_tube",
+      "material_id": "copper",
+      "features": [
+        {
+          "id": "formed_stock",
+          "op": "bent_tube",
+          "outer_diameter": 8,
+          "wall": 1,
+          "stations": [
+            [0, -18, 30],
+            [60, -18, 30],
+            [60, -74, 30],
+            [60, -74, 110],
+            [
+              "stand_pitch-60",
+              -74,
+              110
+            ],
+            [
+              "stand_pitch-60",
+              -18,
+              110
+            ],
+            [
+              "stand_pitch",
+              -18,
+              110
+            ]
+          ],
+          "bend_radii": [
+            16,
+            16,
+            16,
+            16,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "id": "return_tube",
+      "material_id": "copper",
+      "features": [
+        {
+          "id": "formed_stock",
+          "op": "bent_tube",
+          "outer_diameter": 8,
+          "wall": 1,
+          "stations": [
+            [0, 18, 30],
+            [60, 18, 30],
+            [60, 74, 72],
+            [60, 74, 110],
+            [
+              "stand_pitch-60",
+              74,
+              110
+            ],
+            [
+              "stand_pitch-60",
+              18,
+              110
+            ],
+            [
+              "stand_pitch",
+              18,
+              110
+            ]
+          ],
+          "bend_radii": [
+            16,
+            16,
+            16,
+            16,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inlet_manifold",
+      "material_id": "brass",
+      "features": [
+        {
+          "id": "foot",
+          "op": "box",
+          "origin": [-18, -46, 0],
+          "size": [30, 92, 6]
+        },
+        {
+          "id": "body",
+          "op": "box",
+          "origin": [-18, -34, 6],
+          "size": [30, 68, 38]
+        },
+        {
+          "id": "mount",
+          "op": "holes",
+          "axis": [0, 0, 1],
+          "diameter": 4.5,
+          "centers": [
+            [-3, -40, 0],
+            [-3, 40, 0]
+          ],
+          "depth": 6
+        },
+        {
+          "id": "water_bores",
+          "op": "holes",
+          "axis": [1, 0, 0],
+          "diameter": 6,
+          "centers": [
+            [-18, -18, 30],
+            [-18, 18, 30]
+          ],
+          "depth": 30
+        },
+        {
+          "id": "tube_cups",
+          "op": "holes",
+          "axis": [-1, 0, 0],
+          "diameter": 8.1,
+          "centers": [
+            [12, -18, 30],
+            [12, 18, 30]
+          ],
+          "depth": 12
+        },
+        {
+          "id": "hose_tail_cups",
+          "op": "holes",
+          "axis": [1, 0, 0],
+          "diameter": 8.1,
+          "centers": [
+            [-18, -18, 30],
+            [-18, 18, 30]
+          ],
+          "depth": 8
+        }
+      ]
+    },
+    {
+      "id": "crossover_manifold",
+      "material_id": "brass",
+      "features": [
+        {
+          "id": "foot",
+          "op": "box",
+          "origin": [-12, -46, 0],
+          "size": [30, 92, 6]
+        },
+        {
+          "id": "web",
+          "op": "box",
+          "origin": [-8, -10, 6],
+          "size": [22, 20, 92]
+        },
+        {
+          "id": "header",
+          "op": "box",
+          "origin": [-12, -34, 98],
+          "size": [30, 68, 24]
+        },
+        {
+          "id": "mount",
+          "op": "holes",
+          "axis": [0, 0, 1],
+          "diameter": 4.5,
+          "centers": [
+            [3, -40, 0],
+            [3, 40, 0]
+          ],
+          "depth": 6
+        },
+        {
+          "id": "tube_cups",
+          "op": "holes",
+          "axis": [1, 0, 0],
+          "diameter": 8.1,
+          "centers": [
+            [-12, -18, 110],
+            [-12, 18, 110]
+          ],
+          "depth": 12
+        },
+        {
+          "id": "water_bores",
+          "op": "holes",
+          "axis": [1, 0, 0],
+          "diameter": 6,
+          "centers": [
+            [-12, -18, 110],
+            [-12, 18, 110]
+          ],
+          "depth": 23
+        },
+        {
+          "id": "crossover",
+          "op": "holes",
+          "axis": [0, 1, 0],
+          "diameter": 6,
+          "centers": [
+            [8, -34, 110]
+          ],
+          "depth": 56
+        },
+        {
+          "id": "plug_cup",
+          "op": "holes",
+          "axis": [0, 1, 0],
+          "diameter": 8.1,
+          "centers": [
+            [8, -34, 110]
+          ],
+          "depth": 6
+        }
+      ]
+    },
+    {
+      "id": "header_plug",
+      "material_id": "brass",
+      "features": [
+        {
+          "id": "slug",
+          "op": "cylinder",
+          "origin": [0, 0, 0],
+          "axis": [0, 1, 0],
+          "diameter": 8,
+          "length": 6
+        }
+      ]
+    },
+    {
+      "id": "hose_tail",
+      "material_id": "brass",
+      "features": [
+        {
+          "id": "barrel",
+          "op": "cylinder",
+          "origin": [0, 0, 0],
+          "axis": [1, 0, 0],
+          "diameter": 10,
+          "length": 20
+        },
+        {
+          "id": "hose_bead_0",
+          "op": "cone",
+          "base_diameter": 10,
+          "end_diameter": 11,
+          "length": 3,
+          "axis": [1, 0, 0],
+          "origin": [3, 0, 0]
+        },
+        {
+          "id": "hose_bead_1",
+          "op": "cone",
+          "base_diameter": 10,
+          "end_diameter": 11,
+          "length": 3,
+          "axis": [1, 0, 0],
+          "origin": [12, 0, 0]
+        },
+        {
+          "id": "stop",
+          "op": "cylinder",
+          "origin": [20, 0, 0],
+          "axis": [1, 0, 0],
+          "diameter": 13,
+          "length": 4
+        },
+        {
+          "id": "solder_spigot",
+          "op": "cylinder",
+          "origin": [24, 0, 0],
+          "axis": [1, 0, 0],
+          "diameter": 8,
+          "length": 8
+        },
+        {
+          "id": "flow",
+          "op": "holes",
+          "axis": [1, 0, 0],
+          "diameter": 6,
+          "centers": [
+            [0, 0, 0]
+          ],
+          "depth": 32
+        }
+      ]
+    },
+    {
+      "id": "base_plate",
+      "material_id": "plate",
+      "features": [
+        {
+          "id": "blank",
+          "op": "box",
+          "origin": [-32, -55, -10],
+          "size": [
+            "stand_pitch+64",
+            110,
+            10
+          ]
+        },
+        {
+          "id": "stand_taps",
+          "op": "holes",
+          "axis": [0, 0, -1],
+          "diameter": 4,
+          "centers": [
+            [-3, -40, 0],
+            [-3, 40, 0],
+            [
+              "stand_pitch+3",
+              -40,
+              0
+            ],
+            [
+              "stand_pitch+3",
+              40,
+              0
+            ]
+          ],
+          "depth": 10
+        },
+        {
+          "id": "bench_mounts",
+          "op": "holes",
+          "axis": [0, 0, -1],
+          "diameter": 6.6,
+          "centers": [
+            [-23, -47, 0],
+            [-23, 47, 0],
+            [
+              "stand_pitch+23",
+              -47,
+              0
+            ],
+            [
+              "stand_pitch+23",
+              47,
+              0
+            ]
+          ],
+          "depth": 10
+        }
+      ]
+    },
+    {
+      "id": "screw_m4_12",
+      "material_id": "stainless",
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "SSCF-M4-12-A2",
+        "description": "M4 x 12 A2 socket cap screw",
+        "source_url": "https://www.accu.co.uk/metric-cap-head-screws/3839-SSCF-M4-12-A2"
+      },
+      "features": [
+        {
+          "id": "head",
+          "op": "cylinder",
+          "origin": [0, 0, 0],
+          "axis": [0, 0, 1],
+          "diameter": 7,
+          "length": 4
+        },
+        {
+          "id": "thread",
+          "op": "cylinder",
+          "origin": [0, 0, 0],
+          "axis": [0, 0, -1],
+          "diameter": 4,
+          "length": 12
+        },
+        {
+          "id": "hex_socket",
+          "op": "extrude",
+          "origin": [0, 0, 4],
+          "length": -2,
+          "profile": [
+            [
+              1.7320508075688772,
+              0
+            ],
+            [
+              0.8660254037844386,
+              1.5
+            ],
+            [
+              -0.8660254037844386,
+              1.5
+            ],
+            [
+              -1.7320508075688772,
+              0
+            ],
+            [
+              -0.8660254037844386,
+              -1.5
+            ],
+            [
+              0.8660254037844386,
+              -1.5
+            ]
+          ],
+          "mode": "cut"
+        }
+      ]
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "water_loop",
+      "instances": [
+        {
+          "id": "base",
+          "ref": "base_plate",
+          "translation": [0, 0, 0]
+        },
+        {
+          "id": "inlet",
+          "ref": "inlet_manifold",
+          "translation": [0, 0, 0]
+        },
+        {
+          "id": "header",
+          "ref": "crossover_manifold",
+          "translation": [
+            {
+              "expr": "stand_pitch"
+            },
+            0,
+            0
+          ]
+        },
+        {
+          "id": "supply",
+          "ref": "supply_tube",
+          "translation": [0, 0, 0]
+        },
+        {
+          "id": "return",
+          "ref": "return_tube",
+          "translation": [0, 0, 0]
+        },
+        {
+          "id": "supply_tail",
+          "ref": "hose_tail",
+          "translation": [-42, -18, 30]
+        },
+        {
+          "id": "return_tail",
+          "ref": "hose_tail",
+          "translation": [-42, 18, 30]
+        },
+        {
+          "id": "plug",
+          "ref": "header_plug",
+          "translation": [
+            {
+              "expr": "stand_pitch+8"
+            },
+            -34,
+            110
+          ]
+        },
+        {
+          "id": "inlet_bolt_0",
+          "ref": "screw_m4_12",
+          "translation": [-3, -40, 6]
+        },
+        {
+          "id": "header_bolt_0",
+          "ref": "screw_m4_12",
+          "translation": [
+            {
+              "expr": "stand_pitch+3"
+            },
+            -40,
+            6
+          ]
+        },
+        {
+          "id": "inlet_bolt_1",
+          "ref": "screw_m4_12",
+          "translation": [-3, 40, 6]
+        },
+        {
+          "id": "header_bolt_1",
+          "ref": "screw_m4_12",
+          "translation": [
+            {
+              "expr": "stand_pitch+3"
+            },
+            40,
+            6
+          ]
+        }
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "installation",
+      "ref": "water_loop",
+      "number": [
+        "WL-100-",
+        {
+          "expr": "stand_pitch"
+        }
+      ],
+      "title": "Bench water circulation loop",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "tolerance": "Assembly dimensions nominal",
+      "finish": "Clean wetted components after soldering.",
+      "notes": [
+        [
+          "Bench datum is the top of the base. Tube end faces lie at X0 and X",
+          {
+            "expr": "stand_pitch"
+          },
+          ". Supply is Y-18 and return Y+18 at the inlet."
+        ],
+        "Dry-fit both tubes to the 12 mm socket stops and both tails to their 8 mm stops. Align stands on the bench plate before soldering.",
+        "Capillary solder copper/brass joints and the crossover plug with lead-free Sn99.3Cu0.7 solder and compatible flux. Flush and leak-test the finished loop with water.",
+        "Bolt the cooled stands to the base using four M4 x 12 screws. Connect external 10 mm ID hoses to the beaded tails with compatible clamps. Supply, pump, hoses and bench fixing bolts are external.",
+        "Nominal bench fixture geometry. Establish allowable service pressure, joint procedure and acceptance criteria for the actual test installation."
+      ],
+      "material": "Per order list",
+      "overall_dimensions": false,
+      "isometric": {
+        "corner": "front-right",
+        "height_mm": 45
+      },
+      "hidden_lines": false,
+      "dimensions": [
+        {
+          "view": "front",
+          "axis": "x",
+          "from": [
+            0,
+            30
+          ],
+          "to": [
+            {
+              "expr": "stand_pitch"
+            },
+            110
+          ],
+          "at": -28,
+          "tolerance": "END PLANES"
+        }
+      ]
+    },
+    {
+      "id": "order_list",
+      "ref": "water_loop",
+      "number": [
+        "WL-101-",
+        {
+          "expr": "stand_pitch"
+        }
+      ],
+      "title": "Fabrication and order list",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "tolerance": "One complete bench fixture",
+      "finish": "Keep tube bores clean.",
+      "notes": [
+        "Use the bends directory for per-part shop schedules and cuts/water_loop.csv for ordered stock quantities. Form tubes from the low port toward the high port.",
+        "Install two identical turned hose tails and one cross-drill plug. External hose circuits and fixture anchors are selected by the installer."
+      ],
+      "material": "Per item",
+      "parts_list": true,
+      "hidden_lines": false,
+      "overall_dimensions": false,
+      "balloons": [
+        {
+          "path": "supply",
+          "point": [
+            {
+              "expr": "stand_pitch/2"
+            },
+            -74,
+            114
+          ],
+          "view": "top",
+          "offset_mm": [
+            0,
+            13
+          ]
+        },
+        {
+          "path": "header",
+          "point": [8, -34, 122],
+          "view": "front",
+          "offset_mm": [
+            10,
+            -13
+          ]
+        },
+        {
+          "path": "inlet",
+          "point": [-8, 0, 44],
+          "view": "top",
+          "offset_mm": [
+            -12,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "id": "supply_tube_detail",
+      "ref": "supply_tube",
+      "number": [
+        "WL-201-",
+        {
+          "expr": "stand_pitch"
+        }
+      ],
+      "title": "Supply formed copper tube",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "tolerance": "Ends +/-0.50. Bend angle +/-0.5 deg.",
+      "finish": "Square cut ends; deburr both bores.",
+      "notes": [
+        [
+          "Annealed seamless copper OD 8.00 +/-0.05, wall 1.00 +/-0.10. All five bends use 16.00 centreline radius. Nominal stock and tangent lengths per bends/supply_tube.csv."
+        ],
+        [
+          "Definition XYZ, all dimensions mm. Start (0, -18, 30). Theoretical tangent intersections in feed order: (60, -18, 30), (60, -74, 30), (60, -74, 110)."
+        ],
+        [
+          "Next (",
+          {
+            "expr": "stand_pitch-60"
+          },
+          ", -74, 110), (",
+          {
+            "expr": "stand_pitch-60"
+          },
+          ", -18, 110). Finish at (",
+          {
+            "expr": "stand_pitch"
+          },
+          ", -18, 110). Both ends run toward +X."
+        ],
+        "Form from lower end. First bend fixes the plane. At each following bend, roll right-handed about forward feed tangent from previous normal to the new normal. Trial bend and qualify tooling, stock trim and springback.",
+        "Use a fixture to check endpoints, tangent direction and socket entry. Tube OD and temper must suit the selected die. No flattening or elongation allowance in CAD."
+      ],
+      "overall_dimensions": false,
+      "isometric": {
+        "corner": "front-left",
+        "height_mm": 43
+      },
+      "dimensions": [
+        {
+          "view": "top",
+          "axis": "x",
+          "from": [
+            0,
+            -18
+          ],
+          "to": [
+            {
+              "expr": "stand_pitch"
+            },
+            -18
+          ],
+          "at": -2,
+          "tolerance": "+/-0.50"
+        },
+        {
+          "view": "front",
+          "axis": "y",
+          "from": [
+            0,
+            30
+          ],
+          "to": [ { "expr": "stand_pitch" }, 110 ],
+          "at": -20,
+          "tolerance": "+/-0.50"
+        }
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "return_tube_detail",
+      "ref": "return_tube",
+      "number": [
+        "WL-202-",
+        {
+          "expr": "stand_pitch"
+        }
+      ],
+      "title": "Return formed copper tube",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "tolerance": "Ends +/-0.50. Bend angle +/-0.5 deg.",
+      "finish": "Square cut ends; deburr both bores.",
+      "notes": [
+        [
+          "Annealed seamless copper OD 8.00 +/-0.05, wall 1.00 +/-0.10. All five bends use 16.00 centreline radius. Nominal stock and tangent lengths per bends/return_tube.csv."
+        ],
+        [
+          "Definition XYZ, all dimensions mm. Start (0, 18, 30). Theoretical tangent intersections in feed order: (60, 18, 30), (60, 74, 72), (60, 74, 110)."
+        ],
+        [
+          "Next (",
+          {
+            "expr": "stand_pitch-60"
+          },
+          ", 74, 110), (",
+          {
+            "expr": "stand_pitch-60"
+          },
+          ", 18, 110). Finish at (",
+          {
+            "expr": "stand_pitch"
+          },
+          ", 18, 110). Both ends run toward +X."
+        ],
+        "Form from lower end. First bend fixes the plane. At each following bend, roll right-handed about forward feed tangent from previous normal to the new normal. Trial bend and qualify tooling, stock trim and springback.",
+        "Use a fixture to check endpoints, tangent direction and socket entry. Tube OD and temper must suit the selected die. No flattening or elongation allowance in CAD."
+      ],
+      "overall_dimensions": false,
+      "isometric": {
+        "corner": "front-left",
+        "height_mm": 43
+      },
+      "dimensions": [
+        {
+          "view": "top",
+          "axis": "x",
+          "from": [
+            0,
+            18
+          ],
+          "to": [
+            {
+              "expr": "stand_pitch"
+            },
+            18
+          ],
+          "at": 2,
+          "tolerance": "+/-0.50"
+        },
+        {
+          "view": "front",
+          "axis": "y",
+          "from": [
+            0,
+            30
+          ],
+          "to": [ { "expr": "stand_pitch" }, 110 ],
+          "at": -20,
+          "tolerance": "+/-0.50"
+        }
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "inlet_detail",
+      "ref": "inlet_manifold",
+      "number": "WL-301",
+      "title": "Dual inlet manifold",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "tolerance": "Linear +/-0.10; bores as noted",
+      "finish": "Deburr, clean and degrease before soldering.",
+      "notes": [
+        "One brass piece. Local origin is the midpoint of the two tube seats at their stop plane, projected onto the foot underside. X runs toward the tubes.",
+        "Foot X -18 to +12, Y +/-46, Z0 to 6. Body same X, Y +/-34, Z6 to 44. Two Ø4.5 through foot at (-3,+/-40).",
+        "Two parallel Ø6.00 through passages along X at Y +/-18, Z30. Tube entry from X+12, socket Ø8.10 +0.03/-0.00 x 12.00 +/-0.10 full diameter.",
+        "Hose-tail entry on X-18 face. Counterbore both passages Ø8.10 +0.03/-0.00 x 8.00 +/-0.10 full diameter. Flat annular stops; concentric with Ø6 passages within 0.05."
+      ],
+      "section": {
+        "axis": "y",
+        "at": 18
+      },
+      "dimensions": [
+        {
+          "view": "right",
+          "axis": "x",
+          "from": [
+            -18,
+            34.05
+          ],
+          "to": [
+            18,
+            34.05
+          ],
+          "at": 51,
+          "tolerance": "+/-0.05"
+        }
+      ]
+    },
+    {
+      "id": "header_detail",
+      "ref": "crossover_manifold",
+      "number": "WL-302",
+      "title": "Raised crossover manifold",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "tolerance": "Linear +/-0.10; bores as noted",
+      "finish": "Deburr the drilled intersections and flush.",
+      "notes": [
+        "One brass piece. Local XYZ is parallel to the base. X0 is the inner tube stop plane, Y0 the header centre, Z0 the foot underside.",
+        "Foot X -12 to +18, Y +/-46, Z0 to 6. Web X -8 to +14, Y +/-10, Z6 to 98. Head X -12 to +18, Y +/-34, Z98 to 122. Drill foot Ø4.5 at (+3,+/-40).",
+        "From X-12 at Y +/-18, Z110 drill two Ø6.00 passages to X+11 minimum full diameter. Counterbore Ø8.10 +0.03/-0.00 x 12.00 +/-0.10 deep, flat shoulders.",
+        "From Y-34 at X+8,Z110 cross-drill Ø6.00 to Y+22 full diameter. Counterbore Ø8.10 +0.03/-0.00 x 6.00 +/-0.10 deep for WL-304 plug. Check both passage intersections."
+      ],
+      "section": {
+        "axis": "z",
+        "at": 110
+      },
+      "overall_dimensions": false,
+      "dimensions": [
+        {
+          "view": "front",
+          "axis": "y",
+          "from": [
+            -12,
+            0
+          ],
+          "to": [
+            -12,
+            110
+          ],
+          "at": -28,
+          "tolerance": "+/-0.10"
+        },
+        {
+          "view": "top",
+          "axis": "y",
+          "from": [
+            -12,
+            -18
+          ],
+          "to": [
+            -12,
+            18
+          ],
+          "at": -25,
+          "tolerance": "+/-0.05"
+        }
+      ]
+    },
+    {
+      "id": "tail_detail",
+      "ref": "hose_tail",
+      "number": "WL-303",
+      "title": "Beaded hose tail and solder spigot",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "tolerance": "Linear +/-0.10; spigot OD +/-0.03",
+      "finish": "Smooth beads; break OD end edges 0.15.",
+      "notes": [
+        "Turn one piece from brass. All stations in mm from hose end along +X. Drill Ø6.00 through, overall length 32.00.",
+        "Turn Ø10.00 from 0 to 20. Add two tapered retention beads, each Ø10 to Ø11 toward the flange, at stations 3 to 6 and 12 to 15. Square backs.",
+        "Turn flange Ø13.00 from 20 to 24. Spigot Ø8.00 from 24 to 32. Recess 8.00 into inlet manifold until flange seats. Fixture hose nominal ID 10; qualify clamp and hose choice."
+      ],
+      "overall_dimensions": false,
+      "isometric": {
+        "corner": "front-left",
+        "height_mm": 38
+      },
+      "dimensions": [
+        {
+          "view": "front",
+          "axis": "x",
+          "from": [
+            0,
+            -5
+          ],
+          "to": [
+            32,
+            -4
+          ],
+          "at": -9,
+          "tolerance": "+/-0.10"
+        },
+        {
+          "view": "front",
+          "axis": "x",
+          "from": [
+            24,
+            6.5
+          ],
+          "to": [
+            32,
+            4
+          ],
+          "at": 8.5,
+          "tolerance": "+/-0.10"
+        }
+      ]
+    },
+    {
+      "id": "plug_detail",
+      "ref": "header_plug",
+      "number": "WL-304",
+      "title": "Cross-drill closure plug",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "tolerance": "OD +/-0.03; length +/-0.05",
+      "finish": "Degrease joint surfaces.",
+      "notes": [
+        "Turn from solid brass, Ø8.00 x 6.00 long. Square ends; deburr OD edges 0.10 maximum.",
+        "Insert flush from the negative-Y side of the raised crossover. Capillary solder around the entire circumference; flux and flush per assembly sheet."
+      ],
+      "overall_dimensions": false,
+      "dimensions": [
+        {
+          "view": "right",
+          "axis": "x",
+          "from": [
+            0,
+            -4
+          ],
+          "to": [
+            6,
+            -4
+          ],
+          "at": -5.3,
+          "tolerance": "+/-0.05"
+        }
+      ],
+      "radial_dimensions": [
+        {
+          "view": "front",
+          "kind": "diameter",
+          "center": [
+            0,
+            0
+          ],
+          "anchor": [
+            4,
+            0
+          ],
+          "offset_mm": [
+            10,
+            -9
+          ],
+          "tolerance": "+/-0.03"
+        }
+      ]
+    },
+    {
+      "id": "base_detail",
+      "ref": "base_plate",
+      "number": [
+        "WL-305-",
+        {
+          "expr": "stand_pitch"
+        }
+      ],
+      "title": "Bench mounting plate",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "tolerance": "Linear +/-0.10; hole centres +/-0.05",
+      "finish": "Deburr; keep stand seating faces flat.",
+      "notes": [
+        [
+          "Mill plate ",
+          {
+            "expr": "stand_pitch+64"
+          },
+          " x 110 x 10. X origin 32 from inlet end, Y0 centre. Top face Z0. Keep both seating pads coplanar within 0.10."
+        ],
+        [
+          "Stand holes at X -3 and ",
+          {
+            "expr": "stand_pitch+3"
+          },
+          ", Y +/-40. Drill 3.3 and tap four M4 x 0.7-6H through. CAD shows major envelopes."
+        ],
+        [
+          "Four Ø6.60 through bench holes at X -23 and ",
+          {
+            "expr": "stand_pitch+23"
+          },
+          ", Y +/-47. Counterfaces flat. Stand screws penetrate plate by 6.00; bench screws sized to external mounting."
+        ]
+      ],
+      "overall_dimensions": true,
+      "dimensions": [
+        {
+          "view": "top",
+          "axis": "x",
+          "from": [
+            -3,
+            -42
+          ],
+          "to": [
+            {
+              "expr": "stand_pitch+3"
+            },
+            -42
+          ],
+          "at": -69,
+          "tolerance": "+/-0.05"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "no_material_overlap",
+      "ref": "water_loop",
+      "metric": "interferences",
+      "expected": 0
+    },
+    {
+      "id": "tube_separation",
+      "ref": "water_loop",
+      "metric": "clearance_mm",
+      "first": "supply",
+      "second": "return",
+      "minimum": 27.9
+    },
+    {
+      "id": "supply_base_clearance",
+      "ref": "water_loop",
+      "metric": "clearance_mm",
+      "first": "supply",
+      "second": "base",
+      "minimum": 25.9
+    },
+    {
+      "id": "supply_inlet_axis_offset_mm",
+      "ref": "water_loop",
+      "metric": "axis_offset_mm",
+      "first": "supply",
+      "first_point": [6, -18, 34],
+      "second": "inlet",
+      "second_point": [6, -18, 34.05],
+      "maximum": 0.02
+    },
+    {
+      "id": "supply_inlet_axis_angle_deg",
+      "ref": "water_loop",
+      "metric": "axis_angle_deg",
+      "first": "supply",
+      "first_point": [6, -18, 34],
+      "second": "inlet",
+      "second_point": [6, -18, 34.05],
+      "maximum": 0.02
+    },
+    {
+      "id": "supply_header_axis_offset_mm",
+      "ref": "water_loop",
+      "metric": "axis_offset_mm",
+      "first": "supply",
+      "first_point": [
+        {
+          "expr": "stand_pitch-6"
+        },
+        -18,
+        114
+      ],
+      "second": "header",
+      "second_point": [-6, -18, 114.05],
+      "maximum": 0.02
+    },
+    {
+      "id": "supply_header_axis_angle_deg",
+      "ref": "water_loop",
+      "metric": "axis_angle_deg",
+      "first": "supply",
+      "first_point": [
+        {
+          "expr": "stand_pitch-6"
+        },
+        -18,
+        114
+      ],
+      "second": "header",
+      "second_point": [-6, -18, 114.05],
+      "maximum": 0.02
+    },
+    {
+      "id": "return_base_clearance",
+      "ref": "water_loop",
+      "metric": "clearance_mm",
+      "first": "return",
+      "second": "base",
+      "minimum": 25.9
+    },
+    {
+      "id": "return_inlet_axis_offset_mm",
+      "ref": "water_loop",
+      "metric": "axis_offset_mm",
+      "first": "return",
+      "first_point": [6, 18, 34],
+      "second": "inlet",
+      "second_point": [6, 18, 34.05],
+      "maximum": 0.02
+    },
+    {
+      "id": "return_inlet_axis_angle_deg",
+      "ref": "water_loop",
+      "metric": "axis_angle_deg",
+      "first": "return",
+      "first_point": [6, 18, 34],
+      "second": "inlet",
+      "second_point": [6, 18, 34.05],
+      "maximum": 0.02
+    },
+    {
+      "id": "return_header_axis_offset_mm",
+      "ref": "water_loop",
+      "metric": "axis_offset_mm",
+      "first": "return",
+      "first_point": [
+        {
+          "expr": "stand_pitch-6"
+        },
+        18,
+        114
+      ],
+      "second": "header",
+      "second_point": [-6, 18, 114.05],
+      "maximum": 0.02
+    },
+    {
+      "id": "return_header_axis_angle_deg",
+      "ref": "water_loop",
+      "metric": "axis_angle_deg",
+      "first": "return",
+      "first_point": [
+        {
+          "expr": "stand_pitch-6"
+        },
+        18,
+        114
+      ],
+      "second": "header",
+      "second_point": [-6, 18, 114.05],
+      "maximum": 0.02
+    }
+  ]
+}

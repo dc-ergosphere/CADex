@@ -159,7 +159,7 @@ pub fn cut_list(p: &Project, model: &Model, id: &str) -> Result<Value> {
             .context("Missing member definition")?;
         let spec = evaluated_spec(p, part)?;
         let blank = &spec["features"][0];
-        if blank["op"] != "tube_member" {
+        if !matches!(blank["op"].as_str(), Some("tube_member" | "bent_tube")) {
             continue;
         }
         rows.push(member_cut_row(p, &spec, id, qty as u64)?);
@@ -169,6 +169,17 @@ pub fn cut_list(p: &Project, model: &Model, id: &str) -> Result<Value> {
 
 /// Original saw setup, shared by cut-list generation and package audit.
 pub(crate) fn member_cut_row(p: &Project, spec: &Value, id: &str, qty: u64) -> Result<Value> {
+    if spec["features"][0]["op"] == "bent_tube" {
+        let mut row = crate::tube_routing::part_schedule(p, spec, qty)?;
+        let fields = row.as_object_mut().context("Expected tube setup object")?;
+        fields.remove("operations");
+        fields.remove("feature");
+        fields.remove("coordinate_frame");
+        fields.remove("roll_convention");
+        fields.insert("centerline_mm".into(), fields["stock_length_mm"].clone());
+        fields.insert("section".into(), json!("round_bent_tube"));
+        return Ok(row);
+    }
     let s = Stock::parse(&spec["features"][0], &spec["parameters"])?;
     let material = spec["material_id"]
         .as_str()
@@ -186,7 +197,7 @@ pub(crate) fn member_cut_row(p: &Project, spec: &Value, id: &str, qty: u64) -> R
 }
 
 pub fn write_cut_list(rows: &Value, path: &Path) -> Result<()> {
-    let fields = [
+    let mut fields = vec![
         "mark",
         "ref",
         "quantity",
@@ -202,6 +213,12 @@ pub fn write_cut_list(rows: &Value, path: &Path) -> Result<()> {
         "end_miter_deg",
         "total_stock_mm",
     ];
+    if rows
+        .as_array()
+        .is_some_and(|rows| rows.iter().any(|r| r["section"] == "round_bent_tube"))
+    {
+        fields.extend(["outer_diameter_mm", "straight_length_mm", "bend_length_mm"]);
+    }
     let mut out = BufWriter::new(File::create(path)?);
     writeln!(out, "{}", fields.join(","))?;
     for row in rows.as_array().context("Expected cut list rows")? {

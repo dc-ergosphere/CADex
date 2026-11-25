@@ -162,6 +162,29 @@ pub(super) fn audit(
             }
         }
     }
+    for &name in &inv.bends {
+        let validate = || -> Result<()> {
+            let row = crate::tube_routing::part_schedule(p, &evaluated_spec(p, parts[name])?, 1)?;
+            let path = format!("bends/{name}");
+            let actual =
+                crate::json_io::value(&verified_bytes(dir, &format!("{path}.json"), hashes)?)?;
+            let expected = crate::json_io::value(&serde_json::to_vec(&row)?)?;
+            ensure!(
+                actual == expected,
+                "Developed length or bend setup differs from source"
+            );
+            let mut tabular = Vec::new();
+            crate::tube_routing::write_csv(&[row], &mut tabular)?;
+            ensure!(
+                verified_bytes(dir, &format!("{path}.csv"), hashes)? == tabular,
+                "Bend CSV differs from source"
+            );
+            Ok(())
+        };
+        if let Err(e) = validate() {
+            checks.issue("bend_schedule", name, format!("{e:#}"));
+        }
+    }
     for &subject in &inv.bom_subjects {
         let quantities = &inv.orders[subject];
         let extended = quantities.keys().any(|r| inv.purchases.contains_key(*r));

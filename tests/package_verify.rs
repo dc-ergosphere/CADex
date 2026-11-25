@@ -43,6 +43,69 @@ fn sha(bytes: &[u8]) -> String {
 }
 
 #[test]
+fn verifies_routed_tube_json_csv_and_ordered_blank_against_source() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let spec = json!({"format":"cadex/1","units":"mm","parts":[{"id":"line","features":[
+        {"id":"stock","op":"bent_tube","outer_diameter":8,"wall":1,"stations":[[0,0,0],[50,0,0],[50,70,0],[50,70,60]],"bend_radii":[12,16]}]}],
+        "assemblies":[{"id":"stand","instances":[{"id":"leg","ref":"line"}]}],
+        "drawings":[{"id":"line_detail","ref":"line","number":"TEST-1"}]});
+    package(dir, &spec);
+    verify(dir, true, true);
+    let kit = dir.join("kit");
+    let mut manifest = load(&kit.join("manifest.json"));
+    for name in ["bends/line.json", "bends/line.csv", "cuts/stand.csv"] {
+        let path = kit.join(name);
+        let original = fs::read(&path).unwrap();
+        let corrupt = String::from_utf8(original.clone())
+            .unwrap()
+            .replace("TEST-1", "OTHER-2");
+        assert_ne!(original, corrupt.as_bytes());
+        fs::write(&path, &corrupt).unwrap();
+        manifest["sha256"][name] = json!(sha(corrupt.as_bytes()));
+        save(&kit.join("manifest.json"), &manifest);
+        let report = verify(dir, true, false);
+        assert_eq!(report["integrity"]["status"], "passed");
+        assert_eq!(report["manufacturing"]["status"], "failed");
+        fs::write(&path, &original).unwrap();
+        manifest["sha256"][name] = json!(sha(&original));
+        save(&kit.join("manifest.json"), &manifest);
+    }
+    let original_source = fs::read(dir.join("design.json")).unwrap();
+    cli(
+        dir,
+        &[
+            "bend-schedule",
+            "design.json",
+            "stand",
+            "--csv",
+            "design.json",
+        ],
+        false,
+    );
+    assert_eq!(fs::read(dir.join("design.json")).unwrap(), original_source);
+    let mut invalid = spec;
+    invalid["parts"][0]["features"][0]["bend_radii"] = json!([100, 100]);
+    save(&dir.join("invalid.json"), &invalid);
+    fs::write(dir.join("prior.csv"), "known setup").unwrap();
+    cli(
+        dir,
+        &[
+            "bend-schedule",
+            "invalid.json",
+            "stand",
+            "--csv",
+            "prior.csv",
+        ],
+        false,
+    );
+    assert_eq!(
+        fs::read_to_string(dir.join("prior.csv")).unwrap(),
+        "known setup"
+    );
+}
+
+#[test]
 fn reads_legacy_step_housing_and_supplemental_files_without_modifying_them() {
     let d = tempfile::tempdir().unwrap();
     let dir = d.path();

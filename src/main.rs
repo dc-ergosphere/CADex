@@ -217,6 +217,13 @@ enum Command {
     Mass { project: PathBuf, object: String },
     /// Generate a model-derived structural member cut list.
     CutList { project: PathBuf, assembly: String },
+    /// Report nominal developed cut lengths, tangent runs and signed bend-plane rotations.
+    BendSchedule {
+        project: PathBuf,
+        object: String,
+        #[arg(long)]
+        csv: Option<PathBuf>,
+    },
     /// Measure minimum distance and overlap between two named leaf occurrences.
     Clearance {
         project: PathBuf,
@@ -419,10 +426,25 @@ fn package(
         }
     }
     let mut flat_patterns = BTreeMap::new();
+    let mut bend_schedules = BTreeMap::new();
     for part in &p.parts {
         let part_id = project::id(part)?;
         if m.purchases().contains_key(part_id) || vendor_internals.contains(part_id) {
             continue;
+        }
+        if part["features"][0]["op"] == "bent_tube" {
+            let row = cadex::tube_routing::part_schedule(p, &project::evaluated_spec(p, part)?, 1)?;
+            bend_schedules.insert(part_id, format!("bends/{part_id}.csv"));
+            let folder = dir.join("bends");
+            fs::create_dir_all(&folder)?;
+            fs::write(
+                folder.join(format!("{part_id}.json")),
+                serde_json::to_vec_pretty(&row)?,
+            )?;
+            cadex::tube_routing::write_csv(
+                &[row],
+                File::create(folder.join(format!("{part_id}.csv")))?,
+            )?;
         }
         let Some(feature) = part["features"]
             .as_array()
@@ -482,7 +504,9 @@ fn package(
     }
     fs::write(dir.join("design.json"), source_bytes)?;
     let mut files = BTreeMap::new();
-    for folder in ["", "models", "sheets", "bom", "flats", "cuts", "views"] {
+    for folder in [
+        "", "models", "sheets", "bom", "flats", "cuts", "bends", "views",
+    ] {
         if !dir.join(folder).is_dir() {
             continue;
         }
@@ -511,6 +535,9 @@ fn package(
         })
         .collect();
     let mut manifest = json!({"cadex_version":env!("CARGO_PKG_VERSION"),"source_revision":revision,"validation":validation,"drawing_coverage":sheets,"views":views,"flat_patterns":flat_patterns,"sha256":files});
+    if !bend_schedules.is_empty() {
+        manifest["bend_schedules"] = json!(bend_schedules);
+    }
     for (key, definitions) in [
         ("purchased_parts", &p.parts),
         ("purchased_assemblies", &p.assemblies),
@@ -669,6 +696,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | Tree { project, .. }
         | Mass { project, .. }
         | CutList { project, .. }
+        | BendSchedule { project, .. }
         | Surface { project, .. }
         | CheckReport { project, .. }
         | Axes { project, .. }
@@ -937,6 +965,30 @@ fn execute(cmd: Command) -> Result<Value> {
         Measure { object, .. } => Ok(m.shape(&object)?.measurements()),
         Mass { object, .. } => cadex::mass::properties(&p, &m, &object),
         CutList { assembly, .. } => cadex::fabrication::cut_list(&p, &m, &assembly),
+        BendSchedule {
+            project,
+            object,
+            csv,
+        } => {
+            let rows = cadex::tube_routing::schedule(&p, &m, &object)?;
+            let frames = cadex::tube_routing::installed_frames(&p, &m, &object)?;
+            if let Some(path) = csv {
+                if let Ok(out) = path.canonicalize() {
+                    ensure!(
+                        out != project.canonicalize()?,
+                        "Output would overwrite project"
+                    );
+                }
+                fs::create_dir_all(parent(&path))?;
+                let mut file = NamedTempFile::new_in(parent(&path))?;
+                cadex::tube_routing::write_csv(&rows, &mut file)?;
+                file.persist(&path)?;
+            }
+            Ok(
+                json!({"object":object,"revision":rev,"coordinate_frame":"part_definition",
+                "routes":rows,"installed":frames}),
+            )
+        }
         Clearance {
             assembly,
             first,

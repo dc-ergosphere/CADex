@@ -534,6 +534,13 @@ impl Feature<'_> {
     fn apply(&self, stock: Option<Solid>, previous: &[Value]) -> Result<Solid> {
         self.check_fields()?;
         match self.op {
+            "bent_tube" => {
+                ensure!(
+                    stock.is_none(),
+                    "bent_tube must start a part as its stock blank"
+                );
+                crate::tube_routing::build(self.fields, self.params)
+            }
             "tube_member" => {
                 ensure!(
                     stock.is_none(),

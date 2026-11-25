@@ -44,6 +44,7 @@
     "box": {"inputs":["size","origin","mode"],"context":"empty","example":{"id":"block","size":[20,15,4]}},
     "spur_gear": {"inputs":["teeth","module","pressure_angle_deg","backlash","width","bore_diameter","origin","mode"],"context":"empty","example":{"id":"teeth","teeth":20,"module":1,"width":6,"bore_diameter":5}},
     "tube_member": {"inputs":["width","height","wall","outside_radius","length","start_miter_deg","end_miter_deg"],"context":"empty","example":{"id":"rail","width":30,"height":20,"wall":2,"length":100}},
+    "bent_tube": {"inputs":["outer_diameter","wall","stations","bend_radii"],"context":"empty","example":{"id":"stock","outer_diameter":8,"wall":1,"stations":[[0,0,0],[50,0,0],[50,70,0],[50,70,55]],"bend_radii":[16,16]}},
     "bent_strip": {"inputs":["width","thickness","legs","bends","punches","inner_radius","k_factor","origin"],"context":"empty","example":{"id":"bracket","width":20,"thickness":2,"legs":[20,15],"bends":[90],"inner_radius":3,"k_factor":0.4}},
     "cylinder": {"inputs":["diameter","length","axis","origin","mode"],"context":"empty","example":{"id":"shaft","diameter":10,"length":30}},
     "sphere": {"inputs":["diameter","origin","mode"],"context":"empty","example":{"id":"ball","diameter":10}},

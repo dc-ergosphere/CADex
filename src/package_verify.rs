@@ -333,6 +333,19 @@ fn compare(checks: &mut Checks, name: &str, actual: &Value, expected: &Value) {
     );
 }
 fn declarations(manifest: &Value, inv: &Inventory<'_>, views: bool, checks: &mut Checks) {
+    if !inv.bends.is_empty() || manifest.get("bend_schedules").is_some() {
+        let bend_files: BTreeMap<_, _> = inv
+            .bends
+            .iter()
+            .map(|id| (id, format!("bends/{id}.csv")))
+            .collect();
+        compare(
+            checks,
+            "manifest.bend_schedules",
+            &manifest["bend_schedules"],
+            &json!(bend_files),
+        );
+    }
     compare(
         checks,
         "manifest.drawing_coverage",

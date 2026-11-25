@@ -28,6 +28,7 @@ pub mod step_import;
 pub mod step_repair;
 mod step_trim;
 mod travel_clearance;
+pub mod tube_routing;
 pub mod viewer;
 pub mod viewer_dimensions;
 pub mod watch;
