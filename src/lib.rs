@@ -14,6 +14,7 @@ pub mod json_io;
 pub mod kernel;
 pub mod mass;
 pub mod motion;
+pub mod package_verify;
 mod parameters;
 pub mod parts;
 pub mod profile;

@@ -109,7 +109,7 @@ enum Command {
     },
     /// Read bundled authoring documentation.
     Guide {
-        #[arg(default_value="overview",value_parser=["overview","parts","assemblies","drawings","fabrication","gears","conveyor","inspection","step","viewer"])]
+        #[arg(default_value="overview",value_parser=["overview","parts","assemblies","drawings","fabrication","gears","conveyor","inspection","step","viewer","verification"])]
         topic: String,
     },
     /// Measure a developed sheet-metal blank and optionally export its flat DXF.
@@ -229,6 +229,13 @@ enum Command {
     },
     /// Export verified STEP files, drawings, BOMs and source to a new directory.
     Package { project: PathBuf, output: PathBuf },
+    /// Check a package's source revision, inventory and file hashes.
+    VerifyPackage {
+        directory: PathBuf,
+        /// Also check installed fabricated parts, purchasing quantities, flat patterns and tube cuts.
+        #[arg(long)]
+        manufacturing: bool,
+    },
 }
 fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -493,6 +500,15 @@ fn package(
 fn execute(cmd: Command) -> Result<Value> {
     use Command::*;
     let path = match &cmd {
+        VerifyPackage {
+            directory,
+            manufacturing,
+        } => {
+            return Ok(serde_json::to_value(cadex::package_verify::verify(
+                directory,
+                *manufacturing,
+            ))?);
+        }
         View {
             project,
             object,
@@ -572,6 +588,7 @@ fn execute(cmd: Command) -> Result<Value> {
                 "inspection" => include_str!("../docs/inspection.md"),
                 "step" => include_str!("../docs/step.md"),
                 "viewer" => include_str!("../docs/viewer.md"),
+                "verification" => include_str!("../docs/verification.md"),
                 _ => include_str!("../README.md"),
             };
             return Ok(json!({"topic":topic, "markdown":markdown}));
@@ -894,7 +911,15 @@ fn main() {
         }
         e.exit()
     });
+    let verifying = matches!(&cli.command, Command::VerifyPackage { .. });
     match execute(cli.command) {
+        Ok(result) if verifying && result["passed"] != true => {
+            println!(
+                "{}",
+                json!({"ok":false,"error":"Package verification failed","result":result})
+            );
+            std::process::exit(1);
+        }
         Ok(result) => println!("{}", json!({"ok":true,"result":result})),
         Err(e) => {
             let mut error = json!({"ok":false,"error":format!("{e:#}")});

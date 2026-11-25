@@ -288,6 +288,10 @@ fn standalone(part: &Value, id: &str) -> Result<Strip> {
     Strip::parse(f, &part["parameters"])
 }
 
+pub(crate) fn nominal_flat_report(part: &Value, feature_id: &str) -> Result<Value> {
+    Ok(standalone(part, feature_id)?.report(part, feature_id))
+}
+
 pub fn flat_pattern(part: &Value, feature_id: &str) -> Result<Value> {
     let strip = standalone(part, feature_id)?;
     strip.shape()?; // The folded cross-section must be realizable before a blank can be emitted.

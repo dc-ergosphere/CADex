@@ -162,22 +162,27 @@ pub fn cut_list(p: &Project, model: &Model, id: &str) -> Result<Value> {
         if blank["op"] != "tube_member" {
             continue;
         }
-        let s = Stock::parse(blank, &spec["parameters"])?;
-        let material = spec["material_id"]
-            .as_str()
-            .and_then(|k| p.materials.get(k));
-        let number = p
-            .drawings
-            .iter()
-            .find(|sheet| sheet["ref"] == id)
-            .and_then(|sheet| sheet.get("number"));
-        let number = crate::project::drawing_number(number, &spec["parameters"], id)?;
-        rows.push(json!({"ref":id,"mark":number,"quantity":qty,
-            "section":"RHS","width_mm":s.width,"height_mm":s.height,"wall_mm":s.wall,"outside_radius_mm":s.radius,
-            "material":material.map(|m|&m.name),"centerline_mm":s.length,"stock_length_mm":s.blank_length(),
-            "start_miter_deg":s.start_deg,"end_miter_deg":s.end_deg,"total_stock_mm":s.blank_length()*qty as f64}));
+        rows.push(member_cut_row(p, &spec, id, qty as u64)?);
     }
     Ok(json!(rows))
+}
+
+/// Original saw setup, shared by cut-list generation and package audit.
+pub(crate) fn member_cut_row(p: &Project, spec: &Value, id: &str, qty: u64) -> Result<Value> {
+    let s = Stock::parse(&spec["features"][0], &spec["parameters"])?;
+    let material = spec["material_id"]
+        .as_str()
+        .and_then(|k| p.materials.get(k));
+    let number = p
+        .drawings
+        .iter()
+        .find(|sheet| sheet["ref"] == id)
+        .and_then(|sheet| sheet.get("number"));
+    let number = crate::project::drawing_number(number, &spec["parameters"], id)?;
+    Ok(json!({"ref":id,"mark":number,"quantity":qty,
+            "section":"RHS","width_mm":s.width,"height_mm":s.height,"wall_mm":s.wall,"outside_radius_mm":s.radius,
+            "material":material.map(|m|&m.name),"centerline_mm":s.length,"stock_length_mm":s.blank_length(),
+            "start_miter_deg":s.start_deg,"end_miter_deg":s.end_deg,"total_stock_mm":s.blank_length()*qty as f64}))
 }
 
 pub fn write_cut_list(rows: &Value, path: &Path) -> Result<()> {
