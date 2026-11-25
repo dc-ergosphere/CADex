@@ -7,6 +7,7 @@ pub mod design_tree;
 pub mod drawings;
 pub mod fabrication;
 pub mod gears;
+pub mod geometric_datums;
 pub mod history;
 pub mod inspection;
 pub mod integrity;

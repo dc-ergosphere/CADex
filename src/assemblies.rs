@@ -235,7 +235,7 @@ fn read_frame(spec: &Value) -> Result<DMat4> {
     frame(&datum)
 }
 
-fn datum(datums: &Value, name: Option<&str>) -> Result<DMat4> {
+pub(crate) fn datum(datums: &Value, name: Option<&str>) -> Result<DMat4> {
     let name = name.unwrap_or("origin");
     if name == "origin" {
         return Ok(DMat4::IDENTITY);

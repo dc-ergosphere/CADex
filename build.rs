@@ -11,6 +11,7 @@ fn main() {
     const ARCHIVE: &str = "native/occt-8.0.1-headers.tar.xz";
     println!("cargo:rerun-if-changed=native/check_solid.cpp");
     println!("cargo:rerun-if-changed=native/section.cpp");
+    println!("cargo:rerun-if-changed=native/datum_ray.cpp");
     println!("cargo:rerun-if-changed=native/bridge.hxx");
     println!("cargo:rerun-if-changed=native/step_trim.cpp");
     println!("cargo:rerun-if-changed=native/step_trim.hxx");
@@ -42,6 +43,7 @@ fn main() {
         .files([
             "native/check_solid.cpp",
             "native/section.cpp",
+            "native/datum_ray.cpp",
             "native/step_trim.cpp",
             "native/step_repair.cpp",
             "native/step_repair_verify.cpp",

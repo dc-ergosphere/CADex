@@ -232,6 +232,14 @@ enum Command {
     Validate { project: PathBuf },
     /// Inspect one named check, including witnesses for failed or indeterminate results.
     CheckReport { project: PathBuf, id: String },
+    /// Inspect a resolved mating frame, including part-local and installed ray witnesses.
+    DatumReport {
+        project: PathBuf,
+        object: String,
+        name: String,
+        #[arg(long)]
+        occurrence: Option<String>,
+    },
     /// Return dimensions, volume and cylindrical face locations.
     Measure { project: PathBuf, object: String },
     /// Compute mass, centre of mass and inertia from material density and actual solid geometry.
@@ -681,6 +689,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | CutList { project, .. }
         | Surface { project, .. }
         | CheckReport { project, .. }
+        | DatumReport { project, .. }
         | Axes { project, .. }
         | Clearance { project, .. } => project,
         Inspect { project }
@@ -964,6 +973,12 @@ fn execute(cmd: Command) -> Result<Value> {
                 m.bom(&object)
             }
         }
+        DatumReport {
+            object,
+            name,
+            occurrence,
+            ..
+        } => cadex::geometric_datums::report(&p, &m, &object, &name, occurrence.as_deref()),
         Axes {
             object,
             first,

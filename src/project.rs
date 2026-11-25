@@ -75,6 +75,7 @@ struct Object {
     step_product_name: String,
     shape: Shape,
     datums: Value,
+    datum_selections: Value,
     parameters: Value,
     leaves: Option<Vec<Occurrence>>,
     children: Vec<Occurrence>,
@@ -427,8 +428,6 @@ impl Model {
             .collect::<Result<Vec<_>>>()?;
         for (spec, refs) in ordered_parts(&evaluated)? {
             let name = id(spec)?;
-            let datums = parts::evaluate_datums(spec)?;
-            assemblies::validate_datums(&datums).map_err(anyhow::Error::msg)?;
             let base = if let Some(source) =
                 spec.get("source").filter(|s| s.get("step_asset").is_some())
             {
@@ -464,6 +463,9 @@ impl Model {
                 parts::build_part_with_links(spec, base, &links)
                     .with_context(|| format!("Part {name}"))?,
             ]);
+            let (datums, datum_selections) = parts::resolve_part_datums(spec, Some(&shape.0[0]))
+                .with_context(|| format!("Part {name}"))?;
+            assemblies::validate_datums(&datums).map_err(anyhow::Error::msg)?;
             model.objects.insert(
                 name.into(),
                 Object {
@@ -474,6 +476,7 @@ impl Model {
                         .into(),
                     shape,
                     datums,
+                    datum_selections,
                     parameters: spec["parameters"].clone(),
                     leaves: None,
                     children: vec![],
@@ -521,6 +524,7 @@ impl Model {
                         shape: a.shape,
                         parameters: spec["parameters"].clone(),
                         datums: spec["datums"].clone(),
+                        datum_selections: Value::Null,
                         leaves: Some(a.leaves),
                         children: a.children,
                     },
@@ -553,6 +557,13 @@ impl Model {
     }
     pub(crate) fn datums(&self, name: &str) -> Result<&Value> {
         Ok(&self.objects.get(name).context("Unknown object")?.datums)
+    }
+    pub(crate) fn datum_selections(&self, name: &str) -> Result<&Value> {
+        Ok(&self
+            .objects
+            .get(name)
+            .context("Unknown object")?
+            .datum_selections)
     }
     pub(crate) fn parameters(&self, name: &str) -> Result<&Value> {
         Ok(&self

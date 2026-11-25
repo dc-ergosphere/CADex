@@ -300,6 +300,10 @@ pub fn tree(p: &Project, model: &Model, selected: Option<&str>) -> Result<Value>
             "dependencies":def.dependencies, "used_by":parents.get(name).cloned().unwrap_or_default(),
             "impact":{"objects":consumers, "drawings":impacted_sheets, "checks":affected(&p.checks,name,&consumers)?}
         });
+        let selections = model.datum_selections(name)?;
+        if selections.as_object().is_some_and(|s| !s.is_empty()) {
+            row["datum_selections"] = selections.clone();
+        }
         for field in ["step_product_name", "step_import", "purchase"] {
             if let Some(value) = spec.get(field) {
                 row[field] = value.clone();
