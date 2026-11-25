@@ -424,10 +424,10 @@ fn package(
         if m.purchases().contains_key(part_id) || vendor_internals.contains(part_id) {
             continue;
         }
-        let Some(feature) = part["features"]
-            .as_array()
-            .and_then(|a| a.iter().find(|f| f["op"] == "bent_strip"))
-        else {
+        let Some(feature) = part["features"].as_array().and_then(|a| {
+            a.iter()
+                .find(|f| cadex::sheet_metal::is_developable_feature(f))
+        }) else {
             continue;
         };
         if part["features"].as_array().unwrap().len() != 1 || part.get("source").is_some() {
@@ -439,7 +439,7 @@ fn package(
         }
         let feature_id = feature["id"]
             .as_str()
-            .context("Missing bent strip feature id")?;
+            .context("Missing sheet-metal feature id")?;
         let folder = dir.join("flats");
         fs::create_dir_all(&folder)?;
         let report = cadex::sheet_metal::write_flat_dxf(
