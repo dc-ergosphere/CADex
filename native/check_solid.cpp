@@ -2,6 +2,8 @@
 #include "bridge.hxx"
 #include <BOPAlgo_ArgumentAnalyzer.hxx>
 #include <BRepCheck_Analyzer.hxx>
+#include <BRepAdaptor_Curve.hxx>
+#include <TopoDS_Edge.hxx>
 #include <BRepCheck_Result.hxx>
 #include <BRepCheck.hxx>
 #include <TopExp.hxx>
@@ -85,6 +87,28 @@ extern "C" bool cadex_repair_analysis(const unsigned char* bytes, std::size_t le
             if (input.peek()!=std::char_traits<char>::eof()) output<<input.rdbuf();
             const auto data=output.str();
             write(ctx,data.data(),data.size());
+        }
+    });
+}
+
+extern "C" bool cadex_repair_continuity(const unsigned char* bytes,std::size_t len,
+                                        char* message,std::size_t capacity) noexcept {
+    return run_occt(message,capacity,[&] {
+        const auto solid=read_solid(bytes,len);
+        BOPAlgo_ArgumentAnalyzer check;
+        check.SetShape1(solid);
+        check.ContinuityMode()=true;
+        check.Perform();
+        if(check.HasErrors()) throw std::runtime_error("OCCT Boolean continuity check did not finish");
+        if(check.HasFaulty()){
+            NCollection_IndexedMap<TopoDS_Shape,TopTools_ShapeMapHasher> edges;
+            TopExp::MapShapes(solid,TopAbs_EDGE,edges);
+            for(int i=1;i<=edges.Extent();++i){
+                const auto edge=TopoDS::Edge(edges(i));
+                if(!BRep_Tool::Degenerated(edge) && BRepAdaptor_Curve(edge).Continuity()==GeomAbs_C0)
+                    throw std::runtime_error("OCCT Boolean continuity check found a C0 edge "+std::to_string(i));
+            }
+            throw std::runtime_error("OCCT Boolean continuity check found a C0 boundary");
         }
     });
 }

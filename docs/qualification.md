@@ -2,6 +2,14 @@
 
 CADex uses separate checks for geometric integrity, design intent, interchange and shop-sheet output. This record includes the original Windows x86-64 release and subsequent design qualifications.
 
+## Direct supplier STEP repair, CADex 1.3.0
+
+The original SolidWorks union holder failed strict import. With a 0.001 mm numerical edge-deviation limit, CADex corrected 12 face-parameter relations and rebuilt four edges along intersecting cylinders. It preserved all 20 cylindrical and 17 planar faces, 95 edges and 60 vertices. The reported upper bound on paired spatial edges after serialization was 0.000873738 mm. A 0.0008 mm limit rejected the same input. In a separate trimmed-face comparison, 7,321 samples in each direction gave maximum distances of 0.000873101 mm from source to repaired and 0.000132119 mm in reverse. The original file and checked copy retain distinct SHA-256 digests. [STEP repair commands and evidence](step.md)
+
+FreeCAD 1.0 with OCCT 7.8.1 caught four tangent discontinuities in an early repair. The shipped correction constructs continuous tangents along those cylinder intersections. FreeCAD's extended solid check passed on the checked STEP and again on the manufacturing STEP exported from the CADex project. Their volumes both measured 5,098.511291 mm³, compared with 5,098.513815 mm³ on the incoming file. The material section at Y = 8.5 mm measured 239.567729 mm² in all three files.
+
+The offline supplier-based viewer showed all 14 annotations from its three sheets at desktop and phone sizes. Independent on-screen picks measured the 3.15 mm bore diameter, 4 mm flange thickness and 17.55 mm vertex spacing. Its display section enclosed 239.567392 mm² at Y = 8.5 mm. MuPDF compared all three A3 pages with their separately issued prints, including 847 vector paths. The input supplied nominal geometry. Material, finish and manufacturing tolerances remain unspecified.
+
 ## Section views and drawing references, CADex 1.3.0
 
 An offline Chromium session opened the union holder and both issued conveyor widths using physical coordinates in section links. At Y = 8.5 mm the holder's display triangles enclosed 239.567560 mm². An independent native section of the editable solid measured 239.567729 mm². At Y = −9 mm each conveyor cut intersected the same 20 installed occurrences in both readers. The displayed areas totalled 5,689.197770 mm² and the native result was 5,689.337059 mm². Each occurrence's cap closed separately, including the bores in both pedestals. The viewer uses its display tessellation for the cut. Use `cadex section` for native area or a cut-boundary DXF. [Solid inspection](inspection.md)
