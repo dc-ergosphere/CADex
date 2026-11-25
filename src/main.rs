@@ -15,6 +15,7 @@ use std::{
 };
 use tempfile::{Builder, NamedTempFile};
 mod bundled;
+mod family_cli;
 
 #[derive(Parser)]
 #[command(
@@ -264,6 +265,43 @@ enum Command {
     },
     /// Export verified STEP files, drawings, BOMs and source to a new directory.
     Package { project: PathBuf, output: PathBuf },
+    /// List named configurations and their resolved parameters. Optionally rebuild every variant.
+    Configurations {
+        project: PathBuf,
+        #[arg(long)]
+        validate: bool,
+    },
+    /// Compare installed geometry, BOM and drawings between two named configurations.
+    CompareConfigurations {
+        project: PathBuf,
+        before: String,
+        after: String,
+        #[arg(long)]
+        object: Option<String>,
+    },
+    /// Materialize and validate one configuration as an independent editable project.
+    Configure {
+        project: PathBuf,
+        name: String,
+        output: PathBuf,
+        #[arg(long)]
+        expect: Option<String>,
+    },
+    /// Issue every named configuration and its matching fabrication package as one family.
+    PackageFamily {
+        project: PathBuf,
+        output: PathBuf,
+        #[arg(long)]
+        expect: Option<String>,
+        #[arg(long)]
+        manufacturing: bool,
+    },
+    /// Check the family master, each configured project and each fabrication manifest.
+    VerifyFamily {
+        directory: PathBuf,
+        #[arg(long)]
+        manufacturing: bool,
+    },
     /// Check a package's source revision, inventory and file hashes.
     VerifyPackage {
         directory: PathBuf,
@@ -292,9 +330,7 @@ fn read(p: &Path) -> Result<(Project, Vec<u8>)> {
     Ok((project, bytes))
 }
 fn save(p: &Path, doc: &Project, expected: Option<&str>) -> Result<String> {
-    let mut bytes = serde_json::to_vec_pretty(doc)?;
-    bytes.push(b'\n');
-    save_bytes(p, &bytes, expected)
+    save_bytes(p, &cadex::json_io::project_bytes(doc)?, expected)
 }
 fn save_bytes(p: &Path, bytes: &[u8], expected: Option<&str>) -> Result<String> {
     fs::create_dir_all(parent(p))?;
@@ -540,6 +576,29 @@ fn package(
 fn execute(cmd: Command) -> Result<Value> {
     use Command::*;
     let path = match &cmd {
+        Configurations { project, validate } => return family_cli::list(project, *validate),
+        CompareConfigurations {
+            project,
+            before,
+            after,
+            object,
+        } => return family_cli::compare(project, before, after, object.as_deref()),
+        Configure {
+            project,
+            name,
+            output,
+            expect,
+        } => return family_cli::configure(project, name, output, expect.as_deref()),
+        PackageFamily {
+            project,
+            output,
+            expect,
+            manufacturing,
+        } => return family_cli::issue(project, output, expect.as_deref(), *manufacturing),
+        VerifyFamily {
+            directory,
+            manufacturing,
+        } => return cadex::package_verify::verify_family(directory, *manufacturing),
         VerifyPackage {
             directory,
             manufacturing,
@@ -1014,7 +1073,10 @@ fn main() {
         }
         e.exit()
     });
-    let verifying = matches!(&cli.command, Command::VerifyPackage { .. });
+    let verifying = matches!(
+        &cli.command,
+        Command::VerifyPackage { .. } | Command::VerifyFamily { .. }
+    );
     match execute(cli.command) {
         Ok(result) if verifying && result["passed"] != true => {
             println!(

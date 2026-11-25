@@ -1,0 +1,4 @@
+[
+  {"op":"configuration.put","name":"X60","configuration":{"parameters":{"x_stroke":60}}},
+  {"op":"configuration.put","name":"X110","configuration":{"extends":"X60","parameters":{"x_stroke":110}}}
+]

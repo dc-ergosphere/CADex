@@ -72,6 +72,12 @@ pub fn project(bytes: &[u8]) -> serde_json::Result<Project> {
     serde_json::from_value(value(bytes)?)
 }
 
+pub fn project_bytes(project: &Project) -> serde_json::Result<Vec<u8>> {
+    let mut bytes = serde_json::to_vec_pretty(project)?;
+    bytes.push(b'\n');
+    Ok(bytes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

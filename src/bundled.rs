@@ -29,6 +29,7 @@ pub const EXAMPLES: Catalog = &[
 ];
 pub const GUIDES: Catalog = &[
     ("overview", include_str!("../README.md")),
+    ("configurations", include_str!("../docs/configurations.md")),
     ("parts", include_str!("../docs/parts.md")),
     ("assemblies", include_str!("../docs/assemblies.md")),
     ("drawings", include_str!("../docs/drawings.md")),
