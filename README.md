@@ -6,6 +6,8 @@ Use named configurations to issue several sizes from one editable master. The to
 
 ## Build and try it
 
+For revision review, `compare-material` writes the added and removed solid regions as STEP and as a rotatable 3D comparison. `surface-deviation` measures fine differences between the two trimmed boundaries in both directions. To record physical measurements against a specific drawing issue, use `inspection-form` and `inspection-report`. [Revision inspection](docs/inspection.md) · [First-article inspection](docs/first-article.md)
+
 For the Windows x86-64 release, extract the ZIP and run `.\cadex.exe --help` from its directory. To build from source, use a Rust toolchain and the MSVC C++ build tools. The first build downloads the kernel package.
 
 The Windows binary uses the Microsoft Visual C++ x64 runtime. Run `scripts/package-windows.ps1` to build and smoke-test a portable release archive. A packaged executable includes the command guides. The distribution also includes the CADex agent skill. [Agent skill](.agents/skills/cadex/SKILL.md)

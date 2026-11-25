@@ -2,6 +2,16 @@
 
 CADex uses separate checks for geometric integrity, design intent, interchange and shop-sheet output. This record includes the original Windows x86-64 release and subsequent design qualifications.
 
+## Design revision and inspection, CADex 1.7.0
+
+The adjustable inspection vise has nine BOM lines and eighteen installed pieces. The two issued jaw openings are members of one family. A guarded slide-insert revision retained the screw and bench interfaces. FreeCAD deep-checked 108 installed solids across six poses and revisions. The tolerance stack gives 0.225 to 0.375 mm of axial endplay. The lead screw retained 16.5 mm of full-thread engagement over the tested stroke. [Inspection vise, measurements and shop sheets](inspection-vise.md)
+
+The unequal-radius linkage plate rebuilds from tangent lines and circular arcs. Increasing the bearing pitch from 72 to 96 mm retained its constrained slot and both outer transitions. A separate reader measured tangency on the delivered STEP contours. [Editable curved sketches](curved-sketches.md) · [Linkage qualification](curved-linkage-qualification.md)
+
+The revision comparator exports the material added, removed and retained by an edit. Moving a four-hole drilling pattern by 3.25 mm preserved overall part volume while replacing approximately 1,183 mm³ of material on each side. FreeCAD checked each connected region, its volume, mass centroid and the classification of 4,500 points per coordinate system. For close surfaces, the bidirectional distance command also reports the actual sampled witnesses. [Revision inspection](inspection.md)
+
+The first-article fixture links measured hole and projected span characteristics to the drawing issue. Two revised forms were independently read back from the PDF. Checks covered exact decimal limits, stale or altered records, missing readings and replay against the archived project. The supplied measurements are synthetic. [First-article inspection](first-article.md)
+
 ## Configured mechanisms and installed interfaces, CADex 1.6.0
 
 The conveyor and XY stage each have an editable master with two named sizes. Each issued member carries a standalone project, physical bill of materials, STEP files, vector drawings and interactive views. A guarded materialisation reproduced the issued project bytes. Replacing one real print with the other size's print made that member fail the family audit. [Named configurations](configurations.md)
