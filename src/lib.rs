@@ -32,6 +32,7 @@ pub mod step;
 pub mod step_import;
 pub mod step_repair;
 mod step_trim;
+pub mod threads;
 mod tolerance_stack;
 mod travel_clearance;
 pub mod tube_routing;

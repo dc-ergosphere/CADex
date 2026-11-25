@@ -1,3 +1,4 @@
+mod thread;
 use super::{Frame, Hole, Opening, Stage};
 use anyhow::{Context, Result, ensure};
 use cadrum::{DVec3, Solid};
@@ -5,6 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
     ffi::{c_char, c_void},
 };
+pub(crate) use thread::thread_geometry;
 
 const POS: f64 = 1e-5;
 const ANG: f64 = 1e-7;
@@ -67,6 +69,7 @@ pub(super) struct Topology {
     selected: i32,
     faces: BTreeMap<i32, Face>,
     owners: BTreeMap<i32, BTreeSet<i32>>,
+    axis_hits: Vec<f64>,
 }
 #[derive(Clone)]
 struct Ring {
@@ -127,13 +130,70 @@ impl Face {
     }
 }
 
+struct Wall {
+    faces: BTreeSet<i32>,
+    start: Ring,
+    end: Ring,
+}
+impl Topology {
+    /// Two complete circular boundaries and uninterrupted material between them.
+    fn complete_wall(&self, id: i32, origin: DVec3, axis: DVec3) -> Result<Wall> {
+        let faces = self.wall_faces(id);
+        let mut boundary = BTreeMap::new();
+        for face in &faces {
+            for edge in self.faces[face].wires.iter().flat_map(|w| &w.edges) {
+                let owners = &self.owners[&edge.id];
+                if edge.seam || (owners.len() > 1 && owners.is_subset(&faces)) {
+                    continue;
+                }
+                ensure!(
+                    edge.kind == CIRCLE
+                        && parallel(edge.axis, axis)
+                        && (edge.center - origin).cross(axis).length() <= POS,
+                    "Interrupted cylindrical or conical wall"
+                );
+                boundary.insert(edge.id, edge);
+            }
+        }
+        let first = boundary
+            .values()
+            .next()
+            .context("Wall lacks end rims")?
+            .center;
+        let (first_edges, other_edges): (Vec<_>, Vec<_>) = boundary
+            .into_values()
+            .partition(|e| e.center.distance(first) <= POS);
+        let a = Ring::from_edges(first_edges, axis)
+            .context("Incomplete circular boundary of thread wall")?;
+        let b = Ring::from_edges(other_edges, axis)
+            .context("Incomplete far boundary of thread wall")?;
+        let (start, end) = if (a.center - b.center).dot(axis) < 0. {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        Ok(Wall { faces, start, end })
+    }
+}
+
 impl Topology {
     pub(super) fn load(solid: &Solid, point: DVec3, z: DVec3) -> Result<Self> {
+        Self::query(solid, point, z, false)
+    }
+    fn query(solid: &Solid, point: DVec3, z: DVec3, axis_query: bool) -> Result<Self> {
         unsafe extern "C" fn append(ctx: *mut c_void, r: *const Record) {
             unsafe { (*ctx.cast::<Vec<Record>>()).push(*r) }
         }
         let bytes = crate::integrity::brep(solid)?;
-        let frame = [point.x, point.y, point.z, z.x, z.y, z.z];
+        let frame = [
+            point.x,
+            point.y,
+            point.z,
+            z.x,
+            z.y,
+            z.z,
+            if axis_query { 1. } else { 0. },
+        ];
         let mut records = Vec::<Record>::new();
         let mut error = [0 as c_char; 512];
         let ok = unsafe {
@@ -152,6 +212,7 @@ impl Topology {
             selected: 0,
             faces: BTreeMap::new(),
             owners: BTreeMap::new(),
+            axis_hits: Vec::new(),
         };
         let mut current = 0;
         for r in records {
@@ -161,6 +222,7 @@ impl Topology {
             );
             match r.kind {
                 0 => result.selected = r.id,
+                6 => result.axis_hits.push(r.data[0]),
                 1 => {
                     current = r.id;
                     result.faces.insert(
@@ -222,7 +284,7 @@ impl Topology {
             }
         }
         ensure!(
-            result.faces.contains_key(&result.selected),
+            axis_query || result.faces.contains_key(&result.selected),
             "Missing selected face"
         );
         Ok(result)
@@ -273,13 +335,13 @@ impl Topology {
             hole.classify_entry();
             match result {
                 Ok(()) => holes.push(hole),
-                Err((true, reason)) => other.push(Opening {
-                    classification: "external_boss",
+                Err((Some(classification), reason)) => other.push(Opening {
+                    classification,
                     xy_mm: Some(hole.xy_mm),
                     diameter_mm: Some(hole.entry_diameter_mm),
                     reason,
                 }),
-                Err((false, reason)) => {
+                Err((None, reason)) => {
                     hole.termination = if reason.contains("interrupted") {
                         "interrupted"
                     } else {
@@ -332,13 +394,13 @@ impl Topology {
         frame: &Frame,
         hole: &mut Hole,
         axis_hits: &[f64],
-    ) -> std::result::Result<(), (bool, String)> {
+    ) -> std::result::Result<(), (Option<&'static str>, String)> {
         let z = frame.z();
         let entry = ring.center;
         let mut depth = 0.;
         let mut seen = BTreeSet::new();
         let mut departed = BTreeSet::from([entry_face]);
-        let unknown = |s: &str| (false, s.to_owned());
+        let unknown = |s: &str| (None, s.to_owned());
         loop {
             let touching = self.across(&ring, &departed);
             let wall_id = *touching
@@ -349,9 +411,23 @@ impl Topology {
                 return Err(unknown("Opening meets a noncoaxial or unsupported wall"));
             }
             if !wall.inward {
-                return Err((
-                    hole.stages.is_empty(),
-                    "Adjacent wall bounds solid material on its radial interior".into(),
+                if hole.stages.is_empty() {
+                    return Err((
+                        Some("external_boss"),
+                        "Adjacent wall bounds solid material on its radial interior".into(),
+                    ));
+                }
+                if self
+                    .complete_wall(wall_id, entry, z)
+                    .is_ok_and(|w| (w.end.center - entry).dot(z) >= -POS)
+                {
+                    return Err((
+                        Some("annular_recess"),
+                        "A concentric solid island reaches the opening plane".into(),
+                    ));
+                }
+                return Err(unknown(
+                    "Solid material occupies part of the region below the opening",
                 ));
             }
             if hole.axis_world.is_none() {

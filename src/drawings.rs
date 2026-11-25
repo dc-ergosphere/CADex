@@ -1140,13 +1140,23 @@ pub fn project_sheet(
     ))
 }
 
+pub(crate) fn resolved_spec(
+    project: &crate::project::Project,
+    model: &crate::project::Model,
+    drawing: &Value,
+) -> anyhow::Result<Value> {
+    let mut spec = crate::project::resolve_drawing(project, drawing)?;
+    crate::threads::resolve_leaders(model, &mut spec)?;
+    Ok(spec)
+}
+
 fn project_layout(
     project: &crate::project::Project,
     model: &crate::project::Model,
     drawing: &Value,
 ) -> anyhow::Result<(Sheet, Value)> {
     use anyhow::Context;
-    let spec = crate::project::resolve_drawing(project, drawing)?;
+    let spec = resolved_spec(project, model, drawing)?;
     let (shape, spec) = crate::assembly_sheet::prepare(project, model, &spec)?;
     let sheet = prepare_layout(&shape, &spec, false)
         .map_err(anyhow::Error::msg)

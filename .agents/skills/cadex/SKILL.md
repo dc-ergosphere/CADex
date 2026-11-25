@@ -5,6 +5,8 @@ description: Design and revise parametric mechanical parts, assemblies and facto
 
 # CADex
 
+For a supplier part located by mounting faces and registers, use a geometry-backed `plane_axis` part datum and inspect the installed witnesses with `datum-report`. Use `threads` to inspect explicit thread designations and `check-report` on a `thread_interface` requirement to measure engagement and remaining depth. The editable `tooling-pallet` and `vacuum-fixture` examples exercise these operations. [Geometric datums](../../../docs/geometric-datums.md) · [Threaded interfaces](../../../docs/threads.md)
+
 Inspect the 3D model as well as the shop sheets. Use `cadex view PROJECT OBJECT` for interactive review or `cadex capture PROJECT OBJECT preview.png --view iso --mode edges` to inspect pixels inside an agent session. Use a second orientation or isolate a nested occurrence when geometry is obscured. Export a self-contained interactive model with `cadex export PROJECT OBJECT model.html`. The manufacturing manifest lists packaged models in `views`.
 
 Open **Dimensions** in a live or exported view to inspect drawing annotations in their model planes or measure the visible geometry. Cylindrical diameters, parallel-plane spacing and snapped vertices use the CAD geometry. A free point pick uses the display mesh. Add persistent dimensions to the project drawing.

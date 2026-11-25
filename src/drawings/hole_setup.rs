@@ -61,6 +61,19 @@ fn rows(m: &Map) -> Vec<Row> {
                     .map(|(i, s)| add(Some(s), i == 0)),
             );
         }
+        for t in &h.threads {
+            result.push(Row {
+                label: h.label.clone(),
+                position: Some(h.xy_mm),
+                geometry: t.designation.clone(),
+                span: format!(
+                    "{} - {}",
+                    format_mm(t.full_thread_start_mm),
+                    format_mm(t.full_thread_start_mm + t.full_thread_length_mm)
+                ),
+                end: "full thread".into(),
+            });
+        }
     }
     for o in &m.other_openings {
         result.push(Row {
@@ -73,6 +86,7 @@ fn rows(m: &Map) -> Vec<Row> {
             span: String::new(),
             end: match o.classification {
                 "external_boss" => "boss / excluded",
+                "annular_recess" => "annular recess",
                 "blocked_approach" => "blocked",
                 _ => "unrecognized",
             }

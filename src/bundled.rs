@@ -33,6 +33,10 @@ pub const EXAMPLES: Catalog = &[
     ),
     ("water-loop", include_str!("../examples/water-loop.json")),
     (
+        "vacuum-fixture",
+        include_str!("../examples/vacuum-fixture.json"),
+    ),
+    (
         "tooling-pallet",
         include_str!("../examples/tooling-pallet.json"),
     ),
@@ -49,6 +53,7 @@ pub const GUIDES: Catalog = &[
     ("drawings", include_str!("../docs/drawings.md")),
     ("fabrication", include_str!("../docs/fabrication.md")),
     ("machining", include_str!("../docs/machining.md")),
+    ("threads", include_str!("../docs/threads.md")),
     ("flanged-trays", include_str!("../docs/flanged-trays.md")),
     ("tube-routing", include_str!("../docs/tube-routing.md")),
     ("gears", include_str!("../docs/gears.md")),
