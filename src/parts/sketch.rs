@@ -5,6 +5,13 @@ use cadrum::DVec2;
 use nalgebra::{DMatrix, DVector};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+#[path = "sketch_curves.rs"]
+mod curves;
+use curves::Curves;
+
+fn point(x: &DVector<f64>, i: usize) -> DVec2 {
+    DVec2::new(x[2 * i], x[2 * i + 1])
+}
 
 #[derive(Clone, Copy)]
 enum Rule {
@@ -14,6 +21,18 @@ enum Rule {
     Distance(usize, usize, f64),
     Midpoint(usize, usize, usize),
     Segments([usize; 4], Relation),
+    ArcRadii {
+        center: usize,
+        ends: [usize; 2],
+        radius: f64,
+    },
+    Tangent {
+        line: [usize; 2],
+        center: usize,
+        at: usize,
+        sign: f64,
+        aligned: bool,
+    },
 }
 
 #[derive(Clone, Copy)]
@@ -25,10 +44,16 @@ enum Relation {
 }
 
 impl Rule {
-    fn parse(raw: &Value, ids: &BTreeMap<&str, usize>, params: &Value) -> Result<Self> {
+    fn parse(
+        raw: &Value,
+        ids: &BTreeMap<&str, usize>,
+        params: &Value,
+        curves: &Curves,
+    ) -> Result<Self> {
         let kind = raw["kind"].as_str().context("missing constraint kind")?;
         let fields: &[&str] = match kind {
             "fix" => &["point", "at"],
+            "tangent" => &["line", "arc", "at", "sense"],
             "coincident" | "horizontal" | "vertical" => &["a", "b"],
             "delta_x" | "delta_y" | "distance" => &["a", "b", "value"],
             "midpoint" => &["point", "a", "b"],
@@ -56,6 +81,7 @@ impl Rule {
         };
         let n = || value(&raw["value"], params);
         Ok(match kind {
+            "tangent" => curves.tangent(raw, ids)?,
             "fix" => Self::Fix(id("point")?, coords(&raw["at"], params)?.into()),
             "coincident" => Self::Coincident(id("a")?, id("b")?),
             "horizontal" => Self::Delta(id("a")?, id("b")?, 1, 0.),
@@ -84,8 +110,29 @@ impl Rule {
         })
     }
     fn residual(&self, x: &DVector<f64>, out: &mut Vec<f64>) -> Result<()> {
-        let p = |i: usize| DVec2::new(x[2 * i], x[2 * i + 1]);
+        let p = |i| point(x, i);
         match *self {
+            Self::ArcRadii {
+                center,
+                ends,
+                radius,
+            } => {
+                for i in ends {
+                    out.push(p(i).distance(p(center)) - radius);
+                }
+            }
+            Self::Tangent {
+                line: [a, b],
+                center,
+                at,
+                sign,
+                ..
+            } => {
+                let (line, tangent) = tangent_directions(x, [a, b], center, at, sign)?;
+                // Both coordinate residuals bind one angular DOF and preserve the
+                // requested discrete tangent branch even at parallel tangency.
+                out.extend((line - tangent).to_array());
+            }
             Self::Fix(i, anchor) => out.extend((p(i) - anchor).to_array()),
             Self::Coincident(i, j) => out.extend((p(j) - p(i)).to_array()),
             Self::Delta(i, j, axis, target) => out.push(p(j)[axis] - p(i)[axis] - target),
@@ -110,6 +157,22 @@ impl Rule {
         }
         Ok(())
     }
+}
+
+fn tangent_directions(
+    x: &DVector<f64>,
+    line: [usize; 2],
+    center: usize,
+    at: usize,
+    sign: f64,
+) -> Result<(DVec2, DVec2)> {
+    let chord = point(x, line[1]) - point(x, line[0]);
+    let radial = point(x, at) - point(x, center);
+    ensure!(
+        chord.length() > 1e-7 && radial.length() > 1e-7,
+        "line or radius too short for tangent direction"
+    );
+    Ok((chord.normalize(), sign * radial.normalize().perp()))
 }
 
 struct Problem {
@@ -154,7 +217,7 @@ pub fn solve_sketch(sketch: &Value, params: &Value) -> Result<Value> {
         .keys()
     {
         ensure!(
-            matches!(key.as_str(), "points" | "constraints"),
+            matches!(key.as_str(), "points" | "constraints" | "curves" | "loops"),
             "unknown sketch field {key}"
         );
     }
@@ -174,8 +237,9 @@ pub fn solve_sketch(sketch: &Value, params: &Value) -> Result<Value> {
         x[2 * i] = u;
         x[2 * i + 1] = v;
     }
-    let mut rules = Vec::new();
-    let mut names = std::collections::HashSet::new();
+    let curves = Curves::parse(sketch, &ids, params)?;
+    let mut rules = curves.arc_rules();
+    let mut names: std::collections::HashSet<_> = rules.iter().map(|(id, _)| id.clone()).collect();
     for (i, raw) in sketch["constraints"]
         .as_array()
         .context("expected constraints list")?
@@ -192,7 +256,7 @@ pub fn solve_sketch(sketch: &Value, params: &Value) -> Result<Value> {
         ensure!(names.insert(id.clone()), "duplicate constraint id {id}");
         rules.push((
             id.clone(),
-            Rule::parse(raw, &ids, params).with_context(|| format!("constraint {id}"))?,
+            Rule::parse(raw, &ids, params, &curves).with_context(|| format!("constraint {id}"))?,
         ));
     }
     let problem = Problem { rules };
@@ -255,13 +319,33 @@ pub fn solve_sketch(sketch: &Value, params: &Value) -> Result<Value> {
         solved[name] = json!([x[2 * i], x[2 * i + 1]]);
     }
     let mut residuals = json!({});
+    let mut tangencies = json!({});
     for (name, rule) in &problem.rules {
         let mut r = Vec::new();
         rule.residual(&x, &mut r)?;
+        if let Rule::Tangent {
+            line,
+            center,
+            at,
+            sign,
+            aligned,
+        } = *rule
+        {
+            let (chord, tangent) = tangent_directions(&x, line, center, at, sign)?;
+            let arc_forward = if aligned { tangent } else { -tangent };
+            tangencies[name] = json!({"line_direction":chord.to_array(),"arc_forward_direction":arc_forward.to_array(),
+                    "sense":if aligned {"aligned"} else {"opposed"},"required_arc_direction":tangent.to_array(),
+                    "mismatch_deg":chord.perp_dot(tangent).atan2(chord.dot(tangent)).to_degrees()});
+        }
         residuals[name] = json!(r.into_iter().fold(0.0_f64, |m, r| m.max(r.abs())));
     }
-    Ok(
-        json!({"status":status,"points":solved,"dof":dof,"rank":rank,"equations":residual.len(),
-              "iterations":iterations,"max_residual":residual.amax(),"constraint_residuals":residuals}),
-    )
+    let mut result = json!({"status":status,"points":solved,"dof":dof,"rank":rank,"equations":residual.len(),
+              "iterations":iterations,"max_residual":residual.amax(),"constraint_residuals":residuals});
+    if tangencies.as_object().is_some_and(|a| !a.is_empty()) {
+        result["tangencies"] = tangencies;
+    }
+    if status != "unsatisfied" {
+        curves.describe(&x, &mut result)?;
+    }
+    Ok(result)
 }
