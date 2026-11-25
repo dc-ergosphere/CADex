@@ -175,6 +175,8 @@ enum Command {
     },
     /// Rebuild geometry, verify checks, and lay out every drawing.
     Validate { project: PathBuf },
+    /// Inspect one named check, including witnesses for failed or indeterminate results.
+    CheckReport { project: PathBuf, id: String },
     /// Return dimensions, volume and cylindrical face locations.
     Measure { project: PathBuf, object: String },
     /// Compute mass, centre of mass and inertia from material density and actual solid geometry.
@@ -553,6 +555,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | Mass { project, .. }
         | CutList { project, .. }
         | Surface { project, .. }
+        | CheckReport { project, .. }
         | Clearance { project, .. } => project,
         Inspect { project }
         | Apply { project, .. }
@@ -752,6 +755,7 @@ fn execute(cmd: Command) -> Result<Value> {
             )
         }
         Validate { .. } => validate(&p, &m),
+        CheckReport { id, .. } => m.check_report(&p, &id),
         Surface {
             object,
             x,
@@ -815,7 +819,11 @@ fn main() {
     match execute(cli.command) {
         Ok(result) => println!("{}", json!({"ok":true,"result":result})),
         Err(e) => {
-            println!("{}", json!({"ok":false,"error":format!("{e:#}")}));
+            let mut error = json!({"ok":false,"error":format!("{e:#}")});
+            if let Some(failure) = e.downcast_ref::<project::CheckFailure>() {
+                error["check"] = failure.0.clone();
+            }
+            println!("{error}");
             std::process::exit(1)
         }
     }

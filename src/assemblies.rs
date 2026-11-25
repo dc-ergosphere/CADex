@@ -76,7 +76,7 @@ enum JointKind {
 }
 
 impl Joint {
-    fn transform(&self, parameters: &Value) -> Result<DMat4> {
+    fn coordinate(&self, parameters: &Value) -> Result<(f64, Option<[f64; 2]>)> {
         let evaluate = |v: &Value| crate::parts::value(v, parameters).map_err(|e| e.to_string());
         let position = evaluate(&self.position)?;
         if let Some([min, max]) = &self.limits {
@@ -89,12 +89,83 @@ impl Joint {
                     "joint position {position} outside limits [{min}, {max}]"
                 ));
             }
+            return Ok((position, Some([min, max])));
         }
+        Ok((position, None))
+    }
+
+    fn transform(&self, parameters: &Value) -> Result<DMat4> {
+        let (position, _) = self.coordinate(parameters)?;
         Ok(match self.kind {
             JointKind::Revolute => DMat4::from_rotation_z(position.to_radians()),
             JointKind::Slider => DMat4::from_translation(DVec3::Z * position),
         })
     }
+}
+
+/// Vary one physical slider while holding every other mate coordinate fixed.
+/// Placements have the form target * fixed * Tz(position) * inverse(source).
+/// Thus the placed source Z is the fixed motion axis, even with a tilted
+/// source datum or an enclosing assembly rotation.
+pub(crate) struct Slider {
+    pub axis: DVec3,
+    pub current: f64,
+    pub moving: BTreeSet<String>,
+}
+
+pub(crate) fn slider(
+    spec: &Value,
+    name: &str,
+    world_pose: DMat4,
+    source_datums: &Value,
+    range: [f64; 2],
+) -> Result<Slider> {
+    let rows = instances(spec)?;
+    let instance = rows
+        .iter()
+        .find(|i| i.id == name)
+        .ok_or_else(|| format!("Unknown slider instance {name}"))?;
+    let (mate, joint) = instance
+        .mate
+        .as_ref()
+        .and_then(|m| m.joint.as_ref().map(|j| (m, j)))
+        .filter(|(_, j)| matches!(j.kind, JointKind::Slider))
+        .ok_or_else(|| {
+            format!("Instance {name} must have a slider joint for continuous travel clearance")
+        })?;
+    let (current, limits) = joint.coordinate(&spec["parameters"])?;
+    if let Some([min, max]) = limits
+        && (range[0] < min || range[1] > max)
+    {
+        return Err(format!(
+            "Requested slider {name} range {range:?} outside joint limits [{min}, {max}]"
+        ));
+    }
+    let source = datum(source_datums, mate.source.as_deref())?;
+    let axis = unit(
+        (world_pose * source).transform_vector3(DVec3::Z),
+        "slider axis",
+    )?;
+    let mut attached = BTreeMap::<&str, Vec<&str>>::new();
+    for row in &rows {
+        if let Some(m) = &row.mate {
+            attached.entry(&m.to).or_default().push(&row.id);
+        }
+    }
+    let mut moving = BTreeSet::new();
+    let mut pending = vec![name];
+    while let Some(next) = pending.pop() {
+        if moving.insert(next.to_owned())
+            && let Some(children) = attached.get(next)
+        {
+            pending.extend(children);
+        }
+    }
+    Ok(Slider {
+        axis,
+        current,
+        moving,
+    })
 }
 
 #[derive(Default, Deserialize)]
