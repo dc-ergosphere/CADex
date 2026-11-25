@@ -24,6 +24,12 @@ Reducing the tray setback to 35 mm produced a measurable overlap with the motor 
 
 Run `cargo test --release --locked --test conveyor --test step_trim --test axes --test travel_clearance --test projection` for the targeted Rust regressions. The public `compare` command reports affected occurrences, stock and printed sheets when supplied the two editable revisions. [Revision comparison](inspection.md) · [Package verification](verification.md)
 
+## Ordered factory drawing books
+
+The 100 mm and 150 mm issued conveyor package sources each produced a 21-page drawing book. MuPDF 1.25.3 independently read all 42 pages and compared each to its issued single-sheet PDF. Media boxes, PDF drawing instructions, text, fonts, vector paths and 96 dpi grayscale renders matched on every page. The 100 mm book contained 21,510 vector paths and the 150 mm book contained 21,463. Both source packages also passed the manufacturing inventory check.
+
+A three-page fixture compared A4 portrait, custom 386 x 234 mm stock and A3 landscape using the same checks. Regression tests cover requested print order, retained title-block sheet numbers, physical media dimensions, duplicate and missing IDs, invalid paper and a final-page font error while replacing an existing PDF.
+
 ## Design revisions
 
 | Case | Revision or fault | Independent check |

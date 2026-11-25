@@ -7,12 +7,26 @@ cadex export examples/fixture.json base_sheet base.pdf
 cadex export examples/fixture.json installation_sheet installation.svg
 ```
 
+## Ordered drawing books
+
+`cadex drawing-book PROJECT OUTPUT.pdf` writes one vector PDF page per drawing in the project's `drawings` array order. For a work order or a selected set of replacement pages, repeat `--sheet` with the case-sensitive drawing IDs in the required order.
+
+```sh
+cadex drawing-book examples/fixture.json fixture-book.pdf
+cadex drawing-book examples/fixture.json setup.pdf --sheet installation_sheet --sheet base_sheet
+```
+
+Each page retains the individual drawing's paper dimensions, view scale, resolved mark and revision. Authored `sheet_number` and `sheet_count` values stay in the title block when selecting a subset. The success report lists each physical page's number, drawing ID, subject, printed mark, revision and size in mm. Select actual size when printing and choose stock for each page size in a mixed book.
+
+An unknown or repeated selection, an empty project drawing set, or a failure laying out or encoding any selected page leaves the previous PDF intact. A source revision requires regenerating the book. Use `cadex validate PROJECT` to run the project?s engineering checks before issuing from a working design. An issued package can supply its own `design.json` as input; place the book beside that package to keep the issued file inventory intact.
+
 ## Sheet and coordinate system
 
 | Field | Values and meaning |
 |---|---|
 | `id`, `ref` | Drawing ID and referenced model ID |
-| `paper` | Landscape `A3` (420 × 297 mm, default) or `A4` (297 × 210 mm) |
+| `paper` | `A3` (default, 420 x 297 mm), `A4` (297 x 210 mm), or `[width_mm,height_mm]` for custom stock. Each side must be positive and no greater than 5080 mm, the PDF 1.4 page limit. The views, notes and title block must fit the chosen stock. |
+| `orientation` | `portrait` puts the shorter side along the page width and `landscape` puts the longer side along the width. Omit to use the dimensions as supplied. |
 | `scale` | Printed millimetres per model millimetre. Omit to fit a conventional scale automatically. An explicit scale must fit the sheet. |
 | `title`, `number`, `revision`, `material`, `finish`, `tolerance` | Title block strings. The material can be inherited from the model's material assignment. |
 | Configurable `number` | A drawing number can also be an array such as `["CV-205-W",{"expr":"belt_width"}]`. CADex evaluates it in the drawing subject's parameter scope. A 100 mm configuration carries the mark `CV-205-W100` on its title block, on assembly parts lists and in applicable cut lists. Ordinary text numbers retain their spelling. |

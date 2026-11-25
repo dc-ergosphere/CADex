@@ -1,11 +1,14 @@
 //! Scaled third-angle engineering drawings. All sheet coordinates are in millimetres.
+mod book;
 mod detail;
 mod dxf_sheet;
 mod inset;
 mod isometric;
 mod model_dimensions;
+mod pdf;
 mod section;
 use crate::kernel::Shape;
+pub use book::write_book;
 use model_dimensions::DimensionCapture;
 use section::Section;
 use serde_json::Value;
@@ -200,110 +203,6 @@ fn svg(sheet: &Sheet) -> Vec<u8> {
     }
     out.push_str("</svg>\n");
     out.into_bytes()
-}
-
-fn pdf_literal(text: &str) -> Result<String> {
-    let mut out = String::new();
-    for c in text.chars() {
-        match c {
-            '(' | ')' | '\\' => {
-                out.push('\\');
-                out.push(c);
-            }
-            ' '..='~' => out.push(c),
-            '\u{00a0}'..='\u{00ff}' => write!(out, "\\{:03o}", c as u32).unwrap(),
-            '–' => out.push_str("\\226"),
-            '—' => out.push_str("\\227"),
-            '’' => out.push_str("\\222"),
-            '⌀' => out.push_str("\\330"),
-            _ => {
-                return Err(format!(
-                    "PDF font cannot represent '{c}'. Use SVG for this character."
-                ));
-            }
-        }
-    }
-    Ok(out)
-}
-
-fn pdf(sheet: &Sheet) -> Result<Vec<u8>> {
-    let unit = 72. / 25.4;
-    let [w, h] = sheet.size;
-    let mut stream = format!("q {} 0 0 {} 0 0 cm\n", num(unit), num(unit));
-    for mark in &sheet.marks {
-        match mark {
-            Mark::Text([x, y], size, text) => writeln!(
-                stream,
-                "BT /F1 {size} Tf {} {} Td ({}) Tj ET",
-                num(*x),
-                num(h - y),
-                pdf_literal(text)?
-            )
-            .unwrap(),
-            Mark::Triangle(points) => {
-                for (i, [x, y]) in points.iter().enumerate() {
-                    writeln!(
-                        stream,
-                        "{} {} {}",
-                        num(*x),
-                        num(h - y),
-                        if i == 0 { "m" } else { "l" }
-                    )
-                    .unwrap();
-                }
-                stream.push_str("h f\n");
-            }
-            Mark::Line(points, width, dash) => {
-                writeln!(
-                    stream,
-                    "{width} w {} 0 d",
-                    if *dash { "[2 1]" } else { "[]" }
-                )
-                .unwrap();
-                for (i, [x, y]) in points.iter().enumerate() {
-                    writeln!(
-                        stream,
-                        "{} {} {}",
-                        num(*x),
-                        num(h - y),
-                        if i == 0 { "m" } else { "l" }
-                    )
-                    .unwrap();
-                }
-                stream.push_str("S\n");
-            }
-        }
-    }
-    stream.push_str("Q\n");
-    let objects = [
-        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
-        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_owned(),
-        format!(
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {} {}] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-            num(w * unit),
-            num(h * unit)
-        ),
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
-            .to_owned(),
-        format!("<< /Length {} >>\nstream\n{stream}endstream", stream.len()),
-    ];
-    let mut out = String::from("%PDF-1.4\n");
-    let mut offsets = Vec::new();
-    for (i, obj) in objects.iter().enumerate() {
-        offsets.push(out.len());
-        writeln!(out, "{} 0 obj\n{obj}\nendobj", i + 1).unwrap();
-    }
-    let start = out.len();
-    out.push_str("xref\n0 6\n0000000000 65535 f \n");
-    for offset in offsets {
-        writeln!(out, "{offset:010} 00000 n ").unwrap();
-    }
-    writeln!(
-        out,
-        "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{start}\n%%EOF"
-    )
-    .unwrap();
-    Ok(out.into_bytes())
 }
 
 struct View {
@@ -870,6 +769,35 @@ fn bore_table(
     Ok(())
 }
 
+fn paper_size(spec: &Value) -> Result<Point> {
+    let mut size = match spec.get("paper") {
+        None => [420., 297.],
+        Some(Value::String(name)) if name == "A3" => [420., 297.],
+        Some(Value::String(name)) if name == "A4" => [297., 210.],
+        Some(Value::Array(values)) if values.len() == 2 => {
+            let length = |value: &Value| {
+                value
+                    .as_f64()
+                    .filter(|v| *v > 0. && *v <= 5080.)
+                    .ok_or("Custom paper sides must be positive and at most 5080 mm")
+            };
+            [length(&values[0])?, length(&values[1])?]
+        }
+        _ => return Err("Drawing paper must be A3, A4 or [width_mm, height_mm]".into()),
+    };
+    if let Some(orientation) = spec.get("orientation") {
+        let swap = match orientation.as_str() {
+            Some("portrait") => size[0] > size[1],
+            Some("landscape") => size[1] > size[0],
+            _ => return Err("Drawing orientation must be portrait or landscape".into()),
+        };
+        if swap {
+            size.swap(0, 1);
+        }
+    }
+    Ok(size)
+}
+
 fn layout(
     shape: &Shape,
     bores: &[Bore],
@@ -877,11 +805,7 @@ fn layout(
     spec: &Value,
     collect_dimensions: bool,
 ) -> Result<Sheet> {
-    let [w, h] = match field(spec, "paper", "A3")? {
-        "A3" => [420., 297.],
-        "A4" => [297., 210.],
-        _ => return Err("Drawing paper must be A3 or A4".into()),
-    };
+    let [w, h] = paper_size(spec)?;
     let decimals = match spec.get("precision") {
         None => 2,
         Some(v) => v
@@ -903,13 +827,16 @@ fn layout(
     let footer = h - 36.;
     let split = 8. + (w - 16.) * 0.55;
     let mid = (8. + footer) / 2.;
+    let limit = ((split - 8. - 44.) / sx)
+        .min((w - 8. - split - 32.) / sy)
+        .min((mid - 8. - 32.) / sy.max(sz));
+    if !limit.is_finite() || limit <= 0. {
+        return Err("Drawing paper is too small for the standard views and title block".into());
+    }
     let notes = rows(spec, "notes", w - split - 14., 3.)?;
     if 10. + 5. * notes.len() as f64 > mid - 10. {
         return Err("Manufacturing notes exceed sheet capacity".into());
     }
-    let limit = ((split - 8. - 44.) / sx)
-        .min((w - 8. - split - 32.) / sy)
-        .min((mid - 8. - 32.) / sy.max(sz));
     let base = 10f64.powf(limit.log10().floor());
     let auto_scale = [1., 2., 2.5, 5.]
         .into_iter()
@@ -1184,12 +1111,9 @@ pub(crate) fn model_dimensions(
 }
 
 pub fn render(shape: &Shape, spec: &Value) -> Result<PreparedSheet> {
-    let sheet = prepare_layout(shape, spec, false)?;
-    Ok(PreparedSheet {
-        svg: svg(&sheet),
-        pdf: pdf(&sheet),
-        sheet,
-    })
+    Ok(PreparedSheet::from_layout(prepare_layout(
+        shape, spec, false,
+    )?))
 }
 
 /// Prepare the same dimensioned shop sheet for export and read-only inspection.
@@ -1198,15 +1122,33 @@ pub fn project_sheet(
     model: &crate::project::Model,
     drawing: &Value,
 ) -> anyhow::Result<PreparedSheet> {
+    Ok(PreparedSheet::from_layout(
+        project_layout(project, model, drawing)?.0,
+    ))
+}
+
+fn project_layout(
+    project: &crate::project::Project,
+    model: &crate::project::Model,
+    drawing: &Value,
+) -> anyhow::Result<(Sheet, Value)> {
     use anyhow::Context;
     let spec = crate::project::resolve_drawing(project, drawing)?;
     let (shape, spec) = crate::assembly_sheet::prepare(project, model, &spec)?;
-    render(&shape, &spec)
+    let sheet = prepare_layout(&shape, &spec, false)
         .map_err(anyhow::Error::msg)
-        .with_context(|| format!("Drawing {}", drawing["id"].as_str().unwrap_or("?")))
+        .with_context(|| format!("Drawing {}", drawing["id"].as_str().unwrap_or("?")))?;
+    Ok((sheet, spec))
 }
 
 impl PreparedSheet {
+    fn from_layout(sheet: Sheet) -> Self {
+        Self {
+            svg: svg(&sheet),
+            pdf: pdf::single(&sheet),
+            sheet,
+        }
+    }
     pub(crate) fn svg_bytes(&self) -> &[u8] {
         &self.svg
     }
