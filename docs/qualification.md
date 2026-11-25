@@ -10,6 +10,12 @@ The bundled stage now uses adaptive placement for this dimension. A PDF reader m
 
 For the roller-endplay project, FreeCAD read the installed plane separations of 30.30, 28.00, 1.00 and 1.00 mm. Independently enumerating 16 tolerance corners gave a nominal 0.30 mm and extrema of 0.21 and 0.40 mm, within the specified 0.20–0.42 mm. Lengthening the roller by 0.05 mm failed the minimum-endplay requirement and preserved the original guarded revision. [Tolerance stack analysis](inspection.md)
 
+## Material sections through existing shelves, CADex 1.4.0
+
+An XZ stepped profile extruded 10 mm in Y exposes an existing shelf at Z = 4 mm. The nominal interior there is 100 mm². The former browser trace painted another 100 mm² of the exposed shelf in one orientation. The revised browser intersects the traces on both sides of the plane. An inverted part measured the same 100 mm². Drilling and side-slotting the fixture reduced its exact area to 90.858407 mm² per occurrence. Browser triangles enclosed 90.860282 mm². Both original shelf faces remained selectable, and the through-hole and slot remained open in WebGL2 and Canvas 2D.
+
+The native capture and drawing hatches use the analytic interior regions. Tests sampled the RGB pixels of each side of the shelf and checked the exact hatch boundary. Two stacked bodies that meet at the plane exposed zero new material. The direct supplier holder at Y = 8.5 mm and both conveyor widths at Y = −9 mm gave the same per-occurrence areas in `capture --section` and `section`. [3D views and captures](viewer.md)
+
 ## Direct supplier STEP repair, CADex 1.3.0
 
 The original SolidWorks union holder failed strict import. With a 0.001 mm numerical edge-deviation limit, CADex corrected 12 face-parameter relations and rebuilt four edges along intersecting cylinders. It preserved all 20 cylindrical and 17 planar faces, 95 edges and 60 vertices. The reported upper bound on paired spatial edges after serialization was 0.000873738 mm. A 0.0008 mm limit rejected the same input. In a separate trimmed-face comparison, 7,321 samples in each direction gave maximum distances of 0.000873101 mm from source to repaired and 0.000132119 mm in reverse. The original file and checked copy retain distinct SHA-256 digests. [STEP repair commands and evidence](step.md)

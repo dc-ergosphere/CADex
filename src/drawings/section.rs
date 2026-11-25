@@ -28,7 +28,7 @@ impl Section {
             let common = cut.pieces(solid, &tool).map_err(|e| e.to_string())?;
             if common
                 .iter()
-                .any(|piece| piece.iter_face().any(|face| cut.lies_on_plane(&face)))
+                .any(|piece| piece.iter_face().any(|face| cut.lies_on_plane(face)))
             {
                 for region in cut.regions(solid).map_err(|e| e.to_string())? {
                     let mut lines = vec![];

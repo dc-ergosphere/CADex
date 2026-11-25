@@ -299,7 +299,7 @@ pub(crate) fn section_scene(
             .iter()
             .flat_map(|solid| solid.iter_face())
             .enumerate()
-            .filter_map(|(index, face)| cut.lies_on_plane(&face).then_some(offset + index))
+            .filter_map(|(index, face)| cut.lies_on_plane(face).then_some(offset + index))
             .collect();
         scene.append(
             &DefinitionMesh::new(&shape)?,
