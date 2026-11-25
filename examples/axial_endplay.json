@@ -1,0 +1,477 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parts": [
+    {
+      "id": "yoke",
+      "parameters": {
+        "inside": 30.3,
+        "lower_cut": -0.04,
+        "upper_cut": 0.06
+      },
+      "features": [
+        {
+          "id": "base",
+          "op": "box",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            {
+              "expr": "inside+8"
+            },
+            24,
+            4
+          ]
+        },
+        {
+          "id": "left_cheek",
+          "op": "box",
+          "origin": [
+            0,
+            0,
+            4
+          ],
+          "size": [
+            4,
+            24,
+            18
+          ]
+        },
+        {
+          "id": "right_cheek",
+          "op": "box",
+          "origin": [
+            {
+              "expr": "inside+4"
+            },
+            0,
+            4
+          ],
+          "size": [
+            4,
+            24,
+            18
+          ]
+        },
+        {
+          "id": "pivot_bore",
+          "op": "holes",
+          "diameter": 6.15,
+          "centers": [
+            [
+              0,
+              12,
+              14
+            ]
+          ],
+          "axis": [
+            1,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roller",
+      "parameters": {
+        "length": 28,
+        "length_tol": 0.02
+      },
+      "features": [
+        {
+          "id": "bar",
+          "op": "cylinder",
+          "diameter": 16,
+          "length": {
+            "expr": "length"
+          }
+        },
+        {
+          "id": "running_bore",
+          "op": "holes",
+          "diameter": 6.2,
+          "centers": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "washer",
+      "parameters": {
+        "thickness": 1.0,
+        "lower_cut": -0.01,
+        "upper_cut": 0.015
+      },
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "diameter": 12,
+          "length": {
+            "expr": "thickness"
+          }
+        },
+        {
+          "id": "slip_bore",
+          "op": "holes",
+          "diameter": 6.1,
+          "centers": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "axle",
+      "parameters": {
+        "length": 40.3
+      },
+      "features": [
+        {
+          "id": "rod",
+          "op": "cylinder",
+          "diameter": 6,
+          "length": {
+            "expr": "length"
+          }
+        }
+      ]
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "idler",
+      "parameters": {
+        "min_endplay": 0.2,
+        "max_endplay": 0.42
+      },
+      "instances": [
+        {
+          "id": "frame",
+          "ref": "yoke"
+        },
+        {
+          "id": "washer_L",
+          "ref": "washer",
+          "translation": [
+            4.15,
+            12,
+            14
+          ],
+          "rotation": {
+            "axis": [
+              0,
+              1,
+              0
+            ],
+            "degrees": 90
+          }
+        },
+        {
+          "id": "wheel",
+          "ref": "roller",
+          "translation": [
+            5.15,
+            12,
+            14
+          ],
+          "rotation": {
+            "axis": [
+              0,
+              1,
+              0
+            ],
+            "degrees": 90
+          }
+        },
+        {
+          "id": "washer_R",
+          "ref": "washer",
+          "translation": [
+            33.15,
+            12,
+            14
+          ],
+          "rotation": {
+            "axis": [
+              0,
+              1,
+              0
+            ],
+            "degrees": 90
+          }
+        },
+        {
+          "id": "pin",
+          "ref": "axle",
+          "translation": [
+            -1,
+            12,
+            14
+          ],
+          "rotation": {
+            "axis": [
+              0,
+              1,
+              0
+            ],
+            "degrees": 90
+          }
+        }
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "yoke_sheet",
+      "ref": "yoke",
+      "number": "Y-01",
+      "revision": "A",
+      "title": "Roller yoke",
+      "material": "6061-T6",
+      "notes": [
+        [
+          "Cheek spacing ",
+          {
+            "expr": "inside"
+          },
+          " +",
+          {
+            "expr": "upper_cut"
+          },
+          "/",
+          {
+            "expr": "lower_cut"
+          },
+          " mm."
+        ]
+      ]
+    },
+    {
+      "id": "roller_sheet",
+      "ref": "roller",
+      "number": "R-01",
+      "revision": "A",
+      "title": "Idler roller",
+      "material": "POM-C",
+      "notes": [
+        [
+          "Face width ",
+          {
+            "expr": "length"
+          },
+          " +/-",
+          {
+            "expr": "length_tol"
+          },
+          " mm."
+        ]
+      ]
+    },
+    {
+      "id": "washer_sheet",
+      "ref": "washer",
+      "number": "W-01",
+      "revision": "A",
+      "title": "Thrust washer",
+      "material": "Acetal",
+      "notes": [
+        [
+          "Thickness ",
+          {
+            "expr": "thickness"
+          },
+          " +",
+          {
+            "expr": "upper_cut"
+          },
+          "/",
+          {
+            "expr": "lower_cut"
+          },
+          " mm."
+        ]
+      ],
+      "precision": 3
+    },
+    {
+      "id": "axle_sheet",
+      "ref": "axle",
+      "number": "A-01",
+      "revision": "A",
+      "title": "Removable axle",
+      "material": "Ground steel"
+    },
+    {
+      "id": "assembly_sheet",
+      "ref": "idler",
+      "number": "ID-01",
+      "revision": "A",
+      "title": "Thrust roller assembly",
+      "notes": [
+        [
+          "Verify total axial endplay ",
+          {
+            "expr": "min_endplay"
+          },
+          " to ",
+          {
+            "expr": "max_endplay"
+          },
+          " mm."
+        ]
+      ],
+      "parts_list": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "axial_endplay",
+      "ref": "idler",
+      "metric": "tolerance_stack_mm",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "minimum": {
+        "expr": "min_endplay"
+      },
+      "maximum": {
+        "expr": "max_endplay"
+      },
+      "sources": [
+        {
+          "id": "cheek_span",
+          "occurrence": "frame",
+          "face_points": [
+            [
+              4,
+              5,
+              10
+            ],
+            [
+              {
+                "expr": "4+inside"
+              },
+              5,
+              10
+            ]
+          ],
+          "deviations_mm": [
+            {
+              "expr": "lower_cut"
+            },
+            {
+              "expr": "upper_cut"
+            }
+          ]
+        },
+        {
+          "id": "roller_width",
+          "occurrence": "wheel",
+          "face_points": [
+            [
+              6,
+              0,
+              0
+            ],
+            [
+              6,
+              0,
+              {
+                "expr": "length"
+              }
+            ]
+          ],
+          "tolerance_mm": {
+            "expr": "length_tol"
+          }
+        },
+        {
+          "id": "washer_L",
+          "occurrence": "washer_L",
+          "face_points": [
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              {
+                "expr": "thickness"
+              }
+            ]
+          ],
+          "deviations_mm": [
+            {
+              "expr": "lower_cut"
+            },
+            {
+              "expr": "upper_cut"
+            }
+          ]
+        },
+        {
+          "id": "washer_R",
+          "occurrence": "washer_R",
+          "face_points": [
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              {
+                "expr": "thickness"
+              }
+            ]
+          ],
+          "deviations_mm": [
+            {
+              "expr": "lower_cut"
+            },
+            {
+              "expr": "upper_cut"
+            }
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "source": "cheek_span",
+          "coefficient": 1
+        },
+        {
+          "source": "roller_width",
+          "coefficient": -1
+        },
+        {
+          "source": "washer_L",
+          "coefficient": -1
+        },
+        {
+          "source": "washer_R",
+          "coefficient": -1
+        }
+      ]
+    }
+  ]
+}

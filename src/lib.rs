@@ -25,6 +25,7 @@ pub mod sheet_metal;
 pub mod step;
 pub mod step_import;
 mod step_trim;
+mod tolerance_stack;
 mod travel_clearance;
 pub mod viewer;
 pub mod viewer_dimensions;
