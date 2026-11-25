@@ -247,6 +247,7 @@
                 color: color-mix(in srgb, var(--axis), #607078 40%);
             }
             #objects-panel,
+            #section-panel,
             #dimensions-panel,
             #selection,
             #notice {
@@ -258,6 +259,7 @@
                 box-shadow: 0 10px 30px #0004;
             }
             #objects-panel,
+            #section-panel,
             #dimensions-panel {
                 left: 16px;
                 top: 16px;
@@ -268,7 +270,7 @@
                 padding: 12px;
                 gap: 10px;
             }
-            #dimensions-panel {
+            #section-panel, #dimensions-panel {
                 overflow-y: auto;
                 scrollbar-width: thin;
             }
@@ -281,6 +283,19 @@
                 background: #171e25;
                 border: 1px solid var(--line);
             }
+            #section-settings {
+                display: grid;
+                gap: 10px;
+            }
+            #section-position {
+                background: #171e25;
+                border: 1px solid var(--line);
+                border-radius: 4px;
+                padding: 7px;
+            }
+            #section-slide { width: 100%; accent-color: var(--accent); }
+            #section-summary { color: var(--dim); }
+            #section-link { justify-self: start; }
             .dimension-check {
                 display: flex;
                 align-items: center;
@@ -527,6 +542,7 @@
                     transform-origin: top right;
                 }
                 #objects-panel,
+                #section-panel,
                 #dimensions-panel {
                     top: 8px;
                     left: 8px;
@@ -553,6 +569,7 @@
                     padding-block: 4px;
                 }
                 #objects-panel,
+                #section-panel,
                 #dimensions-panel {
                     top: 4px;
                     max-height: calc(100% - 10px);
@@ -606,7 +623,24 @@
                         <option value="perspective">Perspective</option>
                     </select>
                     <button id="fit" title="Fit visible geometry (F)">Fit</button>
+                    <button id="section-open" aria-expanded="false" aria-controls="section-panel">Section</button>
                 </nav>
+                <aside id="section-panel" aria-label="Section view" hidden>
+                    <div class="heading">Section<button id="section-close" aria-label="Close section controls">Close</button></div>
+                    <label class="dimension-field">Cut plane
+                        <select id="section-axis">
+                            <option value="off">Off</option><option value="0">X</option>
+                            <option value="1">Y</option><option value="2">Z</option>
+                        </select>
+                    </label>
+                    <div id="section-settings" hidden>
+                        <label class="dimension-field">Position (mm)<input id="section-position" type="number" step="any" /></label>
+                        <input id="section-slide" type="range" min="0" max="1000" step="1" aria-label="Move section plane" />
+                        <label class="dimension-check"><input id="section-reverse" type="checkbox" /> Keep higher coordinates</label>
+                        <output id="section-summary" aria-live="polite"></output>
+                        <button id="section-link">Copy section link</button>
+                    </div>
+                </aside>
                 <aside id="dimensions-panel" aria-label="Model dimensions and measurement" hidden>
                     <div class="heading">
                         Dimensions<button id="dimensions-close" aria-label="Close dimensions">Close</button>
@@ -690,6 +724,7 @@
         <script>const data=MODEL_DATA;</script>
         <script>
             DIMENSION_RENDERER;
+            SECTION_GEOMETRY;
         </script>
         <script>
             VIEWER_SCRIPT;
