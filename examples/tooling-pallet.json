@@ -1,0 +1,1409 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {
+    "table_t": 14,
+    "payload_height": 10,
+    "bush_od": 12,
+    "register_diameter": 8,
+    "install_side": 1
+  },
+  "materials": {
+    "aluminium": {
+      "name": "6061-T6 aluminium",
+      "density_kg_m3": 2700
+    },
+    "bronze": {
+      "name": "C93200 bearing bronze",
+      "density_kg_m3": 8930
+    },
+    "steel": {
+      "name": "4140 prehardened steel, 28-32 HRC",
+      "density_kg_m3": 7850
+    },
+    "stainless": {
+      "name": "A2 stainless steel",
+      "density_kg_m3": 7900
+    }
+  },
+  "parts": [
+    {
+      "id": "table",
+      "material_id": "steel",
+      "features": [
+        {
+          "id": "blank",
+          "op": "box",
+          "origin": [
+            -60,
+            -40,
+            0
+          ],
+          "size": [
+            120,
+            80,
+            "table_t"
+          ]
+        },
+        {
+          "id": "register_seats",
+          "op": "holes",
+          "diameter": 6,
+          "centers": [
+            [
+              -25,
+              0,
+              "table_t"
+            ],
+            [
+              25,
+              0,
+              "table_t"
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ],
+          "depth": 8.5
+        },
+        {
+          "id": "ejector_drillings",
+          "op": "holes",
+          "diameter": 4,
+          "centers": [
+            [
+              -25,
+              0,
+              0
+            ],
+            [
+              25,
+              0,
+              0
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "clamp_taps",
+          "op": "holes",
+          "diameter": 4,
+          "centers": [
+            [
+              0,
+              -20,
+              0
+            ],
+            [
+              0,
+              20,
+              0
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "bench_clearances",
+          "op": "holes",
+          "diameter": 6.6,
+          "centers": [
+            [
+              -54,
+              -34,
+              0
+            ],
+            [
+              -54,
+              34,
+              0
+            ],
+            [
+              54,
+              -34,
+              0
+            ],
+            [
+              54,
+              34,
+              0
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "datums": {
+        "left": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              0,
+              10,
+              48
+            ],
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              1
+            ]
+          },
+          "axis": {
+            "from": [
+              -25,
+              0,
+              {
+                "expr": "table_t-4"
+              }
+            ],
+            "direction": [
+              0.23,
+              1,
+              0
+            ],
+            "max_mm": 5,
+            "sense": "bore",
+            "diameter_range_mm": [
+              5.99,
+              6.01
+            ]
+          },
+          "clock": {
+            "axis": {
+              "from": [
+                25,
+                0,
+                {
+                  "expr": "table_t-4"
+                }
+              ],
+              "direction": [
+                0.23,
+                1,
+                0
+              ],
+              "max_mm": 5,
+              "sense": "bore",
+              "diameter_range_mm": [
+                5.99,
+                6.01
+              ]
+            }
+          },
+          "z_side": "outward"
+        },
+        "right": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              0,
+              10,
+              48
+            ],
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              1
+            ]
+          },
+          "axis": {
+            "from": [
+              25,
+              0,
+              {
+                "expr": "table_t-4"
+              }
+            ],
+            "direction": [
+              0.23,
+              1,
+              0
+            ],
+            "max_mm": 5,
+            "sense": "bore",
+            "diameter_range_mm": [
+              5.99,
+              6.01
+            ]
+          },
+          "clock": {
+            "vector": [
+              1,
+              0,
+              0
+            ]
+          },
+          "z_side": "outward"
+        }
+      }
+    },
+    {
+      "id": "round_pin",
+      "material_id": "steel",
+      "features": [
+        {
+          "id": "press_shank",
+          "op": "cylinder",
+          "diameter": 6,
+          "length": 8,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "id": "locating_land",
+          "op": "cylinder",
+          "diameter": "register_diameter",
+          "length": 6,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "datums": {
+        "shoulder": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              0.45,
+              3.4,
+              -3
+            ],
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              -1
+            ]
+          },
+          "axis": {
+            "from": [
+              0.45,
+              12,
+              3
+            ],
+            "direction": [
+              0,
+              -1,
+              0
+            ],
+            "max_mm": 14,
+            "sense": "shaft",
+            "diameter_range_mm": [
+              7.9,
+              10.1
+            ]
+          },
+          "clock": {
+            "vector": [
+              1,
+              0,
+              0
+            ]
+          },
+          "z_side": "inward"
+        }
+      }
+    },
+    {
+      "id": "diamond_pin",
+      "material_id": "steel",
+      "features": [
+        {
+          "id": "press_shank",
+          "op": "cylinder",
+          "diameter": 6,
+          "length": 8,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "id": "locating_land",
+          "op": "cylinder",
+          "diameter": "register_diameter",
+          "length": 6,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "flat_pos",
+          "op": "box",
+          "origin": [
+            "register_diameter/2-0.30",
+            -10,
+            0
+          ],
+          "size": [
+            5,
+            20,
+            7
+          ],
+          "mode": "cut"
+        },
+        {
+          "id": "flat_neg",
+          "op": "box",
+          "origin": [
+            "-register_diameter/2+0.30-5",
+            -10,
+            0
+          ],
+          "size": [
+            5,
+            20,
+            7
+          ],
+          "mode": "cut"
+        }
+      ],
+      "datums": {
+        "shoulder": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              0.45,
+              3.4,
+              -3
+            ],
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              -1
+            ]
+          },
+          "axis": {
+            "from": [
+              0.45,
+              12,
+              3
+            ],
+            "direction": [
+              0,
+              -1,
+              0
+            ],
+            "max_mm": 14,
+            "sense": "shaft",
+            "diameter_range_mm": [
+              7.9,
+              10.1
+            ]
+          },
+          "clock": {
+            "vector": [
+              1,
+              0,
+              0
+            ]
+          },
+          "z_side": "inward"
+        }
+      }
+    },
+    {
+      "id": "payload",
+      "material_id": "aluminium",
+      "features": [],
+      "datums": {
+        "mount": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              0,
+              10,
+              -15
+            ],
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              -1
+            ]
+          },
+          "axis": {
+            "from": [
+              {
+                "expr": "-25*install_side"
+              },
+              0,
+              5
+            ],
+            "direction": [
+              0.23,
+              1,
+              0
+            ],
+            "max_mm": 8,
+            "sense": "bore",
+            "diameter_range_mm": [
+              11.99,
+              14.01
+            ]
+          },
+          "clock": {
+            "axis": {
+              "from": [
+                {
+                  "expr": "25*install_side"
+                },
+                0,
+                5
+              ],
+              "direction": [
+                0.23,
+                1,
+                0
+              ],
+              "max_mm": 8,
+              "sense": "bore",
+              "diameter_range_mm": [
+                11.99,
+                14.01
+              ]
+            }
+          },
+          "z_side": "inward"
+        },
+        "bush_left": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              0,
+              10,
+              -15
+            ],
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              -1
+            ]
+          },
+          "axis": {
+            "from": [
+              -25,
+              0,
+              5
+            ],
+            "direction": [
+              0.23,
+              1,
+              0
+            ],
+            "max_mm": 8,
+            "sense": "bore",
+            "diameter_range_mm": [
+              11.99,
+              14.01
+            ]
+          },
+          "clock": {
+            "vector": [
+              1,
+              0,
+              0
+            ]
+          },
+          "z_side": "inward"
+        },
+        "bush_right": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              0,
+              10,
+              -15
+            ],
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              -1
+            ]
+          },
+          "axis": {
+            "from": [
+              25,
+              0,
+              5
+            ],
+            "direction": [
+              0.23,
+              1,
+              0
+            ],
+            "max_mm": 8,
+            "sense": "bore",
+            "diameter_range_mm": [
+              11.99,
+              14.01
+            ]
+          },
+          "clock": {
+            "vector": [
+              1,
+              0,
+              0
+            ]
+          },
+          "z_side": "inward"
+        },
+        "clamp_near": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              3.1,
+              -19.8,
+              35
+            ],
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              1
+            ]
+          },
+          "axis": {
+            "from": [
+              0,
+              -20,
+              3.5
+            ],
+            "direction": [
+              0.23,
+              1,
+              0
+            ],
+            "max_mm": 3,
+            "sense": "bore",
+            "diameter_range_mm": [
+              4.49,
+              4.51
+            ]
+          },
+          "clock": {
+            "vector": [
+              1,
+              0,
+              0
+            ]
+          },
+          "z_side": "outward"
+        },
+        "clamp_far": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              3.1,
+              20.2,
+              35
+            ],
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              1
+            ]
+          },
+          "axis": {
+            "from": [
+              0,
+              20,
+              3.5
+            ],
+            "direction": [
+              0.23,
+              1,
+              0
+            ],
+            "max_mm": 3,
+            "sense": "bore",
+            "diameter_range_mm": [
+              4.49,
+              4.51
+            ]
+          },
+          "clock": {
+            "vector": [
+              1,
+              0,
+              0
+            ]
+          },
+          "z_side": "outward"
+        }
+      },
+      "source": {
+        "step_asset": "8d5d99512b0557f7759ae27e1b8c1c7d10fee136eac8be7bace1af5dd170e6d4",
+        "solid_index": 0
+      }
+    },
+    {
+      "id": "bush",
+      "material_id": "bronze",
+      "features": [
+        {
+          "id": "sleeve",
+          "op": "cylinder",
+          "diameter": "bush_od",
+          "length": "payload_height",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "register_clearance",
+          "op": "holes",
+          "diameter": "register_diameter+0.04",
+          "centers": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "datums": {
+        "seat": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              5.55,
+              0.1,
+              -8
+            ],
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              -1
+            ]
+          },
+          "axis": {
+            "from": [
+              0,
+              0,
+              4
+            ],
+            "direction": [
+              0.23,
+              1,
+              0
+            ],
+            "max_mm": 6,
+            "sense": "bore",
+            "diameter_range_mm": [
+              8.03,
+              10.05
+            ]
+          },
+          "clock": {
+            "vector": [
+              1,
+              0,
+              0
+            ]
+          },
+          "z_side": "inward"
+        }
+      }
+    },
+    {
+      "id": "screw_m4_12",
+      "material_id": "stainless",
+      "features": [
+        {
+          "id": "head",
+          "op": "cylinder",
+          "diameter": 7,
+          "length": 4,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "thread",
+          "op": "cylinder",
+          "diameter": 4,
+          "length": 12,
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "id": "hex_socket",
+          "op": "extrude",
+          "origin": [
+            0,
+            0,
+            4
+          ],
+          "length": -2,
+          "profile": [
+            [
+              1.7320508075688772,
+              0
+            ],
+            [
+              0.8660254037844386,
+              1.5
+            ],
+            [
+              -0.8660254037844386,
+              1.5
+            ],
+            [
+              -1.7320508075688772,
+              0
+            ],
+            [
+              -0.8660254037844386,
+              -1.5
+            ],
+            [
+              0.8660254037844386,
+              -1.5
+            ]
+          ],
+          "mode": "cut"
+        }
+      ],
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "SSCF-M4-12-A2",
+        "description": "M4 x 12 A2 socket cap screw",
+        "source_url": "https://www.accu.co.uk/metric-cap-head-screws/3839-SSCF-M4-12-A2"
+      },
+      "datums": {
+        "seat": {
+          "kind": "plane_axis",
+          "plane": {
+            "from": [
+              2.8,
+              0.1,
+              -2
+            ],
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "max_mm": 60,
+            "outward": [
+              0,
+              0,
+              -1
+            ]
+          },
+          "axis": {
+            "from": [
+              0.45,
+              12,
+              -5
+            ],
+            "direction": [
+              0,
+              -1,
+              0
+            ],
+            "max_mm": 14,
+            "sense": "shaft",
+            "diameter_range_mm": [
+              3.99,
+              4.01
+            ]
+          },
+          "clock": {
+            "vector": [
+              1,
+              0,
+              0
+            ]
+          },
+          "z_side": "inward"
+        }
+      }
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "clamped_pallet",
+      "instances": [
+        {
+          "id": "bed",
+          "ref": "table"
+        },
+        {
+          "id": "primary",
+          "ref": "round_pin",
+          "mate": {
+            "to": "bed",
+            "target": "left",
+            "source": "shoulder"
+          }
+        },
+        {
+          "id": "secondary",
+          "ref": "diamond_pin",
+          "mate": {
+            "to": "bed",
+            "target": "right",
+            "source": "shoulder"
+          }
+        },
+        {
+          "id": "plate",
+          "ref": "payload",
+          "mate": {
+            "to": "bed",
+            "target": "left",
+            "source": "mount"
+          }
+        },
+        {
+          "id": "sleeve_left",
+          "ref": "bush",
+          "mate": {
+            "to": "plate",
+            "target": "bush_left",
+            "source": "seat"
+          }
+        },
+        {
+          "id": "sleeve_right",
+          "ref": "bush",
+          "mate": {
+            "to": "plate",
+            "target": "bush_right",
+            "source": "seat"
+          }
+        },
+        {
+          "id": "clamp_near",
+          "ref": "screw_m4_12",
+          "mate": {
+            "to": "plate",
+            "target": "clamp_near",
+            "source": "seat"
+          }
+        },
+        {
+          "id": "clamp_far",
+          "ref": "screw_m4_12",
+          "mate": {
+            "to": "plate",
+            "target": "clamp_far",
+            "source": "seat"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tilted_fixture",
+      "instances": [
+        {
+          "id": "station",
+          "ref": "clamped_pallet",
+          "translation": [
+            21,
+            -17,
+            35
+          ],
+          "rotation": {
+            "axis": [
+              1,
+              1,
+              0.5
+            ],
+            "degrees": 23
+          }
+        }
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "assembly_sheet",
+      "ref": "clamped_pallet",
+      "number": "TP-100",
+      "title": "Reversible tooling pallet | assembly",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Oil pins lightly. Keep seating surfaces clean.",
+      "tolerance": "mm. Linear +/-0.10 unless specified.",
+      "notes": [
+        "Secure table through four corner holes with M6 screws, head diameter 10 max. Bench selects length. Press both pins to their shoulders. Set the diamond pin flats normal to the line joining pin centres. Use the drift holes for removal.",
+        "Fit a sleeve flush at each end of the payload. Lap the underside flat within 0.03 mm. Lower over pins; seat flat on the table with both M4 x 12 cap screws.",
+        "Index the payload by 180 degrees about the mounting normal for its alternate installation. The three tapped mounting holes identify its clocking."
+      ],
+      "overall_dimensions": false,
+      "parts_list": true,
+      "hidden_lines": false,
+      "material": "See component details"
+    },
+    {
+      "id": "table_sheet",
+      "ref": "table",
+      "number": "TP-101",
+      "title": "Table | register seats and bench mounting",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Grind top and underside parallel within 0.03 mm.",
+      "tolerance": "mm. Linear +/-0.10 unless specified.",
+      "notes": [
+        "Use the centre of the 120 x 80 rectangle as XY zero. X runs along the 120 edge. All XY positions +/-0.015 mm unless otherwise shown.",
+        "At X +/-25, Y0, ream diameter 6.000 to 6.008 from the top to 8.50 +/-0.05 full depth. Drill diameter 4.00 thru from underside on both centres.",
+        "At X0, Y +/-20 tap M4 x 0.7-6H thru. Tap drill 3.3. STEP shows nominal major diameter. Four bench holes diameter 6.60 thru at X +/-54, Y +/-34."
+      ],
+      "dimensions": [
+        {
+          "view": "top",
+          "axis": "x",
+          "from": [
+            -25,
+            3
+          ],
+          "to": [
+            25,
+            3
+          ],
+          "at": -48,
+          "tolerance": "+/-0.015"
+        }
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "payload_sheet",
+      "ref": "payload",
+      "number": "TP-102",
+      "title": "Payload | register and instrument pattern",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Finish seat faces Ra 1.6 um max and flat within 0.03 mm.",
+      "tolerance": "mm. Linear +/-0.10 unless specified.",
+      "notes": [
+        "Origin in XY is at the middle of the 100 x 60 rectangle. X follows the 100 edge. Register centres at X +/-25, Y0, position +/-0.015.",
+        [
+          "Two thru seats diameter ",
+          {
+            "expr": "bush_od"
+          },
+          " +0.008 / -0.000. At X0, Y +/-20 drill 4.50 thru and counterbore from top diameter 8.00 x 4.50 +/-0.05 deep."
+        ],
+        "Three M4 x 0.7-6H thru at (-12,-10), (8,10) and (18,-10). Tap drill 3.3; model shows nominal major diameter. Deburr bores and break external edges 0.2."
+      ],
+      "dimensions": [
+        {
+          "view": "top",
+          "axis": "x",
+          "from": [
+            -25,
+            {
+              "expr": "bush_od/2"
+            }
+          ],
+          "to": [
+            25,
+            {
+              "expr": "bush_od/2"
+            }
+          ],
+          "at": -39,
+          "tolerance": "+/-0.015"
+        }
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "round_pin_sheet",
+      "ref": "round_pin",
+      "number": "TP-103",
+      "title": "Round register pin",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Polish locating diameter to Ra 0.8 um max.",
+      "tolerance": "mm. Linear +/-0.10 unless specified.",
+      "notes": [
+        [
+          "Turn locating land diameter ",
+          {
+            "expr": "register_diameter"
+          },
+          " +0.000 / -0.008 x 6.00 +/-0.03 long. Press shank diameter 6.012 to 6.016 x 8.00 +/-0.03 long."
+        ],
+        "Concentricity of lands within 0.01 TIR. Shoulder square to axis within 0.015. Break entering corners 0.15 x 45 deg; keep shoulder edges sharp."
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "diamond_pin_sheet",
+      "ref": "diamond_pin",
+      "number": "TP-104",
+      "title": "Diamond register pin",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Polish locating diameter to Ra 0.8 um max.",
+      "tolerance": "mm. Linear +/-0.10 unless specified.",
+      "notes": [
+        [
+          "Turn locating land diameter ",
+          {
+            "expr": "register_diameter"
+          },
+          " +0.000 / -0.008 x 6.00 +/-0.03 long. Press shank diameter 6.012 to 6.016 x 8.00 +/-0.03 long."
+        ],
+        "Concentricity of lands within 0.01 TIR. Shoulder square to axis within 0.015. Break entering corners 0.15 x 45 deg; keep shoulder edges sharp.",
+        [
+          "Opposing flats at X +/-",
+          {
+            "expr": "register_diameter/2-0.30"
+          },
+          " +/-0.02 over the 6 mm locating land only. Install with flats facing along the register pitch."
+        ]
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "bush_sheet",
+      "ref": "bush",
+      "number": "TP-105",
+      "title": "Register sleeve | two required",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Finish bore after pressing. Oil before fitting payload.",
+      "tolerance": "mm. Linear +/-0.10 unless specified.",
+      "notes": [
+        [
+          "Turn OD ",
+          {
+            "expr": "bush_od"
+          },
+          " +0.016 / +0.012 and length ",
+          {
+            "expr": "payload_height"
+          },
+          " +0.00 / -0.03. Press flush into payload."
+        ],
+        [
+          "Finish bore diameter ",
+          {
+            "expr": "register_diameter+0.04"
+          },
+          " +0.010 / -0.000 after installation. Keep bore concentric to OD within 0.015 TIR."
+        ],
+        "Break entering corners 0.15 x 45 deg. Seat flange-free sleeve flush or below plane by up to 0.03. Inspect both ends after pressing."
+      ],
+      "hidden_lines": false
+    }
+  ],
+  "checks": [
+    {
+      "id": "installed_clear",
+      "ref": "tilted_fixture",
+      "metric": "interferences",
+      "expected": 0
+    },
+    {
+      "id": "primary_axis_offset_mm",
+      "ref": "tilted_fixture",
+      "metric": "axis_offset_mm",
+      "first": "station/primary",
+      "first_point": [
+        0,
+        3,
+        -4
+      ],
+      "second": "station/bed",
+      "second_point": [
+        -25,
+        3,
+        {
+          "expr": "table_t-4"
+        }
+      ],
+      "maximum": 0.001
+    },
+    {
+      "id": "primary_axis_angle_deg",
+      "ref": "tilted_fixture",
+      "metric": "axis_angle_deg",
+      "first": "station/primary",
+      "first_point": [
+        0,
+        3,
+        -4
+      ],
+      "second": "station/bed",
+      "second_point": [
+        -25,
+        3,
+        {
+          "expr": "table_t-4"
+        }
+      ],
+      "maximum": 0.001
+    },
+    {
+      "id": "secondary_axis_offset_mm",
+      "ref": "tilted_fixture",
+      "metric": "axis_offset_mm",
+      "first": "station/secondary",
+      "first_point": [
+        0,
+        3,
+        -4
+      ],
+      "second": "station/bed",
+      "second_point": [
+        25,
+        3,
+        {
+          "expr": "table_t-4"
+        }
+      ],
+      "maximum": 0.001
+    },
+    {
+      "id": "secondary_axis_angle_deg",
+      "ref": "tilted_fixture",
+      "metric": "axis_angle_deg",
+      "first": "station/secondary",
+      "first_point": [
+        0,
+        3,
+        -4
+      ],
+      "second": "station/bed",
+      "second_point": [
+        25,
+        3,
+        {
+          "expr": "table_t-4"
+        }
+      ],
+      "maximum": 0.001
+    },
+    {
+      "id": "primary_payload_axis_offset_mm",
+      "ref": "tilted_fixture",
+      "metric": "axis_offset_mm",
+      "first": "station/primary",
+      "first_point": [
+        0,
+        {
+          "expr": "register_diameter/2"
+        },
+        3
+      ],
+      "second": "station/plate",
+      "second_point": [
+        {
+          "expr": "-25*install_side"
+        },
+        {
+          "expr": "bush_od/2"
+        },
+        5
+      ],
+      "maximum": 0.001
+    },
+    {
+      "id": "primary_payload_axis_angle_deg",
+      "ref": "tilted_fixture",
+      "metric": "axis_angle_deg",
+      "first": "station/primary",
+      "first_point": [
+        0,
+        {
+          "expr": "register_diameter/2"
+        },
+        3
+      ],
+      "second": "station/plate",
+      "second_point": [
+        {
+          "expr": "-25*install_side"
+        },
+        {
+          "expr": "bush_od/2"
+        },
+        5
+      ],
+      "maximum": 0.001
+    },
+    {
+      "id": "secondary_payload_axis_offset_mm",
+      "ref": "tilted_fixture",
+      "metric": "axis_offset_mm",
+      "first": "station/secondary",
+      "first_point": [
+        0,
+        {
+          "expr": "register_diameter/2"
+        },
+        3
+      ],
+      "second": "station/plate",
+      "second_point": [
+        {
+          "expr": "25*install_side"
+        },
+        {
+          "expr": "bush_od/2"
+        },
+        5
+      ],
+      "maximum": 0.001
+    },
+    {
+      "id": "secondary_payload_axis_angle_deg",
+      "ref": "tilted_fixture",
+      "metric": "axis_angle_deg",
+      "first": "station/secondary",
+      "first_point": [
+        0,
+        {
+          "expr": "register_diameter/2"
+        },
+        3
+      ],
+      "second": "station/plate",
+      "second_point": [
+        {
+          "expr": "25*install_side"
+        },
+        {
+          "expr": "bush_od/2"
+        },
+        5
+      ],
+      "maximum": 0.001
+    }
+  ],
+  "step_assets": {
+    "8d5d99512b0557f7759ae27e1b8c1c7d10fee136eac8be7bace1af5dd170e6d4": "SVNPLTEwMzAzLTIxOwpIRUFERVI7CkZJTEVfREVTQ1JJUFRJT04oKCdGcmVlQ0FEIE1vZGVsJyksJzI7MScpOwpGSUxFX05BTUUoJ09wZW4gQ0FTQ0FERSBTaGFwZSBNb2RlbCcsJzIwMjYtMTEtMjZUMDQ6MDQ6NDMnLCgnRnJlZUNBRCcpLCgKICAgICdGcmVlQ0FEJyksJ09wZW4gQ0FTQ0FERSBTVEVQIHByb2Nlc3NvciA3LjgnLCdGcmVlQ0FEJywnVW5rbm93bicpOwpGSUxFX1NDSEVNQSgoJ0FVVE9NT1RJVkVfREVTSUdOIHsgMSAwIDEwMzAzIDIxNCAxIDEgMSAxIH0nKSk7CkVORFNFQzsKREFUQTsKIzEgPSBBUFBMSUNBVElPTl9QUk9UT0NPTF9ERUZJTklUSU9OKCdpbnRlcm5hdGlvbmFsIHN0YW5kYXJkJywKICAnYXV0b21vdGl2ZV9kZXNpZ24nLDIwMDAsIzIpOwojMiA9IEFQUExJQ0FUSU9OX0NPTlRFWFQoCiAgJ2NvcmUgZGF0YSBmb3IgYXV0b21vdGl2ZSBtZWNoYW5pY2FsIGRlc2lnbiBwcm9jZXNzZXMnKTsKIzMgPSBTSEFQRV9ERUZJTklUSU9OX1JFUFJFU0VOVEFUSU9OKCM0LCMxMCk7CiM0ID0gUFJPRFVDVF9ERUZJTklUSU9OX1NIQVBFKCcnLCcnLCM1KTsKIzUgPSBQUk9EVUNUX0RFRklOSVRJT04oJ2Rlc2lnbicsJycsIzYsIzkpOwojNiA9IFBST0RVQ1RfREVGSU5JVElPTl9GT1JNQVRJT04oJycsJycsIzcpOwojNyA9IFBST0RVQ1QoJ09wZW4gQ0FTQ0FERSBTVEVQIHRyYW5zbGF0b3IgNy44IDEnLAogICdPcGVuIENBU0NBREUgU1RFUCB0cmFuc2xhdG9yIDcuOCAxJywnJywoIzgpKTsKIzggPSBQUk9EVUNUX0NPTlRFWFQoJycsIzIsJ21lY2hhbmljYWwnKTsKIzkgPSBQUk9EVUNUX0RFRklOSVRJT05fQ09OVEVYVCgncGFydCBkZWZpbml0aW9uJywjMiwnZGVzaWduJyk7CiMxMCA9IEFEVkFOQ0VEX0JSRVBfU0hBUEVfUkVQUkVTRU5UQVRJT04oJycsKCMxMSwjMTUpLCM1MjgpOwojMTEgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzEyLCMxMywjMTQpOwojMTIgPSBDQVJURVNJQU5fUE9JTlQoJycsKDAuLDAuLDAuKSk7CiMxMyA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzE0ID0gRElSRUNUSU9OKCcnLCgxLiwwLiwtMC4pKTsKIzE1ID0gTUFOSUZPTERfU09MSURfQlJFUCgnJywjMTYpOwojMTYgPSBDTE9TRURfU0hFTEwoJycsKCMxNywjNTcsIzg4LCMxODksIzIxMywjMzA3LCMzMTksIzMzNiwjMzYxLCMzNzgsCiAgICAjMzk1LCM0MTIsIzQyOSwjNDU0LCM0NzksIzUwNCwjNTE2KSk7CiMxNyA9IEFEVkFOQ0VEX0ZBQ0UoJycsKCMxOCksIzUyLC5GLik7CiMxOCA9IEZBQ0VfQk9VTkQoJycsIzE5LC5GLik7CiMxOSA9IEVER0VfTE9PUCgnJywoIzIwLCMzMCwjMzgsIzQ2KSk7CiMyMCA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMyMSwuRi4pOwojMjEgPSBFREdFX0NVUlZFKCcnLCMyMiwjMjQsIzI2LC5ULik7CiMyMiA9IFZFUlRFWF9QT0lOVCgnJywjMjMpOwojMjMgPSBDQVJURVNJQU5fUE9JTlQoJycsKC01MC4sLTMwLiwwLikpOwojMjQgPSBWRVJURVhfUE9JTlQoJycsIzI1KTsKIzI1ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgtNTAuLC0zMC4sMTAuKSk7CiMyNiA9IExJTkUoJycsIzI3LCMyOCk7CiMyNyA9IENBUlRFU0lBTl9QT0lOVCgnJywoLTUwLiwtMzAuLDAuKSk7CiMyOCA9IFZFQ1RPUignJywjMjksMS4pOwojMjkgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiMzMCA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMzMSwuVC4pOwojMzEgPSBFREdFX0NVUlZFKCcnLCMyMiwjMzIsIzM0LC5ULik7CiMzMiA9IFZFUlRFWF9QT0lOVCgnJywjMzMpOwojMzMgPSBDQVJURVNJQU5fUE9JTlQoJycsKC01MC4sMzAuLDAuKSk7CiMzNCA9IExJTkUoJycsIzM1LCMzNik7CiMzNSA9IENBUlRFU0lBTl9QT0lOVCgnJywoLTUwLiwtMzAuLDAuKSk7CiMzNiA9IFZFQ1RPUignJywjMzcsMS4pOwojMzcgPSBESVJFQ1RJT04oJycsKC0wLiwxLiwwLikpOwojMzggPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMzksLlQuKTsKIzM5ID0gRURHRV9DVVJWRSgnJywjMzIsIzQwLCM0MiwuVC4pOwojNDAgPSBWRVJURVhfUE9JTlQoJycsIzQxKTsKIzQxID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgtNTAuLDMwLiwxMC4pKTsKIzQyID0gTElORSgnJywjNDMsIzQ0KTsKIzQzID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgtNTAuLDMwLiwwLikpOwojNDQgPSBWRUNUT1IoJycsIzQ1LDEuKTsKIzQ1ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojNDYgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjNDcsLkYuKTsKIzQ3ID0gRURHRV9DVVJWRSgnJywjMjQsIzQwLCM0OCwuVC4pOwojNDggPSBMSU5FKCcnLCM0OSwjNTApOwojNDkgPSBDQVJURVNJQU5fUE9JTlQoJycsKC01MC4sLTMwLiwxMC4pKTsKIzUwID0gVkVDVE9SKCcnLCM1MSwxLik7CiM1MSA9IERJUkVDVElPTignJywoLTAuLDEuLDAuKSk7CiM1MiA9IFBMQU5FKCcnLCM1Myk7CiM1MyA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjNTQsIzU1LCM1Nik7CiM1NCA9IENBUlRFU0lBTl9QT0lOVCgnJywoLTUwLiwtMzAuLDAuKSk7CiM1NSA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiM1NiA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzU3ID0gQURWQU5DRURfRkFDRSgnJywoIzU4KSwjODMsLkYuKTsKIzU4ID0gRkFDRV9CT1VORCgnJywjNTksLkYuKTsKIzU5ID0gRURHRV9MT09QKCcnLCgjNjAsIzY4LCM2OSwjNzcpKTsKIzYwID0gT1JJRU5URURfRURHRSgnJywqLCosIzYxLC5GLik7CiM2MSA9IEVER0VfQ1VSVkUoJycsIzIyLCM2MiwjNjQsLlQuKTsKIzYyID0gVkVSVEVYX1BPSU5UKCcnLCM2Myk7CiM2MyA9IENBUlRFU0lBTl9QT0lOVCgnJywoNTAuLC0zMC4sMC4pKTsKIzY0ID0gTElORSgnJywjNjUsIzY2KTsKIzY1ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgtNTAuLC0zMC4sMC4pKTsKIzY2ID0gVkVDVE9SKCcnLCM2NywxLik7CiM2NyA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiM2OCA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMyMSwuVC4pOwojNjkgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjNzAsLlQuKTsKIzcwID0gRURHRV9DVVJWRSgnJywjMjQsIzcxLCM3MywuVC4pOwojNzEgPSBWRVJURVhfUE9JTlQoJycsIzcyKTsKIzcyID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCg1MC4sLTMwLiwxMC4pKTsKIzczID0gTElORSgnJywjNzQsIzc1KTsKIzc0ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgtNTAuLC0zMC4sMTAuKSk7CiM3NSA9IFZFQ1RPUignJywjNzYsMS4pOwojNzYgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojNzcgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjNzgsLkYuKTsKIzc4ID0gRURHRV9DVVJWRSgnJywjNjIsIzcxLCM3OSwuVC4pOwojNzkgPSBMSU5FKCcnLCM4MCwjODEpOwojODAgPSBDQVJURVNJQU5fUE9JTlQoJycsKDUwLiwtMzAuLDAuKSk7CiM4MSA9IFZFQ1RPUignJywjODIsMS4pOwojODIgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiM4MyA9IFBMQU5FKCcnLCM4NCk7CiM4NCA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjODUsIzg2LCM4Nyk7CiM4NSA9IENBUlRFU0lBTl9QT0lOVCgnJywoLTUwLiwtMzAuLDAuKSk7CiM4NiA9IERJUkVDVElPTignJywoLTAuLDEuLDAuKSk7CiM4NyA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzg4ID0gQURWQU5DRURfRkFDRSgnJywoIzg5LCMxMDcsIzExOCwjMTI5LCMxNDAsIzE1MSwjMTYyLCMxNzMpLCMxODQsLlQuCiAgKTsKIzg5ID0gRkFDRV9CT1VORCgnJywjOTAsLlQuKTsKIzkwID0gRURHRV9MT09QKCcnLCgjOTEsIzkyLCM5MywjMTAxKSk7CiM5MSA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCM0NywuRi4pOwojOTIgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjNzAsLlQuKTsKIzkzID0gT1JJRU5URURfRURHRSgnJywqLCosIzk0LC5ULik7CiM5NCA9IEVER0VfQ1VSVkUoJycsIzcxLCM5NSwjOTcsLlQuKTsKIzk1ID0gVkVSVEVYX1BPSU5UKCcnLCM5Nik7CiM5NiA9IENBUlRFU0lBTl9QT0lOVCgnJywoNTAuLDMwLiwxMC4pKTsKIzk3ID0gTElORSgnJywjOTgsIzk5KTsKIzk4ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCg1MC4sLTMwLiwxMC4pKTsKIzk5ID0gVkVDVE9SKCcnLCMxMDAsMS4pOwojMTAwID0gRElSRUNUSU9OKCcnLCgtMC4sMS4sMC4pKTsKIzEwMSA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMxMDIsLkYuKTsKIzEwMiA9IEVER0VfQ1VSVkUoJycsIzQwLCM5NSwjMTAzLC5ULik7CiMxMDMgPSBMSU5FKCcnLCMxMDQsIzEwNSk7CiMxMDQgPSBDQVJURVNJQU5fUE9JTlQoJycsKC01MC4sMzAuLDEwLikpOwojMTA1ID0gVkVDVE9SKCcnLCMxMDYsMS4pOwojMTA2ID0gRElSRUNUSU9OKCcnLCgxLiwwLiwtMC4pKTsKIzEwNyA9IEZBQ0VfQk9VTkQoJycsIzEwOCwuVC4pOwojMTA4ID0gRURHRV9MT09QKCcnLCgjMTA5KSk7CiMxMDkgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMTEwLC5GLik7CiMxMTAgPSBFREdFX0NVUlZFKCcnLCMxMTEsIzExMSwjMTEzLC5ULik7CiMxMTEgPSBWRVJURVhfUE9JTlQoJycsIzExMik7CiMxMTIgPSBDQVJURVNJQU5fUE9JTlQoJycsKC0xMC4sLTEwLiwxMC4pKTsKIzExMyA9IENJUkNMRSgnJywjMTE0LDIuKTsKIzExNCA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMTE1LCMxMTYsIzExNyk7CiMxMTUgPSBDQVJURVNJQU5fUE9JTlQoJycsKC0xMi4sLTEwLiwxMC4pKTsKIzExNiA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzExNyA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiMxMTggPSBGQUNFX0JPVU5EKCcnLCMxMTksLlQuKTsKIzExOSA9IEVER0VfTE9PUCgnJywoIzEyMCkpOwojMTIwID0gT1JJRU5URURfRURHRSgnJywqLCosIzEyMSwuRi4pOwojMTIxID0gRURHRV9DVVJWRSgnJywjMTIyLCMxMjIsIzEyNCwuVC4pOwojMTIyID0gVkVSVEVYX1BPSU5UKCcnLCMxMjMpOwojMTIzID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCg0LiwtMjAuLDEwLikpOwojMTI0ID0gQ0lSQ0xFKCcnLCMxMjUsNC4pOwojMTI1ID0gQVhJUzJfUExBQ0VNRU5UXzNEKCcnLCMxMjYsIzEyNywjMTI4KTsKIzEyNiA9IENBUlRFU0lBTl9QT0lOVCgnJywoMC4sLTIwLiwxMC4pKTsKIzEyNyA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzEyOCA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiMxMjkgPSBGQUNFX0JPVU5EKCcnLCMxMzAsLlQuKTsKIzEzMCA9IEVER0VfTE9PUCgnJywoIzEzMSkpOwojMTMxID0gT1JJRU5URURfRURHRSgnJywqLCosIzEzMiwuRi4pOwojMTMyID0gRURHRV9DVVJWRSgnJywjMTMzLCMxMzMsIzEzNSwuVC4pOwojMTMzID0gVkVSVEVYX1BPSU5UKCcnLCMxMzQpOwojMTM0ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgyMC4sLTEwLiwxMC4pKTsKIzEzNSA9IENJUkNMRSgnJywjMTM2LDIuKTsKIzEzNiA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMTM3LCMxMzgsIzEzOSk7CiMxMzcgPSBDQVJURVNJQU5fUE9JTlQoJycsKDE4LiwtMTAuLDEwLikpOwojMTM4ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojMTM5ID0gRElSRUNUSU9OKCcnLCgxLiwwLiwtMC4pKTsKIzE0MCA9IEZBQ0VfQk9VTkQoJycsIzE0MSwuVC4pOwojMTQxID0gRURHRV9MT09QKCcnLCgjMTQyKSk7CiMxNDIgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMTQzLC5GLik7CiMxNDMgPSBFREdFX0NVUlZFKCcnLCMxNDQsIzE0NCwjMTQ2LC5ULik7CiMxNDQgPSBWRVJURVhfUE9JTlQoJycsIzE0NSk7CiMxNDUgPSBDQVJURVNJQU5fUE9JTlQoJycsKC0xOS4sLTEuNDY5NTc2MTU4OTc3RS0xNSwxMC4pKTsKIzE0NiA9IENJUkNMRSgnJywjMTQ3LDYuKTsKIzE0NyA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMTQ4LCMxNDksIzE1MCk7CiMxNDggPSBDQVJURVNJQU5fUE9JTlQoJycsKC0yNS4sMC4sMTAuKSk7CiMxNDkgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiMxNTAgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojMTUxID0gRkFDRV9CT1VORCgnJywjMTUyLC5ULik7CiMxNTIgPSBFREdFX0xPT1AoJycsKCMxNTMpKTsKIzE1MyA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMxNTQsLkYuKTsKIzE1NCA9IEVER0VfQ1VSVkUoJycsIzE1NSwjMTU1LCMxNTcsLlQuKTsKIzE1NSA9IFZFUlRFWF9QT0lOVCgnJywjMTU2KTsKIzE1NiA9IENBUlRFU0lBTl9QT0lOVCgnJywoMTAuLDEwLiwxMC4pKTsKIzE1NyA9IENJUkNMRSgnJywjMTU4LDIuKTsKIzE1OCA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMTU5LCMxNjAsIzE2MSk7CiMxNTkgPSBDQVJURVNJQU5fUE9JTlQoJycsKDguLDEwLiwxMC4pKTsKIzE2MCA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzE2MSA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiMxNjIgPSBGQUNFX0JPVU5EKCcnLCMxNjMsLlQuKTsKIzE2MyA9IEVER0VfTE9PUCgnJywoIzE2NCkpOwojMTY0ID0gT1JJRU5URURfRURHRSgnJywqLCosIzE2NSwuRi4pOwojMTY1ID0gRURHRV9DVVJWRSgnJywjMTY2LCMxNjYsIzE2OCwuVC4pOwojMTY2ID0gVkVSVEVYX1BPSU5UKCcnLCMxNjcpOwojMTY3ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgzMS4sLTEuNDY5NTc2MTU4OTc3RS0xNSwxMC4pKTsKIzE2OCA9IENJUkNMRSgnJywjMTY5LDYuKTsKIzE2OSA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMTcwLCMxNzEsIzE3Mik7CiMxNzAgPSBDQVJURVNJQU5fUE9JTlQoJycsKDI1LiwwLiwxMC4pKTsKIzE3MSA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzE3MiA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiMxNzMgPSBGQUNFX0JPVU5EKCcnLCMxNzQsLlQuKTsKIzE3NCA9IEVER0VfTE9PUCgnJywoIzE3NSkpOwojMTc1ID0gT1JJRU5URURfRURHRSgnJywqLCosIzE3NiwuRi4pOwojMTc2ID0gRURHRV9DVVJWRSgnJywjMTc3LCMxNzcsIzE3OSwuVC4pOwojMTc3ID0gVkVSVEVYX1BPSU5UKCcnLCMxNzgpOwojMTc4ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCg0LiwyMC4sMTAuKSk7CiMxNzkgPSBDSVJDTEUoJycsIzE4MCw0Lik7CiMxODAgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzE4MSwjMTgyLCMxODMpOwojMTgxID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgwLiwyMC4sMTAuKSk7CiMxODIgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiMxODMgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojMTg0ID0gUExBTkUoJycsIzE4NSk7CiMxODUgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzE4NiwjMTg3LCMxODgpOwojMTg2ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgtNTAuLC0zMC4sMTAuKSk7CiMxODcgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiMxODggPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojMTg5ID0gQURWQU5DRURfRkFDRSgnJywoIzE5MCksIzIwOCwuVC4pOwojMTkwID0gRkFDRV9CT1VORCgnJywjMTkxLC5ULik7CiMxOTEgPSBFREdFX0xPT1AoJycsKCMxOTIsIzIwMCwjMjAxLCMyMDIpKTsKIzE5MiA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMxOTMsLkYuKTsKIzE5MyA9IEVER0VfQ1VSVkUoJycsIzMyLCMxOTQsIzE5NiwuVC4pOwojMTk0ID0gVkVSVEVYX1BPSU5UKCcnLCMxOTUpOwojMTk1ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCg1MC4sMzAuLDAuKSk7CiMxOTYgPSBMSU5FKCcnLCMxOTcsIzE5OCk7CiMxOTcgPSBDQVJURVNJQU5fUE9JTlQoJycsKC01MC4sMzAuLDAuKSk7CiMxOTggPSBWRUNUT1IoJycsIzE5OSwxLik7CiMxOTkgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojMjAwID0gT1JJRU5URURfRURHRSgnJywqLCosIzM5LC5ULik7CiMyMDEgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMTAyLC5ULik7CiMyMDIgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMjAzLC5GLik7CiMyMDMgPSBFREdFX0NVUlZFKCcnLCMxOTQsIzk1LCMyMDQsLlQuKTsKIzIwNCA9IExJTkUoJycsIzIwNSwjMjA2KTsKIzIwNSA9IENBUlRFU0lBTl9QT0lOVCgnJywoNTAuLDMwLiwwLikpOwojMjA2ID0gVkVDVE9SKCcnLCMyMDcsMS4pOwojMjA3ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojMjA4ID0gUExBTkUoJycsIzIwOSk7CiMyMDkgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzIxMCwjMjExLCMyMTIpOwojMjEwID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgtNTAuLDMwLiwwLikpOwojMjExID0gRElSRUNUSU9OKCcnLCgtMC4sMS4sMC4pKTsKIzIxMiA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzIxMyA9IEFEVkFOQ0VEX0ZBQ0UoJycsKCMyMTQsIzIyNSwjMjM2LCMyNDcsIzI1OCwjMjY5LCMyODAsIzI5MSksIzMwMiwKICAuRi4pOwojMjE0ID0gRkFDRV9CT1VORCgnJywjMjE1LC5GLik7CiMyMTUgPSBFREdFX0xPT1AoJycsKCMyMTYsIzIxNywjMjE4LCMyMjQpKTsKIzIxNiA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMzMSwuRi4pOwojMjE3ID0gT1JJRU5URURfRURHRSgnJywqLCosIzYxLC5ULik7CiMyMTggPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMjE5LC5ULik7CiMyMTkgPSBFREdFX0NVUlZFKCcnLCM2MiwjMTk0LCMyMjAsLlQuKTsKIzIyMCA9IExJTkUoJycsIzIyMSwjMjIyKTsKIzIyMSA9IENBUlRFU0lBTl9QT0lOVCgnJywoNTAuLC0zMC4sMC4pKTsKIzIyMiA9IFZFQ1RPUignJywjMjIzLDEuKTsKIzIyMyA9IERJUkVDVElPTignJywoLTAuLDEuLDAuKSk7CiMyMjQgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMTkzLC5GLik7CiMyMjUgPSBGQUNFX0JPVU5EKCcnLCMyMjYsLkYuKTsKIzIyNiA9IEVER0VfTE9PUCgnJywoIzIyNykpOwojMjI3ID0gT1JJRU5URURfRURHRSgnJywqLCosIzIyOCwuRi4pOwojMjI4ID0gRURHRV9DVVJWRSgnJywjMjI5LCMyMjksIzIzMSwuVC4pOwojMjI5ID0gVkVSVEVYX1BPSU5UKCcnLCMyMzApOwojMjMwID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgtMTAuLC0xMC4sMC4pKTsKIzIzMSA9IENJUkNMRSgnJywjMjMyLDIuKTsKIzIzMiA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMjMzLCMyMzQsIzIzNSk7CiMyMzMgPSBDQVJURVNJQU5fUE9JTlQoJycsKC0xMi4sLTEwLiwwLikpOwojMjM0ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojMjM1ID0gRElSRUNUSU9OKCcnLCgxLiwwLiwtMC4pKTsKIzIzNiA9IEZBQ0VfQk9VTkQoJycsIzIzNywuRi4pOwojMjM3ID0gRURHRV9MT09QKCcnLCgjMjM4KSk7CiMyMzggPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMjM5LC5GLik7CiMyMzkgPSBFREdFX0NVUlZFKCcnLCMyNDAsIzI0MCwjMjQyLC5ULik7CiMyNDAgPSBWRVJURVhfUE9JTlQoJycsIzI0MSk7CiMyNDEgPSBDQVJURVNJQU5fUE9JTlQoJycsKDIuMjUsLTIwLiwwLikpOwojMjQyID0gQ0lSQ0xFKCcnLCMyNDMsMi4yNSk7CiMyNDMgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzI0NCwjMjQ1LCMyNDYpOwojMjQ0ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgwLiwtMjAuLDAuKSk7CiMyNDUgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiMyNDYgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojMjQ3ID0gRkFDRV9CT1VORCgnJywjMjQ4LC5GLik7CiMyNDggPSBFREdFX0xPT1AoJycsKCMyNDkpKTsKIzI0OSA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMyNTAsLkYuKTsKIzI1MCA9IEVER0VfQ1VSVkUoJycsIzI1MSwjMjUxLCMyNTMsLlQuKTsKIzI1MSA9IFZFUlRFWF9QT0lOVCgnJywjMjUyKTsKIzI1MiA9IENBUlRFU0lBTl9QT0lOVCgnJywoMjAuLC0xMC4sMC4pKTsKIzI1MyA9IENJUkNMRSgnJywjMjU0LDIuKTsKIzI1NCA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMjU1LCMyNTYsIzI1Nyk7CiMyNTUgPSBDQVJURVNJQU5fUE9JTlQoJycsKDE4LiwtMTAuLDAuKSk7CiMyNTYgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiMyNTcgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojMjU4ID0gRkFDRV9CT1VORCgnJywjMjU5LC5GLik7CiMyNTkgPSBFREdFX0xPT1AoJycsKCMyNjApKTsKIzI2MCA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMyNjEsLkYuKTsKIzI2MSA9IEVER0VfQ1VSVkUoJycsIzI2MiwjMjYyLCMyNjQsLlQuKTsKIzI2MiA9IFZFUlRFWF9QT0lOVCgnJywjMjYzKTsKIzI2MyA9IENBUlRFU0lBTl9QT0lOVCgnJywoLTE5LiwtMS40Njk1NzYxNTg5NzdFLTE1LDAuKSk7CiMyNjQgPSBDSVJDTEUoJycsIzI2NSw2Lik7CiMyNjUgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzI2NiwjMjY3LCMyNjgpOwojMjY2ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgtMjUuLDAuLDAuKSk7CiMyNjcgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiMyNjggPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojMjY5ID0gRkFDRV9CT1VORCgnJywjMjcwLC5GLik7CiMyNzAgPSBFREdFX0xPT1AoJycsKCMyNzEpKTsKIzI3MSA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMyNzIsLkYuKTsKIzI3MiA9IEVER0VfQ1VSVkUoJycsIzI3MywjMjczLCMyNzUsLlQuKTsKIzI3MyA9IFZFUlRFWF9QT0lOVCgnJywjMjc0KTsKIzI3NCA9IENBUlRFU0lBTl9QT0lOVCgnJywoMTAuLDEwLiwwLikpOwojMjc1ID0gQ0lSQ0xFKCcnLCMyNzYsMi4pOwojMjc2ID0gQVhJUzJfUExBQ0VNRU5UXzNEKCcnLCMyNzcsIzI3OCwjMjc5KTsKIzI3NyA9IENBUlRFU0lBTl9QT0lOVCgnJywoOC4sMTAuLDAuKSk7CiMyNzggPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiMyNzkgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojMjgwID0gRkFDRV9CT1VORCgnJywjMjgxLC5GLik7CiMyODEgPSBFREdFX0xPT1AoJycsKCMyODIpKTsKIzI4MiA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMyODMsLkYuKTsKIzI4MyA9IEVER0VfQ1VSVkUoJycsIzI4NCwjMjg0LCMyODYsLlQuKTsKIzI4NCA9IFZFUlRFWF9QT0lOVCgnJywjMjg1KTsKIzI4NSA9IENBUlRFU0lBTl9QT0lOVCgnJywoMzEuLC0xLjQ2OTU3NjE1ODk3N0UtMTUsMC4pKTsKIzI4NiA9IENJUkNMRSgnJywjMjg3LDYuKTsKIzI4NyA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMjg4LCMyODksIzI5MCk7CiMyODggPSBDQVJURVNJQU5fUE9JTlQoJycsKDI1LiwwLiwwLikpOwojMjg5ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojMjkwID0gRElSRUNUSU9OKCcnLCgxLiwwLiwtMC4pKTsKIzI5MSA9IEZBQ0VfQk9VTkQoJycsIzI5MiwuRi4pOwojMjkyID0gRURHRV9MT09QKCcnLCgjMjkzKSk7CiMyOTMgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMjk0LC5GLik7CiMyOTQgPSBFREdFX0NVUlZFKCcnLCMyOTUsIzI5NSwjMjk3LC5ULik7CiMyOTUgPSBWRVJURVhfUE9JTlQoJycsIzI5Nik7CiMyOTYgPSBDQVJURVNJQU5fUE9JTlQoJycsKDIuMjUsMjAuLDAuKSk7CiMyOTcgPSBDSVJDTEUoJycsIzI5OCwyLjI1KTsKIzI5OCA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMjk5LCMzMDAsIzMwMSk7CiMyOTkgPSBDQVJURVNJQU5fUE9JTlQoJycsKDAuLDIwLiwwLikpOwojMzAwID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojMzAxID0gRElSRUNUSU9OKCcnLCgxLiwwLiwtMC4pKTsKIzMwMiA9IFBMQU5FKCcnLCMzMDMpOwojMzAzID0gQVhJUzJfUExBQ0VNRU5UXzNEKCcnLCMzMDQsIzMwNSwjMzA2KTsKIzMwNCA9IENBUlRFU0lBTl9QT0lOVCgnJywoLTUwLiwtMzAuLDAuKSk7CiMzMDUgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiMzMDYgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojMzA3ID0gQURWQU5DRURfRkFDRSgnJywoIzMwOCksIzMxNCwuVC4pOwojMzA4ID0gRkFDRV9CT1VORCgnJywjMzA5LC5ULik7CiMzMDkgPSBFREdFX0xPT1AoJycsKCMzMTAsIzMxMSwjMzEyLCMzMTMpKTsKIzMxMCA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCM3OCwuRi4pOwojMzExID0gT1JJRU5URURfRURHRSgnJywqLCosIzIxOSwuVC4pOwojMzEyID0gT1JJRU5URURfRURHRSgnJywqLCosIzIwMywuVC4pOwojMzEzID0gT1JJRU5URURfRURHRSgnJywqLCosIzk0LC5GLik7CiMzMTQgPSBQTEFORSgnJywjMzE1KTsKIzMxNSA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMzE2LCMzMTcsIzMxOCk7CiMzMTYgPSBDQVJURVNJQU5fUE9JTlQoJycsKDUwLiwtMzAuLDAuKSk7CiMzMTcgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojMzE4ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojMzE5ID0gQURWQU5DRURfRkFDRSgnJywoIzMyMCksIzMzMSwuRi4pOwojMzIwID0gRkFDRV9CT1VORCgnJywjMzIxLC5GLik7CiMzMjEgPSBFREdFX0xPT1AoJycsKCMzMjIsIzMyMywjMzI5LCMzMzApKTsKIzMyMiA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMxMTAsLkYuKTsKIzMyMyA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMzMjQsLkYuKTsKIzMyNCA9IEVER0VfQ1VSVkUoJycsIzIyOSwjMTExLCMzMjUsLlQuKTsKIzMyNSA9IExJTkUoJycsIzMyNiwjMzI3KTsKIzMyNiA9IENBUlRFU0lBTl9QT0lOVCgnJywoLTEwLiwtMTAuLC0xLikpOwojMzI3ID0gVkVDVE9SKCcnLCMzMjgsMS4pOwojMzI4ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojMzI5ID0gT1JJRU5URURfRURHRSgnJywqLCosIzIyOCwuVC4pOwojMzMwID0gT1JJRU5URURfRURHRSgnJywqLCosIzMyNCwuVC4pOwojMzMxID0gQ1lMSU5EUklDQUxfU1VSRkFDRSgnJywjMzMyLDIuKTsKIzMzMiA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMzMzLCMzMzQsIzMzNSk7CiMzMzMgPSBDQVJURVNJQU5fUE9JTlQoJycsKC0xMi4sLTEwLiwtMS4pKTsKIzMzNCA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzMzNSA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiMzMzYgPSBBRFZBTkNFRF9GQUNFKCcnLCgjMzM3KSwjMzU2LC5GLik7CiMzMzcgPSBGQUNFX0JPVU5EKCcnLCMzMzgsLkYuKTsKIzMzOCA9IEVER0VfTE9PUCgnJywoIzMzOSwjMzQwLCMzNDgsIzM1NSkpOwojMzM5ID0gT1JJRU5URURfRURHRSgnJywqLCosIzEyMSwuRi4pOwojMzQwID0gT1JJRU5URURfRURHRSgnJywqLCosIzM0MSwuRi4pOwojMzQxID0gRURHRV9DVVJWRSgnJywjMzQyLCMxMjIsIzM0NCwuVC4pOwojMzQyID0gVkVSVEVYX1BPSU5UKCcnLCMzNDMpOwojMzQzID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCg0LiwtMjAuLDUuNSkpOwojMzQ0ID0gTElORSgnJywjMzQ1LCMzNDYpOwojMzQ1ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCg0LiwtMjAuLDUuNSkpOwojMzQ2ID0gVkVDVE9SKCcnLCMzNDcsMS4pOwojMzQ3ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojMzQ4ID0gT1JJRU5URURfRURHRSgnJywqLCosIzM0OSwuVC4pOwojMzQ5ID0gRURHRV9DVVJWRSgnJywjMzQyLCMzNDIsIzM1MCwuVC4pOwojMzUwID0gQ0lSQ0xFKCcnLCMzNTEsNC4pOwojMzUxID0gQVhJUzJfUExBQ0VNRU5UXzNEKCcnLCMzNTIsIzM1MywjMzU0KTsKIzM1MiA9IENBUlRFU0lBTl9QT0lOVCgnJywoMC4sLTIwLiw1LjUpKTsKIzM1MyA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzM1NCA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiMzNTUgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMzQxLC5ULik7CiMzNTYgPSBDWUxJTkRSSUNBTF9TVVJGQUNFKCcnLCMzNTcsNC4pOwojMzU3ID0gQVhJUzJfUExBQ0VNRU5UXzNEKCcnLCMzNTgsIzM1OSwjMzYwKTsKIzM1OCA9IENBUlRFU0lBTl9QT0lOVCgnJywoMC4sLTIwLiw1LjUpKTsKIzM1OSA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzM2MCA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiMzNjEgPSBBRFZBTkNFRF9GQUNFKCcnLCgjMzYyKSwjMzczLC5GLik7CiMzNjIgPSBGQUNFX0JPVU5EKCcnLCMzNjMsLkYuKTsKIzM2MyA9IEVER0VfTE9PUCgnJywoIzM2NCwjMzY1LCMzNzEsIzM3MikpOwojMzY0ID0gT1JJRU5URURfRURHRSgnJywqLCosIzEzMiwuRi4pOwojMzY1ID0gT1JJRU5URURfRURHRSgnJywqLCosIzM2NiwuRi4pOwojMzY2ID0gRURHRV9DVVJWRSgnJywjMjUxLCMxMzMsIzM2NywuVC4pOwojMzY3ID0gTElORSgnJywjMzY4LCMzNjkpOwojMzY4ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgyMC4sLTEwLiwtMS4pKTsKIzM2OSA9IFZFQ1RPUignJywjMzcwLDEuKTsKIzM3MCA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzM3MSA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMyNTAsLlQuKTsKIzM3MiA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMzNjYsLlQuKTsKIzM3MyA9IENZTElORFJJQ0FMX1NVUkZBQ0UoJycsIzM3NCwyLik7CiMzNzQgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzM3NSwjMzc2LCMzNzcpOwojMzc1ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgxOC4sLTEwLiwtMS4pKTsKIzM3NiA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzM3NyA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiMzNzggPSBBRFZBTkNFRF9GQUNFKCcnLCgjMzc5KSwjMzkwLC5GLik7CiMzNzkgPSBGQUNFX0JPVU5EKCcnLCMzODAsLkYuKTsKIzM4MCA9IEVER0VfTE9PUCgnJywoIzM4MSwjMzgyLCMzODgsIzM4OSkpOwojMzgxID0gT1JJRU5URURfRURHRSgnJywqLCosIzE0MywuRi4pOwojMzgyID0gT1JJRU5URURfRURHRSgnJywqLCosIzM4MywuRi4pOwojMzgzID0gRURHRV9DVVJWRSgnJywjMjYyLCMxNDQsIzM4NCwuVC4pOwojMzg0ID0gTElORSgnJywjMzg1LCMzODYpOwojMzg1ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgtMTkuLC0xLjQ2OTU3NjE1ODk3N0UtMTUsLTEuKSk7CiMzODYgPSBWRUNUT1IoJycsIzM4NywxLik7CiMzODcgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiMzODggPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMjYxLC5ULik7CiMzODkgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMzgzLC5ULik7CiMzOTAgPSBDWUxJTkRSSUNBTF9TVVJGQUNFKCcnLCMzOTEsNi4pOwojMzkxID0gQVhJUzJfUExBQ0VNRU5UXzNEKCcnLCMzOTIsIzM5MywjMzk0KTsKIzM5MiA9IENBUlRFU0lBTl9QT0lOVCgnJywoLTI1LiwwLiwtMS4pKTsKIzM5MyA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzM5NCA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiMzOTUgPSBBRFZBTkNFRF9GQUNFKCcnLCgjMzk2KSwjNDA3LC5GLik7CiMzOTYgPSBGQUNFX0JPVU5EKCcnLCMzOTcsLkYuKTsKIzM5NyA9IEVER0VfTE9PUCgnJywoIzM5OCwjMzk5LCM0MDUsIzQwNikpOwojMzk4ID0gT1JJRU5URURfRURHRSgnJywqLCosIzE1NCwuRi4pOwojMzk5ID0gT1JJRU5URURfRURHRSgnJywqLCosIzQwMCwuRi4pOwojNDAwID0gRURHRV9DVVJWRSgnJywjMjczLCMxNTUsIzQwMSwuVC4pOwojNDAxID0gTElORSgnJywjNDAyLCM0MDMpOwojNDAyID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgxMC4sMTAuLC0xLikpOwojNDAzID0gVkVDVE9SKCcnLCM0MDQsMS4pOwojNDA0ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojNDA1ID0gT1JJRU5URURfRURHRSgnJywqLCosIzI3MiwuVC4pOwojNDA2ID0gT1JJRU5URURfRURHRSgnJywqLCosIzQwMCwuVC4pOwojNDA3ID0gQ1lMSU5EUklDQUxfU1VSRkFDRSgnJywjNDA4LDIuKTsKIzQwOCA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjNDA5LCM0MTAsIzQxMSk7CiM0MDkgPSBDQVJURVNJQU5fUE9JTlQoJycsKDguLDEwLiwtMS4pKTsKIzQxMCA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzQxMSA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiM0MTIgPSBBRFZBTkNFRF9GQUNFKCcnLCgjNDEzKSwjNDI0LC5GLik7CiM0MTMgPSBGQUNFX0JPVU5EKCcnLCM0MTQsLkYuKTsKIzQxNCA9IEVER0VfTE9PUCgnJywoIzQxNSwjNDE2LCM0MjIsIzQyMykpOwojNDE1ID0gT1JJRU5URURfRURHRSgnJywqLCosIzE2NSwuRi4pOwojNDE2ID0gT1JJRU5URURfRURHRSgnJywqLCosIzQxNywuRi4pOwojNDE3ID0gRURHRV9DVVJWRSgnJywjMjg0LCMxNjYsIzQxOCwuVC4pOwojNDE4ID0gTElORSgnJywjNDE5LCM0MjApOwojNDE5ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgzMS4sLTEuNDY5NTc2MTU4OTc3RS0xNSwtMS4pKTsKIzQyMCA9IFZFQ1RPUignJywjNDIxLDEuKTsKIzQyMSA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzQyMiA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMyODMsLlQuKTsKIzQyMyA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCM0MTcsLlQuKTsKIzQyNCA9IENZTElORFJJQ0FMX1NVUkZBQ0UoJycsIzQyNSw2Lik7CiM0MjUgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzQyNiwjNDI3LCM0MjgpOwojNDI2ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgyNS4sMC4sLTEuKSk7CiM0MjcgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiM0MjggPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojNDI5ID0gQURWQU5DRURfRkFDRSgnJywoIzQzMCksIzQ0OSwuRi4pOwojNDMwID0gRkFDRV9CT1VORCgnJywjNDMxLC5GLik7CiM0MzEgPSBFREdFX0xPT1AoJycsKCM0MzIsIzQzMywjNDQxLCM0NDgpKTsKIzQzMiA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMxNzYsLkYuKTsKIzQzMyA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCM0MzQsLkYuKTsKIzQzNCA9IEVER0VfQ1VSVkUoJycsIzQzNSwjMTc3LCM0MzcsLlQuKTsKIzQzNSA9IFZFUlRFWF9QT0lOVCgnJywjNDM2KTsKIzQzNiA9IENBUlRFU0lBTl9QT0lOVCgnJywoNC4sMjAuLDUuNSkpOwojNDM3ID0gTElORSgnJywjNDM4LCM0MzkpOwojNDM4ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCg0LiwyMC4sNS41KSk7CiM0MzkgPSBWRUNUT1IoJycsIzQ0MCwxLik7CiM0NDAgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiM0NDEgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjNDQyLC5ULik7CiM0NDIgPSBFREdFX0NVUlZFKCcnLCM0MzUsIzQzNSwjNDQzLC5ULik7CiM0NDMgPSBDSVJDTEUoJycsIzQ0NCw0Lik7CiM0NDQgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzQ0NSwjNDQ2LCM0NDcpOwojNDQ1ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgwLiwyMC4sNS41KSk7CiM0NDYgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiM0NDcgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojNDQ4ID0gT1JJRU5URURfRURHRSgnJywqLCosIzQzNCwuVC4pOwojNDQ5ID0gQ1lMSU5EUklDQUxfU1VSRkFDRSgnJywjNDUwLDQuKTsKIzQ1MCA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjNDUxLCM0NTIsIzQ1Myk7CiM0NTEgPSBDQVJURVNJQU5fUE9JTlQoJycsKDAuLDIwLiw1LjUpKTsKIzQ1MiA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzQ1MyA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiM0NTQgPSBBRFZBTkNFRF9GQUNFKCcnLCgjNDU1KSwjNDc0LC5GLik7CiM0NTUgPSBGQUNFX0JPVU5EKCcnLCM0NTYsLkYuKTsKIzQ1NiA9IEVER0VfTE9PUCgnJywoIzQ1NywjNDY2LCM0NzIsIzQ3MykpOwojNDU3ID0gT1JJRU5URURfRURHRSgnJywqLCosIzQ1OCwuRi4pOwojNDU4ID0gRURHRV9DVVJWRSgnJywjNDU5LCM0NTksIzQ2MSwuVC4pOwojNDU5ID0gVkVSVEVYX1BPSU5UKCcnLCM0NjApOwojNDYwID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgyLjI1LC0yMC4sNS41KSk7CiM0NjEgPSBDSVJDTEUoJycsIzQ2MiwyLjI1KTsKIzQ2MiA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjNDYzLCM0NjQsIzQ2NSk7CiM0NjMgPSBDQVJURVNJQU5fUE9JTlQoJycsKDAuLC0yMC4sNS41KSk7CiM0NjQgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiM0NjUgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojNDY2ID0gT1JJRU5URURfRURHRSgnJywqLCosIzQ2NywuRi4pOwojNDY3ID0gRURHRV9DVVJWRSgnJywjMjQwLCM0NTksIzQ2OCwuVC4pOwojNDY4ID0gTElORSgnJywjNDY5LCM0NzApOwojNDY5ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgyLjI1LC0yMC4sLTEuKSk7CiM0NzAgPSBWRUNUT1IoJycsIzQ3MSwxLik7CiM0NzEgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiM0NzIgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMjM5LC5ULik7CiM0NzMgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjNDY3LC5ULik7CiM0NzQgPSBDWUxJTkRSSUNBTF9TVVJGQUNFKCcnLCM0NzUsMi4yNSk7CiM0NzUgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzQ3NiwjNDc3LCM0NzgpOwojNDc2ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgwLiwtMjAuLC0xLikpOwojNDc3ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojNDc4ID0gRElSRUNUSU9OKCcnLCgxLiwwLiwtMC4pKTsKIzQ3OSA9IEFEVkFOQ0VEX0ZBQ0UoJycsKCM0ODApLCM0OTksLkYuKTsKIzQ4MCA9IEZBQ0VfQk9VTkQoJycsIzQ4MSwuRi4pOwojNDgxID0gRURHRV9MT09QKCcnLCgjNDgyLCM0OTEsIzQ5NywjNDk4KSk7CiM0ODIgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjNDgzLC5GLik7CiM0ODMgPSBFREdFX0NVUlZFKCcnLCM0ODQsIzQ4NCwjNDg2LC5ULik7CiM0ODQgPSBWRVJURVhfUE9JTlQoJycsIzQ4NSk7CiM0ODUgPSBDQVJURVNJQU5fUE9JTlQoJycsKDIuMjUsMjAuLDUuNSkpOwojNDg2ID0gQ0lSQ0xFKCcnLCM0ODcsMi4yNSk7CiM0ODcgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzQ4OCwjNDg5LCM0OTApOwojNDg4ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgwLiwyMC4sNS41KSk7CiM0ODkgPSBESVJFQ1RJT04oJycsKDAuLDAuLDEuKSk7CiM0OTAgPSBESVJFQ1RJT04oJycsKDEuLDAuLC0wLikpOwojNDkxID0gT1JJRU5URURfRURHRSgnJywqLCosIzQ5MiwuRi4pOwojNDkyID0gRURHRV9DVVJWRSgnJywjMjk1LCM0ODQsIzQ5MywuVC4pOwojNDkzID0gTElORSgnJywjNDk0LCM0OTUpOwojNDk0ID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgyLjI1LDIwLiwtMS4pKTsKIzQ5NSA9IFZFQ1RPUignJywjNDk2LDEuKTsKIzQ5NiA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzQ5NyA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCMyOTQsLlQuKTsKIzQ5OCA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCM0OTIsLlQuKTsKIzQ5OSA9IENZTElORFJJQ0FMX1NVUkZBQ0UoJycsIzUwMCwyLjI1KTsKIzUwMCA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjNTAxLCM1MDIsIzUwMyk7CiM1MDEgPSBDQVJURVNJQU5fUE9JTlQoJycsKDAuLDIwLiwtMS4pKTsKIzUwMiA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzUwMyA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiM1MDQgPSBBRFZBTkNFRF9GQUNFKCcnLCgjNTA1LCM1MDgpLCM1MTEsLlQuKTsKIzUwNSA9IEZBQ0VfQk9VTkQoJycsIzUwNiwuVC4pOwojNTA2ID0gRURHRV9MT09QKCcnLCgjNTA3KSk7CiM1MDcgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjMzQ5LC5ULik7CiM1MDggPSBGQUNFX0JPVU5EKCcnLCM1MDksLlQuKTsKIzUwOSA9IEVER0VfTE9PUCgnJywoIzUxMCkpOwojNTEwID0gT1JJRU5URURfRURHRSgnJywqLCosIzQ1OCwuRi4pOwojNTExID0gUExBTkUoJycsIzUxMik7CiM1MTIgPSBBWElTMl9QTEFDRU1FTlRfM0QoJycsIzUxMywjNTE0LCM1MTUpOwojNTEzID0gQ0FSVEVTSUFOX1BPSU5UKCcnLCgwLiwtMjAuLDUuNSkpOwojNTE0ID0gRElSRUNUSU9OKCcnLCgwLiwwLiwxLikpOwojNTE1ID0gRElSRUNUSU9OKCcnLCgxLiwwLiwtMC4pKTsKIzUxNiA9IEFEVkFOQ0VEX0ZBQ0UoJycsKCM1MTcsIzUyMCksIzUyMywuVC4pOwojNTE3ID0gRkFDRV9CT1VORCgnJywjNTE4LC5ULik7CiM1MTggPSBFREdFX0xPT1AoJycsKCM1MTkpKTsKIzUxOSA9IE9SSUVOVEVEX0VER0UoJycsKiwqLCM0NDIsLlQuKTsKIzUyMCA9IEZBQ0VfQk9VTkQoJycsIzUyMSwuVC4pOwojNTIxID0gRURHRV9MT09QKCcnLCgjNTIyKSk7CiM1MjIgPSBPUklFTlRFRF9FREdFKCcnLCosKiwjNDgzLC5GLik7CiM1MjMgPSBQTEFORSgnJywjNTI0KTsKIzUyNCA9IEFYSVMyX1BMQUNFTUVOVF8zRCgnJywjNTI1LCM1MjYsIzUyNyk7CiM1MjUgPSBDQVJURVNJQU5fUE9JTlQoJycsKDAuLDIwLiw1LjUpKTsKIzUyNiA9IERJUkVDVElPTignJywoMC4sMC4sMS4pKTsKIzUyNyA9IERJUkVDVElPTignJywoMS4sMC4sLTAuKSk7CiM1MjggPSAoIEdFT01FVFJJQ19SRVBSRVNFTlRBVElPTl9DT05URVhUKDMpIApHTE9CQUxfVU5DRVJUQUlOVFlfQVNTSUdORURfQ09OVEVYVCgoIzUzMikpIEdMT0JBTF9VTklUX0FTU0lHTkVEX0NPTlRFWFQKKCgjNTI5LCM1MzAsIzUzMSkpIFJFUFJFU0VOVEFUSU9OX0NPTlRFWFQoJ0NvbnRleHQgIzEnLAogICczRCBDb250ZXh0IHdpdGggVU5JVCBhbmQgVU5DRVJUQUlOVFknKSApOwojNTI5ID0gKCBMRU5HVEhfVU5JVCgpIE5BTUVEX1VOSVQoKikgU0lfVU5JVCguTUlMTEkuLC5NRVRSRS4pICk7CiM1MzAgPSAoIE5BTUVEX1VOSVQoKikgUExBTkVfQU5HTEVfVU5JVCgpIFNJX1VOSVQoJCwuUkFESUFOLikgKTsKIzUzMSA9ICggTkFNRURfVU5JVCgqKSBTSV9VTklUKCQsLlNURVJBRElBTi4pIFNPTElEX0FOR0xFX1VOSVQoKSApOwojNTMyID0gVU5DRVJUQUlOVFlfTUVBU1VSRV9XSVRIX1VOSVQoTEVOR1RIX01FQVNVUkUoMS5FLTA3KSwjNTI5LAogICdkaXN0YW5jZV9hY2N1cmFjeV92YWx1ZScsJ2NvbmZ1c2lvbiBhY2N1cmFjeScpOwojNTMzID0gUFJPRFVDVF9SRUxBVEVEX1BST0RVQ1RfQ0FURUdPUlkoJ3BhcnQnLCQsKCM3KSk7CkVORFNFQzsKRU5ELUlTTy0xMDMwMy0yMTsK"
+  }
+}
