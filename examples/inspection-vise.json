@@ -1,0 +1,965 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {
+    "opening": 6,
+    "jaw_width": 40,
+    "jaw_height": 16,
+    "hub_depth": 16,
+    "spindle_angle": "-360*(opening-6)/1.25"
+  },
+  "configurations": {
+    "ThinGauge": {"parameters": {"opening": 6, "jaw_width": 40, "jaw_height": 16}},
+    "WidePart": {"parameters": {"opening": 32, "jaw_width": 48, "jaw_height": 20}}
+  },
+  "parts": [
+    {
+      "id": "vise_base",
+      "features": [
+        {"id": "sole", "op": "box", "origin": [0, -25, 0], "size": [125, 50, 8]},
+        {"id": "fixed_jaw", "op": "box", "origin": [12, -20, 8], "size": [15, 40, 34]},
+        {
+          "id": "bench_mount",
+          "op": "holes",
+          "centers": [[5, -20, 8], [5, 20, 8], [120, -20, 8], [120, 20, 8]],
+          "diameter": 5.5,
+          "depth": 8,
+          "axis": [0, 0, -1]
+        },
+        {
+          "id": "front_guides",
+          "op": "holes",
+          "centers": [[27, -13, 15], [27, 13, 15]],
+          "diameter": 6.02,
+          "depth": 8,
+          "axis": [-1, 0, 0]
+        },
+        {
+          "id": "insert_taps",
+          "op": "holes",
+          "centers": [[27, -13, 34], [27, 13, 34]],
+          "diameter": 3.3,
+          "depth": 15,
+          "axis": [-1, 0, 0]
+        },
+        {
+          "id": "thrust_pocket",
+          "op": "box",
+          "origin": [97.975, -20.05, 7],
+          "size": [12.05, 40.1, 1],
+          "mode": "cut"
+        },
+        {
+          "id": "punch_clearance",
+          "op": "holes",
+          "centers": [[104, -13, 0], [104, 13, 0]],
+          "diameter": 2.6,
+          "depth": 7,
+          "axis": [0, 0, 1]
+        },
+        {
+          "id": "recess_bridge_fasteners",
+          "op": "holes",
+          "centers": [[101, -7, 0], [107, 7, 0]],
+          "diameter": 8.8,
+          "depth": 4,
+          "axis": [0, 0, 1]
+        },
+        {
+          "id": "seat_bridge_fasteners",
+          "op": "holes",
+          "centers": [[101, -7, 4], [107, 7, 4]],
+          "diameter": 4.5,
+          "depth": 3,
+          "axis": [0, 0, 1],
+          "countersink": {"diameter": 8.8, "angle": 90}
+        },
+        {
+          "id": "pocket_corner_reliefs",
+          "op": "holes",
+          "centers": [[97.975, -20.05, 8], [97.975, 20.05, 8], [110.025, -20.05, 8], [110.025, 20.05, 8]],
+          "diameter": 3,
+          "depth": 1,
+          "axis": [0, 0, -1]
+        }
+      ],
+      "datums": {"slide_origin": {"origin": [35, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0]}},
+      "threads": [
+        {
+          "id": "face_screw_0",
+          "kind": "internal",
+          "origin": [27, -13, 34],
+          "axis": [-1, 0, 0],
+          "surface_point": [22, -13, 35.65],
+          "nominal_diameter": 4,
+          "modeled_diameter": 3.3,
+          "pitch": 0.7,
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 0.5,
+          "full_thread_length": 14
+        },
+        {
+          "id": "face_screw_1",
+          "kind": "internal",
+          "origin": [27, 13, 34],
+          "axis": [-1, 0, 0],
+          "surface_point": [22, 13, 35.65],
+          "nominal_diameter": 4,
+          "modeled_diameter": 3.3,
+          "pitch": 0.7,
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 0.5,
+          "full_thread_length": 14
+        }
+      ],
+      "thread_sources": [
+        {
+          "document": "Gühring catalogue, drill size for metric threads",
+          "use": "M8 x 1.25, Ø6.8 pilot and M4 x 0.7, Ø3.3 pilot.",
+          "url": "https://guhring.com/Catalogs/CatalogPDF/cd2235c8-4be9-44e4-8570-cd952bd6b97a"
+        },
+        {
+          "document": "ISO 965-2:2024 public abstract",
+          "use": "6H/6g internal/external thread class designation. Manufacture and gauge actual threads.",
+          "url": "https://www.iso.org/standard/87890.html"
+        }
+      ]
+    },
+    {
+      "id": "sliding_jaw",
+      "features": [
+        {"id": "blank", "op": "box", "origin": [0, -20, 8.15], "size": [18, 40, 33.85]},
+        {
+          "id": "guide_bores",
+          "op": "holes",
+          "centers": [[0, -13, 15], [0, 13, 15]],
+          "diameter": 6.12,
+          "depth": 18,
+          "axis": [1, 0, 0]
+        },
+        {
+          "id": "spindle_nut",
+          "op": "holes",
+          "centers": [[18, 0, 17]],
+          "diameter": 6.8,
+          "depth": 18,
+          "axis": [-1, 0, 0]
+        },
+        {
+          "id": "insert_taps",
+          "op": "holes",
+          "centers": [[0, -13, 34], [0, 13, 34]],
+          "diameter": 3.3,
+          "depth": 18,
+          "axis": [1, 0, 0]
+        }
+      ],
+      "threads": [
+        {
+          "id": "drive_nut",
+          "kind": "internal",
+          "origin": [18, 0, 17],
+          "axis": [-1, 0, 0],
+          "surface_point": [8, 0, 20.4],
+          "nominal_diameter": 8,
+          "modeled_diameter": 6.8,
+          "pitch": 1.25,
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 0.75,
+          "full_thread_length": 16.5
+        },
+        {
+          "id": "face_screw_0",
+          "kind": "internal",
+          "origin": [0, -13, 34],
+          "axis": [1, 0, 0],
+          "surface_point": [8, -13, 35.65],
+          "nominal_diameter": 4,
+          "modeled_diameter": 3.3,
+          "pitch": 0.7,
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 0.5,
+          "full_thread_length": 17
+        },
+        {
+          "id": "face_screw_1",
+          "kind": "internal",
+          "origin": [0, 13, 34],
+          "axis": [1, 0, 0],
+          "surface_point": [8, 13, 35.65],
+          "nominal_diameter": 4,
+          "modeled_diameter": 3.3,
+          "pitch": 0.7,
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 0.5,
+          "full_thread_length": 17
+        }
+      ]
+    },
+    {
+      "id": "jaw_insert",
+      "features": [
+        {
+          "id": "blank",
+          "op": "box",
+          "origin": [0, "-jaw_width/2", "34-jaw_height/2"],
+          "size": [4, "jaw_width", "jaw_height"]
+        },
+        {
+          "id": "flush_seats",
+          "op": "holes",
+          "centers": [[0, -13, 34], [0, 13, 34]],
+          "diameter": 4.5,
+          "depth": 4,
+          "axis": [1, 0, 0],
+          "countersink": {"diameter": 8.8, "angle": 90}
+        }
+      ]
+    },
+    {
+      "id": "guide_rod",
+      "features": [
+        {"id": "ground_bar", "op": "extrude", "plane": "YZ", "length": 91, "profile": {"diameter": 6}},
+        {"id": "upper_pin_spotface", "op": "box", "origin": [83, -6, 2.6], "size": [4, 12, 2], "mode": "cut"},
+        {"id": "lower_pin_spotface", "op": "box", "origin": [83, -6, -4.6], "size": [4, 12, 2], "mode": "cut"},
+        {"id": "match_pin", "op": "holes", "centers": [[85, 0, 3]], "diameter": 2, "depth": 6, "axis": [0, 0, -1]}
+      ]
+    },
+    {
+      "id": "lead_spindle",
+      "features": [
+        {
+          "id": "lead",
+          "op": "cone",
+          "origin": [0, 0, 0],
+          "base_diameter": 7,
+          "end_diameter": 8,
+          "length": 0.5,
+          "axis": [1, 0, 0]
+        },
+        {
+          "id": "thread_blank",
+          "op": "cylinder",
+          "origin": [0.5, 0, 0],
+          "diameter": 8,
+          "length": 63.2,
+          "axis": [1, 0, 0]
+        },
+        {
+          "id": "thrust_collar",
+          "op": "cylinder",
+          "origin": [63.7, 0, 0],
+          "diameter": 14,
+          "length": 2.2,
+          "axis": [1, 0, 0]
+        },
+        {
+          "id": "journal",
+          "op": "cylinder",
+          "origin": [65.9, 0, 0],
+          "diameter": 8,
+          "length": 28.3,
+          "axis": [1, 0, 0]
+        },
+        {"id": "upper_pin_spotface", "op": "box", "origin": [82, -6, 3.6], "size": [4, 12, 2], "mode": "cut"},
+        {"id": "lower_pin_spotface", "op": "box", "origin": [82, -6, -5.6], "size": [4, 12, 2], "mode": "cut"},
+        {"id": "wheel_pin", "op": "holes", "centers": [[84, 0, 4]], "diameter": 2, "depth": 8, "axis": [0, 0, -1]}
+      ],
+      "threads": [
+        {
+          "id": "lead",
+          "kind": "external",
+          "origin": [0, 0, 0],
+          "axis": [1, 0, 0],
+          "surface_point": [8, 0, 4],
+          "nominal_diameter": 8,
+          "modeled_diameter": 8,
+          "pitch": 1.25,
+          "hand": "right",
+          "class": "6g",
+          "full_thread_start": 0.5,
+          "full_thread_length": 61
+        }
+      ]
+    },
+    {
+      "id": "handwheel",
+      "features": [
+        {
+          "id": "hub",
+          "op": "cylinder",
+          "origin": [0, 0, 0],
+          "diameter": 12,
+          "length": "hub_depth",
+          "axis": [1, 0, 0]
+        },
+        {
+          "id": "grip",
+          "op": "cylinder",
+          "origin": ["hub_depth", 0, 0],
+          "diameter": 32,
+          "length": 5,
+          "axis": [1, 0, 0]
+        },
+        {
+          "id": "bottomed_register",
+          "op": "holes",
+          "centers": [[0, 0, 0]],
+          "diameter": 8.04,
+          "depth": "hub_depth",
+          "axis": [1, 0, 0]
+        },
+        {
+          "id": "match_pin",
+          "op": "holes",
+          "centers": [["hub_depth-10.2", 0, 6]],
+          "diameter": 2,
+          "depth": 12,
+          "axis": [0, 0, -1]
+        },
+        {
+          "id": "finger_holes",
+          "op": "holes",
+          "centers": [["hub_depth+5", 10, 0], ["hub_depth+5", -5, 8.66025404], ["hub_depth+5", -5, -8.66025404]],
+          "diameter": 5,
+          "depth": 5,
+          "axis": [-1, 0, 0]
+        }
+      ]
+    },
+    {
+      "id": "spring_pin",
+      "features": [
+        {
+          "id": "installed_shell",
+          "op": "cylinder",
+          "origin": [0, 0, 0],
+          "diameter": 2,
+          "length": 12,
+          "axis": [0, 0, 1]
+        },
+        {"id": "core", "op": "holes", "centers": [[0, 0, 0]], "diameter": 1.2, "depth": 12, "axis": [0, 0, 1]},
+        {"id": "longitudinal_slot", "op": "box", "origin": [-0.09, 0, 0], "size": [0.18, 1.1, 12], "mode": "cut"}
+      ],
+      "purchase": {
+        "manufacturer": "Accu",
+        "part_number": "HSP-2-12-A1",
+        "description": "2 x 12 ISO 8752 stainless slotted pin, installed envelope",
+        "source_url": "https://www.accu.co.uk/slotted-spring-pins/609080-HSP-2-12-A1"
+      }
+    },
+    {
+      "id": "insert_screw",
+      "features": [
+        {"id": "head_rim", "op": "cylinder", "origin": [0, 0, 0], "diameter": 8, "length": 0.3, "axis": [1, 0, 0]},
+        {
+          "id": "seating_cone",
+          "op": "cone",
+          "origin": [0.3, 0, 0],
+          "base_diameter": 8,
+          "end_diameter": 4,
+          "length": 2,
+          "axis": [1, 0, 0]
+        },
+        {"id": "shank", "op": "cylinder", "origin": [2.3, 0, 0], "diameter": 4, "length": 9.7, "axis": [1, 0, 0]},
+        {
+          "id": "socket",
+          "op": "extrude",
+          "origin": [0, 0, 0],
+          "plane": "YZ",
+          "length": 1.3,
+          "profile": [
+            [1.4433756729740645, 0],
+            [0.7216878364870324, 1.25],
+            [-0.7216878364870319, 1.2500000000000002],
+            [-1.4433756729740645, 1.767625397874845e-16],
+            [-0.7216878364870329, -1.2499999999999998],
+            [0.7216878364870324, -1.25]
+          ],
+          "mode": "cut"
+        }
+      ],
+      "purchase": {
+        "manufacturer": "BelMetric",
+        "part_number": "SF4X12",
+        "description": "M4 x 0.7 x 12 flat socket screw, DIN 7991, class 10.9",
+        "source_url": "https://belmetric.com/content/A-PDF_Drawings/SF4X12.pdf"
+      },
+      "threads": [
+        {
+          "id": "shank",
+          "kind": "external",
+          "origin": [12, 0, 0],
+          "axis": [-1, 0, 0],
+          "surface_point": [7, 0, 2],
+          "nominal_diameter": 4,
+          "modeled_diameter": 4,
+          "pitch": 0.7,
+          "hand": "right",
+          "class": "6g",
+          "full_thread_start": 0.5,
+          "full_thread_length": 8.75
+        }
+      ]
+    },
+    {
+      "id": "bearing_bridge",
+      "features": [
+        {"id": "bearing_bridge", "op": "box", "origin": [98, -20, 7], "size": [12, 40, 17]},
+        {
+          "id": "rear_guides",
+          "op": "holes",
+          "centers": [[110, -13, 15], [110, 13, 15]],
+          "diameter": 6.04,
+          "depth": 12,
+          "axis": [-1, 0, 0]
+        },
+        {
+          "id": "shaft_bearing",
+          "op": "holes",
+          "centers": [[110, 0, 17]],
+          "diameter": 8.12,
+          "depth": 12,
+          "axis": [-1, 0, 0]
+        },
+        {
+          "id": "guide_retention",
+          "op": "holes",
+          "centers": [[104, -13, 24], [104, 13, 24]],
+          "diameter": 2,
+          "depth": 17,
+          "axis": [0, 0, -1]
+        },
+        {
+          "id": "clamp_taps",
+          "op": "holes",
+          "centers": [[101, -7, 7], [107, 7, 7]],
+          "diameter": 3.3,
+          "depth": 17,
+          "axis": [0, 0, 1]
+        }
+      ],
+      "datums": {"spindle_axis": {"origin": [32, 0, 17], "z": [1, 0, 0], "x": [0, 1, 0]}},
+      "threads": [
+        {
+          "id": "clamp_0",
+          "kind": "internal",
+          "origin": [101, -7, 7],
+          "axis": [0, 0, 1],
+          "surface_point": [102.65, -7, 12],
+          "nominal_diameter": 4,
+          "modeled_diameter": 3.3,
+          "pitch": 0.7,
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 0.5,
+          "full_thread_length": 16
+        },
+        {
+          "id": "clamp_1",
+          "kind": "internal",
+          "origin": [107, 7, 7],
+          "axis": [0, 0, 1],
+          "surface_point": [108.65, 7, 12],
+          "nominal_diameter": 4,
+          "modeled_diameter": 3.3,
+          "pitch": 0.7,
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 0.5,
+          "full_thread_length": 16
+        }
+      ]
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "moving_carriage",
+      "datums": {"slide_axis": {"origin": [0, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0]}},
+      "instances": [
+        {"id": "jaw", "ref": "sliding_jaw"},
+        {"id": "face", "ref": "jaw_insert", "translation": [-4, 0, 0]},
+        {"id": "screw_0", "ref": "insert_screw", "translation": [-3.9, -13, 34]},
+        {"id": "screw_1", "ref": "insert_screw", "translation": [-3.9, 13, 34]}
+      ]
+    },
+    {
+      "id": "spindle_drive",
+      "datums": {"drive_axis": {"origin": [0, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0]}},
+      "instances": [
+        {"id": "spindle", "ref": "lead_spindle"},
+        {"id": "handwheel", "ref": "handwheel", "translation": [{"expr": "94.2-hub_depth"}, 0, 0]},
+        {"id": "pin", "ref": "spring_pin", "translation": [84, 0, -6]}
+      ]
+    },
+    {
+      "id": "inspection_vise",
+      "instances": [
+        {"id": "base", "ref": "vise_base"},
+        {
+          "id": "fixed_face",
+          "ref": "jaw_insert",
+          "translation": [31, 0, 0],
+          "rotation": {"axis": [0, 0, 1], "degrees": 180}
+        },
+        {
+          "id": "fixed_screw_0",
+          "ref": "insert_screw",
+          "translation": [30.9, -13, 34],
+          "rotation": {"axis": [0, 0, 1], "degrees": 180}
+        },
+        {
+          "id": "fixed_screw_1",
+          "ref": "insert_screw",
+          "translation": [30.9, 13, 34],
+          "rotation": {"axis": [0, 0, 1], "degrees": 180}
+        },
+        {"id": "rod_0", "ref": "guide_rod", "translation": [19, -13, 15]},
+        {"id": "rod_1", "ref": "guide_rod", "translation": [19, 13, 15]},
+        {"id": "rod_pin_0", "ref": "spring_pin", "translation": [104, -13, 9]},
+        {"id": "rod_pin_1", "ref": "spring_pin", "translation": [104, 13, 9]},
+        {
+          "id": "carriage",
+          "ref": "moving_carriage",
+          "mate": {
+            "to": "base",
+            "target": "slide_origin",
+            "source": "slide_axis",
+            "joint": {"kind": "slider", "position": "opening", "limits": [0, 40]}
+          }
+        },
+        {
+          "id": "drive",
+          "ref": "spindle_drive",
+          "mate": {
+            "to": "bridge",
+            "target": "spindle_axis",
+            "source": "drive_axis",
+            "joint": {"kind": "revolute", "position": "spindle_angle"}
+          }
+        },
+        {"id": "bridge", "ref": "bearing_bridge"},
+        {
+          "id": "bridge_screw_0",
+          "ref": "insert_screw",
+          "translation": [101, -7, 4.1],
+          "rotation": {"axis": [0, 1, 0], "degrees": -90}
+        },
+        {
+          "id": "bridge_screw_1",
+          "ref": "insert_screw",
+          "translation": [107, 7, 4.1],
+          "rotation": {"axis": [0, 1, 0], "degrees": -90}
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "lead_engagement",
+      "ref": "inspection_vise",
+      "metric": "thread_interface",
+      "internal": {"occurrence": "carriage/jaw", "thread": "drive_nut"},
+      "external": {"occurrence": "drive/spindle", "thread": "lead"},
+      "minimum_engagement": 14,
+      "minimum_bottom_clearance": 0
+    },
+    {
+      "id": "fixed_insert_0",
+      "ref": "inspection_vise",
+      "metric": "thread_interface",
+      "internal": {"occurrence": "base", "thread": "face_screw_0"},
+      "external": {"occurrence": "fixed_screw_0", "thread": "shank"},
+      "minimum_engagement": 7,
+      "minimum_bottom_clearance": 0
+    },
+    {
+      "id": "moving_insert_0",
+      "ref": "inspection_vise",
+      "metric": "thread_interface",
+      "internal": {"occurrence": "carriage/jaw", "thread": "face_screw_0"},
+      "external": {"occurrence": "carriage/screw_0", "thread": "shank"},
+      "minimum_engagement": 7,
+      "minimum_bottom_clearance": 0
+    },
+    {
+      "id": "fixed_insert_1",
+      "ref": "inspection_vise",
+      "metric": "thread_interface",
+      "internal": {"occurrence": "base", "thread": "face_screw_1"},
+      "external": {"occurrence": "fixed_screw_1", "thread": "shank"},
+      "minimum_engagement": 7,
+      "minimum_bottom_clearance": 0
+    },
+    {
+      "id": "moving_insert_1",
+      "ref": "inspection_vise",
+      "metric": "thread_interface",
+      "internal": {"occurrence": "carriage/jaw", "thread": "face_screw_1"},
+      "external": {"occurrence": "carriage/screw_1", "thread": "shank"},
+      "minimum_engagement": 7,
+      "minimum_bottom_clearance": 0
+    },
+    {
+      "id": "thrust_endplay",
+      "ref": "inspection_vise",
+      "metric": "tolerance_stack_mm",
+      "axis": [1, 0, 0],
+      "minimum": 0.2,
+      "maximum": 0.4,
+      "sources": [
+        {
+          "id": "collar_to_end",
+          "occurrence": "drive/spindle",
+          "face_points": [[65.9, 5, 0], [94.2, 1, 0]],
+          "tolerance_mm": 0.025
+        },
+        {
+          "id": "wheel_socket",
+          "occurrence": "drive/handwheel",
+          "face_points": [[0, 5, 0], [{"expr": "hub_depth"}, 1, 0]],
+          "tolerance_mm": 0.025
+        },
+        {
+          "id": "bridge_span",
+          "occurrence": "bridge",
+          "face_points": [[98, 7, 18], [110, 7, 18]],
+          "tolerance_mm": 0.025
+        }
+      ],
+      "terms": [
+        {"source": "collar_to_end", "coefficient": 1},
+        {"source": "wheel_socket", "coefficient": -1},
+        {"source": "bridge_span", "coefficient": -1}
+      ]
+    },
+    {
+      "id": "bridge_retention_0",
+      "ref": "inspection_vise",
+      "metric": "thread_interface",
+      "internal": {"occurrence": "bridge", "thread": "clamp_0"},
+      "external": {"occurrence": "bridge_screw_0", "thread": "shank"},
+      "minimum_engagement": 7,
+      "minimum_bottom_clearance": 0
+    },
+    {
+      "id": "bridge_retention_1",
+      "ref": "inspection_vise",
+      "metric": "thread_interface",
+      "internal": {"occurrence": "bridge", "thread": "clamp_1"},
+      "external": {"occurrence": "bridge_screw_1", "thread": "shank"},
+      "minimum_engagement": 7,
+      "minimum_bottom_clearance": 0
+    },
+    {
+      "id": "working_opening",
+      "ref": "inspection_vise",
+      "metric": "clearance_mm",
+      "first": "fixed_face",
+      "second": "carriage/face",
+      "expected": {"expr": "opening"},
+      "tolerance": 2e-05
+    },
+    {
+      "id": "bridge_overtravel_margin",
+      "ref": "inspection_vise",
+      "metric": "travel_clearance_mm",
+      "first": "carriage/jaw",
+      "second": "bridge",
+      "travel": {"slider": "carriage", "from_mm": 0, "to_mm": 40},
+      "minimum_mm": 4.9,
+      "max_evaluations": 65
+    }
+  ],
+  "drawings": [
+    {
+      "id": "assembly_print",
+      "ref": "inspection_vise",
+      "number": ["IV-100-W", {"expr": "jaw_width"}],
+      "title": "Bench inspection vise",
+      "revision": "A",
+      "paper": [594, 420],
+      "orientation": "landscape",
+      "precision": 2,
+      "tolerance": "±0.10 mm unless individually specified",
+      "finish": "Clean sliding and clamping faces",
+      "notes": [
+        ["Preset working opening ", {"expr": "opening"}, " mm. Travel 0 to 40. One turn moves the jaw 1.25 mm."],
+        "Thread carriage on spindle. Add bridge, lower into base pocket and start both bridge screws. Insert the rods from the rear, seat the bridge and tighten.",
+        "Match the rod pin holes and drive in the pins. Bottom the matched wheel on the shaft, pin it and check 0.20 to 0.40 axial endplay. Fit the plates with the heads below their clamping faces.",
+        "Use four 5 mm bolts on the 115 x 40 bench pattern. Select installation bolts and backing for the bench."
+      ],
+      "hidden_lines": false,
+      "overall_dimensions": false,
+      "parts_list": true,
+      "isometric": {"corner": "front-left", "height_mm": 75},
+      "material": "See parts list",
+      "sheet_number": 1,
+      "sheet_count": 9
+    },
+    {
+      "id": "drive_service",
+      "ref": "inspection_vise",
+      "number": ["IV-101-W", {"expr": "jaw_width"}],
+      "title": "Handwheel and spindle service",
+      "revision": "A",
+      "paper": [594, 420],
+      "orientation": "landscape",
+      "precision": 2,
+      "tolerance": "±0.10 mm unless individually specified",
+      "finish": "Break exposed edges 0.2 max",
+      "notes": [
+        "Unbolt the vise from the bench. Turn the wheel to align its cross-pin for punch access. Support the hub and drive out the 2 x 12 spring pin; pull the wheel off the shaft.",
+        "For full strip-down, support the bridge and drive each guide pin upward through the access holes. Pull the rods rearward. Undo the two recessed bridge screws from below.",
+        "Lift out the bridge, spindle and carriage together. Slide the bridge off the journal. Unscrew the carriage from the free spindle tip.",
+        [
+          "On rebuild match the handwheel to its spindle. Seat the flat-bottom socket against the shaft end and check free endplay per ",
+          {"drawing_number": "assembly_print"},
+          "."
+        ]
+      ],
+      "hidden_lines": false,
+      "overall_dimensions": false,
+      "parts_list": true,
+      "isometric": {"corner": "front-left", "height_mm": 75},
+      "material": "Matched service group",
+      "exploded": {
+        "drive/handwheel": [36, 0, 0],
+        "drive/pin": [0, {"expr": "-40*sin(spindle_angle)"}, {"expr": "40*cos(spindle_angle)"}]
+      },
+      "balloons": [
+        {
+          "path": "drive/handwheel",
+          "point": [{"expr": "hub_depth+5"}, 0, 0],
+          "view": "right",
+          "offset_mm": [20, -8]
+        },
+        {"path": "base", "point": [5, -25, 4], "view": "front", "offset_mm": [-10, 10]}
+      ],
+      "sheet_number": 2,
+      "sheet_count": 9
+    },
+    {
+      "id": "base_shop",
+      "ref": "vise_base",
+      "number": "IV-201",
+      "title": "Vise sole and fixed jaw",
+      "revision": "A",
+      "paper": "A3",
+      "orientation": "landscape",
+      "precision": 2,
+      "tolerance": "±0.10 mm unless individually specified",
+      "finish": "Break exposed edges 0.2 max",
+      "notes": [
+        "Datum coordinates use the lower left end X0, sole underside Z0 and longitudinal middle plane Y0. Block 125 x 50. Finish upper deck to Z8.",
+        "Mill the integral fixed jaw from X12 to 27, Y±20, top Z42. From rear face X27, bore two flat-bottom guide seats Ø6.02 +0.02/0 to depth 8 at Y±13 Z15. Tap two M4 x 0.7-6H through at Y±13 Z34.",
+        "Bench: four Ø5.50 through at X5 and 120, Y±20. Bridge pocket centred X104 Y0: 12.05 +0.02/0 x 40.10 +0.03/0, flat floor Z7.00 ±0.02. Plunge Ø3 x 1 at each pocket corner for cutter clearance.",
+        "Bridge screws at (X101,Y-7) and (X107,Y7). From underside counterbore Ø8.80 depth 4 flat, then Ø8.80 x 90° to Ø4.50 through. In the pocket drill two Ø2.60 punch holes at X104 Y±13.",
+        "Make the front jaw face square to guide direction within 0.04 over 40. Machine guide seats and bridge guide bores on a common axis with bridge seated and secured."
+      ],
+      "material": "6061-T6 aluminium",
+      "dimensions": [
+        {"view": "front", "axis": "x", "from": [0, 0], "to": [12, 8], "at": -9, "auto_place": true},
+        {"view": "front", "axis": "x", "from": [12, 42], "to": [27, 42], "at": 48, "auto_place": true}
+      ],
+      "isometric": {"height_mm": 48},
+      "sheet_number": 3,
+      "sheet_count": 9
+    },
+    {
+      "id": "bridge_shop",
+      "ref": "bearing_bridge",
+      "number": "IV-202",
+      "title": "Removable thrust and guide bridge",
+      "revision": "A",
+      "paper": "A3",
+      "orientation": "landscape",
+      "precision": 2,
+      "tolerance": "±0.10 mm unless individually specified",
+      "finish": "Break exposed edges 0.2 max",
+      "notes": [
+        "Stock 12 x 40 x 17. Finish width 40.00 +0/-0.03. In end view: bottom Z7, spindle Z17 Y0, guides Z15 Y±13. X98 is the inboard thrust face.",
+        "Finish axial length 12.000 ±0.025 across thrust faces. Cut Ø8.12 +0.02/0 through for spindle. Line bore two Ø6.04 +0.02/0 through while mounted on base.",
+        "Tap two M4 x 0.7-6H through from underside at X101 Y-7 and X107 Y7. Match the base recess. Deburr the four corners before seating on the relieved pocket floor.",
+        "Match drill Ø2.00 through bridge and seated guides at X104 Y±13. Pin axes are vertical. Preserve paired rod orientation after drilling."
+      ],
+      "material": "6061-T6 aluminium",
+      "isometric": {"height_mm": 48},
+      "dimensions": [
+        {
+          "view": "front",
+          "axis": "x",
+          "from": [98, 7],
+          "to": [110, 7],
+          "at": 3,
+          "auto_place": true,
+          "tolerance": "±0.025"
+        }
+      ],
+      "sheet_number": 4,
+      "sheet_count": 9
+    },
+    {
+      "id": "sliding_jaw_shop",
+      "ref": "sliding_jaw",
+      "number": "IV-203",
+      "title": "Sliding jaw and lead nut",
+      "revision": "A",
+      "paper": "A3",
+      "orientation": "landscape",
+      "precision": 2,
+      "tolerance": "±0.10 mm unless individually specified",
+      "finish": "Break exposed edges 0.2 max",
+      "notes": [
+        "Stock 18 x 40 x 33.85. Bottom is Z8.15 installed; finish top at Z42 and side faces Y±20. Front insert face is local X0.",
+        "Drill/ream two Ø6.12 +0.02/0 through in the X direction, centres Y±13 and 6.85 above bottom. Spindle bore on centreline 8.85 above bottom; drill Ø6.80 and tap through from X18.",
+        "At 25.85 above bottom tap two M4 x 0.7-6H through along X at Y±13. Give the two guide bores common axes with the base guides; keep jaw face square within 0.04 across 40."
+      ],
+      "material": "6061-T6 aluminium",
+      "callouts": [{"view": "front", "thread_ref": "drive_nut", "offset_mm": [0, -15]}],
+      "sheet_number": 5,
+      "sheet_count": 9
+    },
+    {
+      "id": "insert_shop",
+      "ref": "jaw_insert",
+      "number": ["IV-204-W", {"expr": "jaw_width"}, "-H", {"expr": "jaw_height"}],
+      "title": "Replaceable plain clamping face",
+      "revision": "A",
+      "paper": "A3",
+      "orientation": "landscape",
+      "precision": 2,
+      "tolerance": "±0.10 mm unless individually specified",
+      "finish": "Break exposed edges 0.2 max",
+      "notes": [
+        [
+          "Finish blank width ",
+          {"expr": "jaw_width"},
+          ", height ",
+          {"expr": "jaw_height"},
+          ", thickness 4.00 ±0.03. Keep mating and contact surfaces parallel within 0.03. Make two."
+        ],
+        "Drill two Ø4.50 through 26 apart on the common horizontal midline, symmetric about the vertical middle plane. From the clamping face countersink Ø8.80 x 90°. Each specified screw head seats 0.10 below face nominal.",
+        "Deburr the mouths. Mark the rear face only. Clean both seats before fitting."
+      ],
+      "material": "4140 prehardened steel",
+      "dimensions": [
+        {
+          "view": "right",
+          "axis": "x",
+          "from": [{"expr": "-jaw_width/2"}, {"expr": "34-jaw_height/2"}],
+          "to": [{"expr": "jaw_width/2"}, {"expr": "34-jaw_height/2"}],
+          "at": 18,
+          "auto_place": true
+        },
+        {
+          "view": "right",
+          "axis": "y",
+          "from": [{"expr": "jaw_width/2"}, {"expr": "34-jaw_height/2"}],
+          "to": [{"expr": "jaw_width/2"}, {"expr": "34+jaw_height/2"}],
+          "at": 32,
+          "auto_place": true
+        }
+      ],
+      "sheet_number": 6,
+      "sheet_count": 9
+    },
+    {
+      "id": "guide_shop",
+      "ref": "guide_rod",
+      "number": "IV-205",
+      "title": "Matched guide rod",
+      "revision": "A",
+      "paper": "A3",
+      "orientation": "landscape",
+      "precision": 2,
+      "tolerance": "±0.10 mm unless individually specified",
+      "finish": "Break exposed edges 0.2 max",
+      "notes": [
+        "Two rods per vise. Use ground Ø6.000 -0.000/-0.010 stock; finish length 91.0 ±0.05. Clean and lightly oil guide surfaces.",
+        "One transverse Ø2.00 hole at 85 from the front end. Match drill with the bridge and front rod ends seated. Mark each rear end to identify its matching position and angle.",
+        "Mill paired 4 mm long drill flats centred on the transverse pin hole, 5.2 mm across the flats. Keep all guide and bearing stations round."
+      ],
+      "material": "Ground stainless steel rod",
+      "dimensions": [
+        {
+          "view": "front",
+          "axis": "x",
+          "from": [0, -3],
+          "to": [91, -3],
+          "at": -9,
+          "auto_place": true,
+          "tolerance": "±0.05"
+        }
+      ],
+      "sheet_number": 7,
+      "sheet_count": 9
+    },
+    {
+      "id": "spindle_shop",
+      "ref": "lead_spindle",
+      "number": "IV-206",
+      "title": "Lead spindle with thrust collar",
+      "revision": "A",
+      "paper": "A3",
+      "orientation": "landscape",
+      "precision": 2,
+      "tolerance": "±0.10 mm unless individually specified",
+      "finish": "Break exposed edges 0.2 max",
+      "notes": [
+        "Turn from Ø14 bar. From the flat free tip: Ø7 face and 0.5 x 45° lead to Ø8. Cut M8 x 1.25 RH per leader; finish the threaded blank to X63.70.",
+        "Integral thrust collar Ø14 x 2.20. From its rear face to shaft end finish 28.300 ±0.025. Rear journal Ø8.000 -0.000/-0.015. End and collar thrust faces square to journal within 0.02.",
+        "Cross-hole Ø2.00 at X84 from tip, 10.20 from rear. Match drill assembled with bottomed wheel. Remove burrs from holes and thread starts.",
+        "Mill paired 4 mm long drill flats centred on the transverse pin hole, 7.2 mm across the flats. Keep all guide and bearing stations round."
+      ],
+      "material": "303 stainless steel",
+      "callouts": [{"view": "front", "thread_ref": "lead", "offset_mm": [0, -15]}],
+      "dimensions": [
+        {
+          "view": "front",
+          "axis": "x",
+          "from": [65.9, 7],
+          "to": [94.2, 4],
+          "at": 14,
+          "auto_place": true,
+          "tolerance": "±0.025"
+        }
+      ],
+      "sheet_number": 8,
+      "sheet_count": 9
+    },
+    {
+      "id": "wheel_shop",
+      "ref": "handwheel",
+      "number": "IV-207",
+      "title": "Pinned handwheel",
+      "revision": "A",
+      "paper": "A3",
+      "orientation": "landscape",
+      "precision": 2,
+      "tolerance": "±0.10 mm unless individually specified",
+      "finish": "Break exposed edges 0.2 max",
+      "notes": [
+        [
+          "Turn hub Ø12 to shoulder length ",
+          {"expr": "hub_depth"},
+          "; wheel rim Ø32 x 5. Bore concentric Ø8.04 +0.02/0, flat-bottom depth ",
+          {"expr": "hub_depth"},
+          " ±0.025 from inboard hub end."
+        ],
+        "Drill three Ø5 through the rim, equally spaced on Ø20 PCD. Match drill Ø2.00 through hub and shaft with shaft end seated on the flat bore floor. Pin centre is 10.20 from that floor toward the open end.",
+        "Deburr rim and finger holes. Smooth the working perimeter. Preserve hub/shaft pairing. One 2 x 12 slotted pin retains the wheel."
+      ],
+      "material": "6061-T6 aluminium",
+      "isometric": {"height_mm": 47},
+      "section": {"axis": "y", "at": 0},
+      "sheet_number": 9,
+      "sheet_count": 9
+    }
+  ]
+}
