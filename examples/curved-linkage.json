@@ -1,0 +1,436 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {
+    "pin_pitch": 72,
+    "left_radius": 14,
+    "right_radius": 10,
+    "slot_radius": 3,
+    "stock_t": 6
+  },
+  "materials": {
+    "steel": {
+      "name": "4140 prehardened steel, 28-32 HRC",
+      "density_kg_m3": 7850
+    }
+  },
+  "parts": [
+    {
+      "id": "link_plate",
+      "material_id": "steel",
+      "features": [
+        {
+          "id": "blank",
+          "op": "extrude",
+          "profile": {
+            "sketch": {
+              "points": {
+                "outlinea": [
+                  0,
+                  0
+                ],
+                "outlineb": [
+                  "pin_pitch",
+                  0
+                ],
+                "outlinea1": [
+                  1.5,
+                  13.4
+                ],
+                "outlineb1": [
+                  "pin_pitch+0.1",
+                  9.6
+                ],
+                "outlineb2": [
+                  "pin_pitch+0.9",
+                  -10.2
+                ],
+                "outlinea2": [
+                  1.1,
+                  -13.8
+                ],
+                "slota": [
+                  "pin_pitch/3",
+                  0
+                ],
+                "slotb": [
+                  "2*pin_pitch/3",
+                  0
+                ],
+                "slota1": [
+                  "pin_pitch/3-0.3",
+                  -2.9
+                ],
+                "slotb1": [
+                  "2*pin_pitch/3+0.2",
+                  -3.1
+                ],
+                "slotb2": [
+                  "2*pin_pitch/3-0.1",
+                  2.8
+                ],
+                "slota2": [
+                  "pin_pitch/3+0.2",
+                  3.2
+                ]
+              },
+              "curves": {
+                "outlinefirst_land": {
+                  "kind": "line",
+                  "from": "outlinea1",
+                  "to": "outlineb1"
+                },
+                "outlinesecond_arc": {
+                  "kind": "arc",
+                  "from": "outlineb1",
+                  "to": "outlineb2",
+                  "center": "outlineb",
+                  "radius": "right_radius",
+                  "sweep": "cw"
+                },
+                "outlinereturn_land": {
+                  "kind": "line",
+                  "from": "outlineb2",
+                  "to": "outlinea2"
+                },
+                "outlinefirst_arc": {
+                  "kind": "arc",
+                  "from": "outlinea2",
+                  "to": "outlinea1",
+                  "center": "outlinea",
+                  "radius": "left_radius",
+                  "sweep": "cw"
+                },
+                "slotfirst_land": {
+                  "kind": "line",
+                  "from": "slota1",
+                  "to": "slotb1"
+                },
+                "slotsecond_arc": {
+                  "kind": "arc",
+                  "from": "slotb1",
+                  "to": "slotb2",
+                  "center": "slotb",
+                  "radius": "slot_radius",
+                  "sweep": "ccw"
+                },
+                "slotreturn_land": {
+                  "kind": "line",
+                  "from": "slotb2",
+                  "to": "slota2"
+                },
+                "slotfirst_arc": {
+                  "kind": "arc",
+                  "from": "slota2",
+                  "to": "slota1",
+                  "center": "slota",
+                  "radius": "slot_radius",
+                  "sweep": "ccw"
+                }
+              },
+              "loops": {
+                "outline": [
+                  "outlinefirst_land",
+                  "outlinesecond_arc",
+                  "outlinereturn_land",
+                  "outlinefirst_arc"
+                ],
+                "slot": [
+                  "slotfirst_land",
+                  "slotsecond_arc",
+                  "slotreturn_land",
+                  "slotfirst_arc"
+                ]
+              },
+              "constraints": [
+                {
+                  "id": "outlinea_location",
+                  "kind": "fix",
+                  "point": "outlinea",
+                  "at": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "id": "outlineb_location",
+                  "kind": "fix",
+                  "point": "outlineb",
+                  "at": [
+                    "pin_pitch",
+                    0
+                  ]
+                },
+                {
+                  "id": "outlinea1_tangent",
+                  "kind": "tangent",
+                  "line": "outlinefirst_land",
+                  "arc": "outlinefirst_arc",
+                  "at": "outlinea1",
+                  "sense": "aligned"
+                },
+                {
+                  "id": "outlineb1_tangent",
+                  "kind": "tangent",
+                  "line": "outlinefirst_land",
+                  "arc": "outlinesecond_arc",
+                  "at": "outlineb1",
+                  "sense": "aligned"
+                },
+                {
+                  "id": "outlineb2_tangent",
+                  "kind": "tangent",
+                  "line": "outlinereturn_land",
+                  "arc": "outlinesecond_arc",
+                  "at": "outlineb2",
+                  "sense": "aligned"
+                },
+                {
+                  "id": "outlinea2_tangent",
+                  "kind": "tangent",
+                  "line": "outlinereturn_land",
+                  "arc": "outlinefirst_arc",
+                  "at": "outlinea2",
+                  "sense": "aligned"
+                },
+                {
+                  "id": "slota_location",
+                  "kind": "fix",
+                  "point": "slota",
+                  "at": [
+                    "pin_pitch/3",
+                    0
+                  ]
+                },
+                {
+                  "id": "slotb_location",
+                  "kind": "fix",
+                  "point": "slotb",
+                  "at": [
+                    "2*pin_pitch/3",
+                    0
+                  ]
+                },
+                {
+                  "id": "slota1_tangent",
+                  "kind": "tangent",
+                  "line": "slotfirst_land",
+                  "arc": "slotfirst_arc",
+                  "at": "slota1",
+                  "sense": "aligned"
+                },
+                {
+                  "id": "slotb1_tangent",
+                  "kind": "tangent",
+                  "line": "slotfirst_land",
+                  "arc": "slotsecond_arc",
+                  "at": "slotb1",
+                  "sense": "aligned"
+                },
+                {
+                  "id": "slotb2_tangent",
+                  "kind": "tangent",
+                  "line": "slotreturn_land",
+                  "arc": "slotsecond_arc",
+                  "at": "slotb2",
+                  "sense": "aligned"
+                },
+                {
+                  "id": "slota2_tangent",
+                  "kind": "tangent",
+                  "line": "slotreturn_land",
+                  "arc": "slotfirst_arc",
+                  "at": "slota2",
+                  "sense": "aligned"
+                }
+              ]
+            },
+            "loop": "outline",
+            "holes": [
+              "slot"
+            ]
+          },
+          "length": "stock_t"
+        },
+        {
+          "id": "pivot_bore",
+          "op": "holes",
+          "diameter": 12,
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "centers": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "follower_bore",
+          "op": "holes",
+          "diameter": 8,
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "centers": [
+            [
+              "pin_pitch",
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "contour_sheet",
+      "number": [
+        "LK-101-P",
+        {
+          "expr": "pin_pitch"
+        }
+      ],
+      "title": "Linkage plate | tangent profile",
+      "ref": "link_plate",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Deburr 0.15 max. Preserve finished bores.",
+      "tolerance": "Dimensions in mm. General +/-0.10.",
+      "precision": 2,
+      "notes": [
+        [
+          "Machine the exterior to two tangent straight lands and end arcs centred on the two pin axes. Primary R",
+          {
+            "expr": "left_radius"
+          },
+          " at X0. Secondary R",
+          {
+            "expr": "right_radius"
+          },
+          " at X",
+          {
+            "expr": "pin_pitch"
+          },
+          ". Both centres are at Y0. Contour profile +/-0.08."
+        ],
+        [
+          "Slot ends R",
+          {
+            "expr": "slot_radius"
+          },
+          " centred at X",
+          {
+            "expr": "pin_pitch/3"
+          },
+          " and X",
+          {
+            "expr": "2*pin_pitch/3"
+          },
+          ", Y0. Join with straight tangent lands. Slot thru."
+        ],
+        [
+          "Finish thickness ",
+          {
+            "expr": "stock_t"
+          },
+          " +/-0.05. Keep broad faces parallel within 0.04. Refer to the machining sheet for the pin bore limits."
+        ]
+      ],
+      "hidden_lines": false
+    },
+    {
+      "id": "boring_sheet",
+      "number": [
+        "LK-102-P",
+        {
+          "expr": "pin_pitch"
+        }
+      ],
+      "title": "Linkage plate | pin and slot inspection",
+      "ref": "link_plate",
+      "revision": "A",
+      "paper": "A3",
+      "finish": "Deburr 0.15 max. Preserve finished bores.",
+      "tolerance": "Dimensions in mm. General +/-0.10.",
+      "precision": 2,
+      "notes": [
+        "Datum A is the lower broad face. Locate X0 Y0 at the centre of the larger bore. The smaller bore defines the positive X direction.",
+        [
+          "Ream primary diameter 12.000 to 12.018 thru. Ream secondary diameter 8.000 to 8.015 thru at X",
+          {
+            "expr": "pin_pitch"
+          },
+          " +/-0.025 and Y0 +/-0.025. Keep both axes square to A within 0.02 in 6."
+        ],
+        [
+          "Check nominal slot width ",
+          {
+            "expr": "2*slot_radius"
+          },
+          " +0.05 / +0.00. Slot centreline coincident with pin centreline within 0.05."
+        ],
+        "Inspect the smooth transition at all eight straight-to-arc junctions. Blend and remove burrs without enlarging the bores or slot."
+      ],
+      "hidden_lines": false,
+      "overall_dimensions": false,
+      "dimensions": [
+        {
+          "view": "top",
+          "axis": "x",
+          "from": [
+            0,
+            -6
+          ],
+          "to": [
+            {
+              "expr": "pin_pitch"
+            },
+            -4
+          ],
+          "at": -22,
+          "tolerance": "+/-0.025"
+        },
+        {
+          "view": "front",
+          "axis": "y",
+          "from": [
+            -14,
+            0
+          ],
+          "to": [
+            -14,
+            {
+              "expr": "stock_t"
+            }
+          ],
+          "at": -20,
+          "tolerance": "+/-0.05"
+        }
+      ],
+      "datum_flags": [
+        {
+          "view": "front",
+          "anchor": [
+            {
+              "expr": "pin_pitch/2"
+            },
+            0
+          ],
+          "offset_mm": [
+            0,
+            9
+          ],
+          "label": "A"
+        }
+      ]
+    }
+  ]
+}

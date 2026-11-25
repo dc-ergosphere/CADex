@@ -104,27 +104,58 @@ fn chain(
     Ok(edges)
 }
 
+fn solve_profile_sketch(raw: &Value, sketch: &Value, params: &Value) -> Result<Value> {
+    let result = super::solve_sketch(sketch, params)?;
+    let allow = raw
+        .get("allow_underconstrained")
+        .map(|v| {
+            v.as_bool()
+                .context("allow_underconstrained must be boolean")
+        })
+        .transpose()?
+        .unwrap_or(false);
+    ensure!(
+        result["status"] == "fully_constrained" || allow && result["status"] == "underconstrained",
+        "sketch {}, {} local degrees of freedom, residuals {}",
+        result["status"],
+        result["dof"],
+        result["constraint_residuals"]
+    );
+    Ok(result)
+}
+
+fn named_loop(solved: &Value, name: &str) -> Result<Value> {
+    let names = solved["loops"]
+        .get(name)
+        .and_then(Value::as_array)
+        .with_context(|| format!("unknown named curve loop {name}"))?;
+    let mut start = None;
+    let mut segments = Vec::new();
+    for entry in names {
+        let curve = &solved["curves"][entry.as_str().context("expected curve name")?];
+        let coord = |key: &str| -> Result<&Value> {
+            Ok(&solved["points"][curve[key].as_str().context("missing curve endpoint")?])
+        };
+        if start.is_none() {
+            start = Some(coord("from")?);
+        }
+        let mut segment = serde_json::json!({"to":coord("to")?});
+        if let Some(mid) = curve.get("midpoint") {
+            segment["via"] = mid.clone();
+        }
+        segments.push(segment);
+    }
+    Ok(serde_json::json!({"start":start.context("empty named loop")?,"segments":segments}))
+}
+
 fn contour(raw: &Value, frame: &Frame, params: &Value, reverse: bool) -> Result<Vec<Edge>> {
     let uv = |p: &Value| coords(p, params).map(DVec2::from_array);
     if let Some(sketch) = raw.get("sketch") {
         keys(raw, &["sketch", "loop", "allow_underconstrained"])?;
-        let result = super::solve_sketch(sketch, params)?;
-        let allow = raw
-            .get("allow_underconstrained")
-            .map(|v| {
-                v.as_bool()
-                    .context("allow_underconstrained must be boolean")
-            })
-            .transpose()?
-            .unwrap_or(false);
-        ensure!(
-            result["status"] == "fully_constrained"
-                || allow && result["status"] == "underconstrained",
-            "sketch {}, {} local degrees of freedom, residuals {}",
-            result["status"],
-            result["dof"],
-            result["constraint_residuals"]
-        );
+        let result = solve_profile_sketch(raw, sketch, params)?;
+        if let Some(name) = raw["loop"].as_str() {
+            return contour(&named_loop(&result, name)?, frame, params, reverse);
+        }
         let mut points = Vec::new();
         for point in raw["loop"]
             .as_array()
@@ -209,6 +240,24 @@ fn checked_contour(
 }
 
 pub fn profile(raw: &Value, frame: &Frame, params: &Value) -> Result<Vec<Edge>> {
+    if let (Some(sketch), Some(holes)) = (raw.get("sketch"), raw.get("holes")) {
+        keys(raw, &["sketch", "loop", "holes", "allow_underconstrained"])?;
+        let solved = solve_profile_sketch(raw, sketch, params)?;
+        let get_loop =
+            |v: &Value| named_loop(&solved, v.as_str().context("expected named curve loop")?);
+        let outer = get_loop(&raw["loop"])?;
+        let holes = holes
+            .as_array()
+            .context("holes must be a list of named loops")?
+            .iter()
+            .map(get_loop)
+            .collect::<Result<Vec<_>>>()?;
+        return profile(
+            &serde_json::json!({"outer":outer,"holes":holes}),
+            frame,
+            params,
+        );
+    }
     if let Some(outer) = raw.get("outer") {
         keys(raw, &["outer", "holes"])?;
         let (mut edges, mut area) = checked_contour(outer, frame, params, false)?;
