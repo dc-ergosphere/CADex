@@ -2,7 +2,11 @@
 mod book;
 mod detail;
 mod dxf_sheet;
+mod hole_setup;
 mod inset;
+pub(crate) fn hole_setup_pdf(map: &crate::hole_map::Map) -> Result<Vec<u8>> {
+    hole_setup::render(map)
+}
 mod isometric;
 mod model_dimensions;
 mod pdf;

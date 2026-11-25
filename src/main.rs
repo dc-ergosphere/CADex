@@ -144,6 +144,15 @@ enum Command {
         #[arg(default_value="overview",value_parser=bundled::names(bundled::GUIDES))]
         topic: String,
     },
+    /// Measure a saved datum-based hole setup and optionally export its coordinate table and setup sheet.
+    HoleMap {
+        project: PathBuf,
+        setup: String,
+        #[arg(long)]
+        csv: Option<PathBuf>,
+        #[arg(long)]
+        pdf: Option<PathBuf>,
+    },
     /// Measure a developed sheet-metal blank and optionally export its flat DXF.
     Flat {
         project: PathBuf,
@@ -378,7 +387,16 @@ fn validate(p: &Project, m: &Model) -> Result<Value> {
             .map_err(anyhow::Error::msg)
             .with_context(|| format!("Drawing {id}"))?;
     }
-    Ok(json!({"objects":m.ids(),"checks":checks,"drawings":p.drawings.len()}))
+    for setup in &p.hole_setups {
+        cadex::hole_map::measure(m, setup)?
+            .pdf()
+            .with_context(|| format!("Invalid hole setup {}", setup["id"]))?;
+    }
+    let mut result = json!({"objects":m.ids(),"checks":checks,"drawings":p.drawings.len()});
+    if !p.hole_setups.is_empty() {
+        result["hole_setups"] = json!(p.hole_setups.len());
+    }
+    Ok(result)
 }
 fn step(model: &Model, id: &str, path: &Path) -> Result<()> {
     cadex::step::write(model, id, File::create(path)?)?;
@@ -523,10 +541,22 @@ fn package(
             m.bom(id)?.as_array().context("Expected BOM array")?,
         )?;
     }
+    let mut setup_files = BTreeMap::new();
+    if !p.hole_setups.is_empty() {
+        fs::create_dir(dir.join("setups"))?;
+    }
+    for spec in &p.hole_setups {
+        let map = cadex::hole_map::measure(m, spec)?;
+        let csv = format!("setups/{}.csv", map.id);
+        let pdf = format!("setups/{}.pdf", map.id);
+        map.write_csv(File::create(dir.join(&csv))?)?;
+        fs::write(dir.join(&pdf), map.pdf()?)?;
+        setup_files.insert(map.id,json!({"ref":map.subject,"occurrence":map.occurrence,"number":map.number,"pdf":pdf,"csv":csv}));
+    }
     fs::write(dir.join("design.json"), source_bytes)?;
     let mut files = BTreeMap::new();
     for folder in [
-        "", "models", "sheets", "bom", "flats", "cuts", "bends", "views",
+        "", "models", "sheets", "bom", "flats", "cuts", "bends", "views", "setups",
     ] {
         if !dir.join(folder).is_dir() {
             continue;
@@ -558,6 +588,9 @@ fn package(
     let mut manifest = json!({"cadex_version":env!("CARGO_PKG_VERSION"),"source_revision":revision,"validation":validation,"drawing_coverage":sheets,"views":views,"flat_patterns":flat_patterns,"sha256":files});
     if !bend_schedules.is_empty() {
         manifest["bend_schedules"] = json!(bend_schedules);
+    }
+    if !setup_files.is_empty() {
+        manifest["hole_setups"] = json!(setup_files);
     }
     for (key, definitions) in [
         ("purchased_parts", &p.parts),
@@ -701,6 +734,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | Sweep { project, .. }
         | Probe { project, .. }
         | Flat { project, .. }
+        | HoleMap { project, .. }
         | Profile { project, .. }
         | Section { project, .. }
         | Tree { project, .. }
@@ -832,6 +866,47 @@ fn execute(cmd: Command) -> Result<Value> {
             Ok(json!({"output":output,"id":object,"revision":rev,"capture":picture}))
         }
         Tree { id, .. } => cadex::design_tree::tree(&p, &m, id.as_deref()),
+        HoleMap {
+            project,
+            setup,
+            csv,
+            pdf,
+        } => {
+            let map = cadex::hole_map::measure(&m, cadex::hole_map::definition(&p, &setup)?)?;
+            let mut requested = Vec::new();
+            if let Some(path) = csv {
+                let mut content = Vec::new();
+                map.write_csv(&mut content)?;
+                requested.push((path, "csv", content));
+            }
+            if let Some(path) = pdf {
+                requested.push((path, "pdf", map.pdf()?));
+            }
+            for (path, ext, _) in &requested {
+                ensure!(
+                    path.extension()
+                        .and_then(|s| s.to_str())
+                        .is_some_and(|s| s.eq_ignore_ascii_case(ext)),
+                    "Expected .{ext} setup output"
+                );
+                ensure!(
+                    path.canonicalize().ok().as_ref() != Some(&project.canonicalize()?),
+                    "Output would overwrite project"
+                );
+            }
+            let mut staged = Vec::new();
+            for (path, _, content) in requested {
+                fs::create_dir_all(parent(&path))?;
+                let mut temp = NamedTempFile::new_in(parent(&path))?;
+                temp.write_all(&content)?;
+                temp.as_file().sync_all()?;
+                staged.push((temp, path));
+            }
+            for (temp, path) in staged {
+                temp.persist(path)?;
+            }
+            Ok(serde_json::to_value(map)?)
+        }
         Profile {
             project,
             object,

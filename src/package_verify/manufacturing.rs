@@ -100,6 +100,24 @@ pub(super) fn audit(
         .iter()
         .map(|s| (s["id"].as_str().unwrap(), s))
         .collect();
+    for setup in &p.hole_setups {
+        let name = setup["id"].as_str().unwrap_or_default();
+        let path = format!("setups/{name}.csv");
+        let pdf = format!("setups/{name}.pdf");
+        let inspect = || -> Result<()> {
+            let data = verified_bytes(dir, &path, hashes)?;
+            crate::hole_map::audit_csv(p, setup, &data)?;
+            let sheet = verified_bytes(dir, &pdf, hashes)?;
+            ensure!(
+                sheet.starts_with(b"%PDF-") && sheet.trim_ascii_end().ends_with(b"%%EOF"),
+                "Missing or incomplete setup PDF"
+            );
+            Ok(())
+        };
+        if let Err(err) = inspect() {
+            checks.issue("invalid_hole_setup", &path, format!("{err:#}"));
+        }
+    }
     let installed: BTreeSet<_> = inv
         .roots
         .iter()

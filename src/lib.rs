@@ -8,6 +8,7 @@ pub mod drawings;
 pub mod fabrication;
 pub mod gears;
 pub mod history;
+pub mod hole_map;
 pub mod inspection;
 pub mod integrity;
 pub mod json_io;

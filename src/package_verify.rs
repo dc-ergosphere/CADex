@@ -74,7 +74,7 @@ fn valid_path(name: &str) -> bool {
             "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
         ) && !["COM", "LPT"].iter().any(|prefix| {
             stem.strip_prefix(prefix).is_some_and(|n| {
-                n.chars().count() == 1 && n.chars().all(|c| c.is_ascii_digit() || "¹²³".contains(c))
+                n.chars().count() == 1 && n.chars().all(|c| c.is_ascii_digit() || "Â¹Â²Â³".contains(c))
             })
         })
     })
@@ -344,6 +344,14 @@ fn declarations(manifest: &Value, inv: &Inventory<'_>, views: bool, checks: &mut
             "manifest.bend_schedules",
             &manifest["bend_schedules"],
             &json!(bend_files),
+        );
+    }
+    if !inv.hole_setups.is_empty() || manifest.get("hole_setups").is_some() {
+        compare(
+            checks,
+            "manifest.hole_setups",
+            &manifest["hole_setups"],
+            &json!(inv.hole_setups),
         );
     }
     compare(

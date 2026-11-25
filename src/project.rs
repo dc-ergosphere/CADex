@@ -30,6 +30,8 @@ pub struct Project {
     pub assemblies: Vec<Value>,
     #[serde(default)]
     pub drawings: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hole_setups: Vec<Value>,
     #[serde(default)]
     pub checks: Vec<Value>,
 }
@@ -44,6 +46,7 @@ pub fn empty() -> Project {
         parts: vec![],
         assemblies: vec![],
         drawings: vec![],
+        hole_setups: vec![],
         checks: vec![],
     }
 }
@@ -303,6 +306,18 @@ fn resolve_text_fragments(project: &Project, entry: &mut Value, precision: usize
         } else if let Some(number) = fragment.as_f64() {
             use std::fmt::Write;
             write!(line, "{number:.precision$}")?;
+        } else if let Some(target) = fragment.get("hole_setup_number") {
+            ensure!(
+                fragment.as_object().is_some_and(|o| o.len() == 1),
+                "hole_setup_number must be the only field"
+            );
+            let setup = crate::hole_map::definition(
+                project,
+                target
+                    .as_str()
+                    .context("hole_setup_number requires an ID")?,
+            )?;
+            line.push_str(crate::hole_map::number(setup)?);
         } else if fragment.get("drawing_number").is_some() {
             line.push_str(
                 &referenced_mark(project, fragment)
@@ -394,6 +409,7 @@ impl Model {
         for list in [
             p.parts.iter().chain(&p.assemblies).collect::<Vec<_>>(),
             p.drawings.iter().collect(),
+            p.hole_setups.iter().collect(),
             p.checks.iter().collect(),
         ] {
             let mut used = BTreeSet::new();
@@ -807,8 +823,9 @@ fn edit(p: &mut Project, cmd: &Value) -> Result<()> {
                 Some("part") => &mut p.parts,
                 Some("assembly") => &mut p.assemblies,
                 Some("drawing") => &mut p.drawings,
+                Some("hole_setup") => &mut p.hole_setups,
                 Some("check") => &mut p.checks,
-                _ => bail!("Expected part, assembly, drawing or check"),
+                _ => bail!("Expected part, assembly, drawing, hole_setup or check"),
             };
             let key = if op == "put" {
                 id(&cmd["item"])?
