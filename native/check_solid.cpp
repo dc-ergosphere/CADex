@@ -3,6 +3,8 @@
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRep_Tool.hxx>
+#include <BRepBndLib.hxx>
+#include <Bnd_Box.hxx>
 #include <BRepGProp.hxx>
 #include <GProp_GProps.hxx>
 #include <BinTools.hxx>
@@ -17,6 +19,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include "step_trim.hxx"
 
 namespace {
 template<typename Op>
@@ -50,6 +53,26 @@ TopoDS_Solid read_solid(const unsigned char* bytes, std::size_t length) {
     if (solids.More()) throw std::runtime_error("Part contains multiple solids");
     return solid;
 }
+}
+
+extern "C" bool cadex_step_trim_copy(const unsigned char* bytes, std::size_t length,
+                                    void* output, void (*append)(void*, const char*, std::size_t),
+                                    char* message, std::size_t capacity) noexcept {
+    return run_occt(message, capacity, [&] {
+        std::istringstream input(std::string(reinterpret_cast<const char*>(bytes), length),
+                                 std::ios::in | std::ios::binary);
+        TopoDS_Shape shape;
+        BinTools::Read(shape, input);
+        if (shape.IsNull() || !cadex_refine_cylindrical_trims(shape))
+            throw std::runtime_error("No cylindrical trim could be re-expressed within its original tolerance");
+        std::ostringstream result(std::ios::out | std::ios::binary);
+        BinTools::Write(shape, result);
+        // The compound, its traversal order and all solid / face topology are
+        // unchanged. Retain cadrum's optional indexed color trailer verbatim.
+        if (input.peek() != std::char_traits<char>::eof()) result << input.rdbuf();
+        const std::string encoded = result.str();
+        append(output, encoded.data(), encoded.size());
+    });
 }
 
 extern "C" bool cadex_check_brep(const unsigned char* bytes, std::size_t length,
@@ -98,6 +121,16 @@ extern "C" bool cadex_topology_tolerance(const unsigned char* bytes, std::size_t
         *tolerance = std::max({BRep_Tool::MaxTolerance(solid, TopAbs_VERTEX),
                                BRep_Tool::MaxTolerance(solid, TopAbs_EDGE),
                                BRep_Tool::MaxTolerance(solid, TopAbs_FACE)});
+    });
+}
+
+extern "C" bool cadex_optimal_bounds(const unsigned char* bytes, std::size_t length,
+                                    double* bounds, char* message, std::size_t capacity) noexcept {
+    return run_occt(message, capacity, [&] {
+        Bnd_Box box;
+        BRepBndLib::AddOptimal(read_solid(bytes, length), box, false, false);
+        if (box.IsVoid() || box.IsOpen()) throw std::runtime_error("Unbounded CAD solid");
+        box.Get(bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5]);
     });
 }
 

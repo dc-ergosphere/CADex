@@ -4,6 +4,13 @@ use cadrum::Solid;
 use std::ffi::{CStr, c_char, c_void};
 
 unsafe extern "C" {
+    fn cadex_optimal_bounds(
+        bytes: *const u8,
+        length: usize,
+        bounds: *mut f64,
+        message: *mut c_char,
+        capacity: usize,
+    ) -> bool;
     fn cadex_topology_tolerance(
         bytes: *const u8,
         length: usize,
@@ -34,6 +41,27 @@ unsafe extern "C" {
         message: *mut c_char,
         capacity: usize,
     ) -> bool;
+}
+
+/// Non-triangulated OCCT extrema, without adding the body's topological tolerances.
+pub(crate) fn optimal_bounds(solid: &Solid) -> Result<[cadrum::DVec3; 2]> {
+    let bytes = brep(solid)?;
+    let mut bounds = [f64::NAN; 6];
+    let mut message = [0 as c_char; 256];
+    // OCCT writes exactly six coordinates and a bounded error message.
+    let ok = unsafe {
+        cadex_optimal_bounds(
+            bytes.as_ptr(),
+            bytes.len(),
+            bounds.as_mut_ptr(),
+            message.as_mut_ptr(),
+            message.len(),
+        )
+    };
+    native_result(ok, &message)?;
+    ensure!(bounds.iter().all(|n| n.is_finite()), "Nonfinite CAD bounds");
+    let [x, y, z, xx, yy, zz] = bounds;
+    Ok([cadrum::DVec3::new(x, y, z), cadrum::DVec3::new(xx, yy, zz)])
 }
 
 pub(crate) fn topology_tolerance(solid: &Solid) -> Result<f64> {

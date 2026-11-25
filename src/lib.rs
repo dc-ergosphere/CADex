@@ -24,6 +24,7 @@ pub mod purchasing;
 pub mod sheet_metal;
 pub mod step;
 pub mod step_import;
+mod step_trim;
 mod travel_clearance;
 pub mod viewer;
 pub mod viewer_dimensions;
