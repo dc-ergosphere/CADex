@@ -69,11 +69,11 @@ cadex bom examples/fixture.json inspection_fixture
 cadex interference examples/fixture.json inspection_fixture
 ```
 
-The BOM counts leaf part definitions across the complete instance tree. The interference report gives positive overlapping solid volume in mm³ for each pair of leaves. The CLI threshold is 0.000001 mm³. Face contact gives zero intersection volume. Manufacturing fits still depend on the dimensions and tolerances specified for the mating parts.
+The BOM counts installed part definitions and complete purchased units. Use `cadex bom PROJECT ASSEMBLY --physical` to count every geometric part inside supplier assemblies. The interference report gives positive overlapping solid volume in mm³ for each pair of leaves. The CLI threshold is 0.000001 mm³. Face contact gives zero intersection volume. Manufacturing fits still depend on the dimensions and tolerances specified for the mating parts.
 
 ## Purchased components
 
-A purchased part has a normal feature model or embedded STEP base and one ordering identity. Put the following object on its part definition. The manufacturer, part number and description are required strings. The optional source URL accepts an absolute HTTP or HTTPS address. CADex retains the supplied reference for offline use.
+A purchased part or assembly has one ordering identity and normal geometry. The following part uses feature geometry. A part can also use an embedded STEP base. The manufacturer, part number and description are required strings. The optional source URL accepts an absolute HTTP or HTTPS address. CADex retains the supplied reference for offline use.
 
 ```json
 {
@@ -88,13 +88,28 @@ A purchased part has a normal feature model or embedded STEP base and one orderi
 }
 ```
 
-`cadex tree` shows the identity on the part. `cadex bom` includes it on the corresponding assembly leaf row. Quantities group by CAD part definition across all installed occurrences, including repeated subassemblies. A derived part can carry its own purchasing identity. An uninstalled reference used as a modelling input contributes zero to the assembly BOM.
+For a gearmotor, put `purchase` on its assembly. Model the case and output shaft as separate occurrences. The example refers to a case with a named output-axis datum.
 
-A package records purchased definitions in `manifest.json` under `purchased_parts`. The package's `bom/<assembly>.csv` adds manufacturer, part number, description and source URL columns when its assembly contains purchased leaves. Use the CSV for the assembly being ordered. Subassembly CSVs describe their own included quantities. A BOM query on a single purchased part returns one unit. A standalone purchased root receives the same one-unit CSV. An all-purchased project can be packaged without component drawings. Automatic flat patterns and structural cut schedules cover fabricated parts.
+```json
+{
+  "id":"gearmotor",
+  "purchase":{"manufacturer":"Example Drives","part_number":"GM-01","description":"Gearmotor"},
+  "parameters":{"shaft_angle":0},
+  "instances":[
+    {"id":"case","ref":"motor_case"},
+    {"id":"shaft","ref":"motor_shaft","mate":{"to":"case","target":"output_axis",
+      "joint":{"kind":"revolute","position":"shaft_angle"}}}
+  ]
+}
+```
+
+`cadex tree` shows the identity on the definition. The order BOM stops at each purchased assembly occurrence. Two mounted gearmotors count as two ordered units. A shaft installed separately as a spare also gets its own row. The case and shaft inside each gearmotor retain their individual faces, occurrence paths and joint transforms. Quantities group by CAD definition across repeated subassemblies. A derived part can carry its own purchasing identity. An uninstalled reference used as a modelling input contributes zero to the assembly BOM.
+
+A package records ordering identities under `purchased_parts` and `purchased_assemblies` in `manifest.json`. The `vendor_internal_definitions` list identifies definitions used exclusively inside a purchase boundary. The package retains their STEP geometry, and the viewer retains each installed physical leaf. Automatic flat patterns, internal parts lists and cut schedules are omitted for these definitions. The package's `bom/<assembly>.csv` adds manufacturer, part number, description and source URL columns when its assembly contains purchased items. Use the CSV for the assembly being ordered. Subassembly CSVs describe their own included quantities. A BOM query on a single purchased part or assembly returns one unit. A standalone purchased root receives the same one-unit CSV. An all-purchased project can be packaged without component drawings. Automatic flat patterns and structural cut schedules cover fabricated parts.
 
 ## Assembly sheets
 
-A drawing may select an assembly using `ref`. Enable `parts_list` to show item number, quantity, part number and description. Item numbers follow sorted leaf definition IDs. For fabricated parts, numbers and descriptions come from the first matching component drawing's `number` and `title`. Each falls back to the definition ID when the drawing omits that field. A purchased part uses its manufacturer's order number and prints the manufacturer with the description.
+A drawing may select an assembly using `ref`. Enable `parts_list` to show item number, quantity, part number and description. Item numbers follow the sorted definition IDs in the order BOM. For fabricated parts, numbers and descriptions come from the first matching component drawing's `number` and `title`. Each falls back to the definition ID when the drawing omits that field. A purchased item uses its manufacturer's order number and prints the manufacturer with the description.
 
 Use `exploded` to displace individual occurrences or entire subassemblies in drawing/world axes. The example lifts a group 20 mm and its disc a further 14 mm. The functional assembly's mates, geometry, BOM and interference checks retain their operating positions.
 
@@ -114,6 +129,6 @@ Use `exploded` to displace individual occurrences or entire subassemblies in dra
 }
 ```
 
-For each balloon, use a point on a leaf occurrence's surface, in its part-local coordinates. Alternatively supply `world_point` in the assembled coordinate system before applying exploded offsets. The engine checks the anchor against the trimmed solid surface, applies the occurrence placement, projects it into the named view and checks visibility against the tessellated display geometry. Supported views are `top`, `front` and `right`. The two `offset_mm` values move the label on the sheet, positive right and down. Item labels share numbering with the computed parts list.
+For each balloon, use a point on a leaf occurrence's surface, in its part-local coordinates. A leader on any internal leaf of a purchased assembly identifies the enclosing order item. Alternatively supply `world_point` in the assembled coordinate system before applying exploded offsets. The engine checks the anchor against the trimmed solid surface, applies the occurrence placement, projects it into the named view and checks visibility against the tessellated display geometry. Supported views are `top`, `front` and `right`. The two `offset_mm` values move the label on the sheet, positive right and down. Item labels share numbering with the computed parts list.
 
 The complete [inspection fixture](../examples/fixture.json) includes a sectioned base drawing, two locating pins, a machined nest, a removable setup disc and an exploded installation sheet.

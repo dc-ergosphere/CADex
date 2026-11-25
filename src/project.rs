@@ -234,17 +234,10 @@ impl Model {
             objects: BTreeMap::new(),
             purchases: BTreeMap::new(),
         };
-        for part in &p.parts {
-            if let Some(purchase) = crate::purchasing::Purchase::from_part(part)? {
-                model.purchases.insert(id(part)?.to_owned(), purchase);
+        for definition in p.parts.iter().chain(&p.assemblies) {
+            if let Some(purchase) = crate::purchasing::Purchase::from_definition(definition)? {
+                model.purchases.insert(id(definition)?.to_owned(), purchase);
             }
-        }
-        for assembly in &p.assemblies {
-            ensure!(
-                assembly.get("purchase").is_none(),
-                "Set purchase metadata on the orderable part definition (found on assembly {})",
-                id(assembly)?
-            );
         }
         let mut assets = BTreeMap::<String, Vec<Solid>>::new();
         crate::parameters::resolve(
@@ -397,19 +390,28 @@ impl Model {
             .with_context(|| format!("Expected an assembly id, got {name}"))
     }
     pub fn bom(&self, name: &str) -> Result<Value> {
-        if let Some(purchase) = self.purchases.get(name) {
-            return Ok(json!([{"ref":name,"quantity":1,"purchase":purchase}]));
+        if !self.purchases.contains_key(name) {
+            self.leaves(name)?;
         }
-        let mut rows = assemblies::bill_of_materials(self.leaves(name)?);
-        for row in rows.as_array_mut().context("Expected BOM rows")? {
-            if let Some(purchase) = self
-                .purchases
-                .get(row["ref"].as_str().context("Missing BOM ref")?)
-            {
+        let mut rows = Vec::new();
+        for (name, qty) in crate::purchasing::Order::for_object(self, name)?.quantities {
+            let mut row = json!({"ref":name,"quantity":qty});
+            if let Some(purchase) = self.purchases.get(name) {
                 row["purchase"] = json!(purchase);
             }
+            rows.push(row);
         }
-        Ok(rows)
+        Ok(Value::Array(rows))
+    }
+    pub fn physical_bom(&self, name: &str) -> Result<Value> {
+        let object = self
+            .objects
+            .get(name)
+            .with_context(|| format!("Unknown object {name}"))?;
+        Ok(match &object.leaves {
+            Some(leaves) => assemblies::bill_of_materials(leaves),
+            None => json!([{"ref":name,"quantity":1}]),
+        })
     }
     pub fn purchases(&self) -> &BTreeMap<String, crate::purchasing::Purchase> {
         &self.purchases
