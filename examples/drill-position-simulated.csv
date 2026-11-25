@@ -1,0 +1,12 @@
+record,source_revision,setup,setup_number,subject,occurrence,coordinates,article,inspector,hole,nominal_x_mm,nominal_y_mm,diametrical_limit_mm,x,y,z
+form,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,SIMULATED-POS-01,Synthetic demonstration,,,,,,,
+setup_origin,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,,,,,,,190.353829072,29,17.856406461
+setup_x_direction,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,,,,,,,0,1,0
+setup_normal,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,,,,,,,0.5,0,0.866025404
+datum_origin,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,,,,,,,325,-145,87.5
+datum_x_direction,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,,,,,,,3,4,0
+datum_normal,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,,,,,,,-12,9,20
+hole,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,,,H1,30,12,0.2,334.5848,-114.6136,81.452
+hole,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,,,H2,8,16,0.2,319.8888,-131.1916,77.282
+hole,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,,,H3,30,50,0.2,310.076,-96.232,59.10
+hole,e63c337d6d4a6c61fe3f5b54fb698f8d41cda5aede10258028c2553b481232df,installed_setup,DB-202,inclined_station,working_block,measured_xyz,,,H4,6,60,0.2,290.744,-111.808,50.76

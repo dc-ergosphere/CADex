@@ -1,10 +1,9 @@
 use super::{Characteristic, Plan};
-use crate::exact_decimal::{decimal, parse_decimal};
+use crate::exact_decimal::decimal;
+use crate::inspection_record::{RecordedInput, measured};
 use anyhow::{Context, Result, ensure};
-use num_rational::BigRational;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io::Read,
@@ -66,38 +65,12 @@ pub(super) fn template(plan: &Plan) -> Result<Vec<u8>> {
     Ok(csv.into_inner()?)
 }
 
-/// Retain every supplied decimal digit when checking an inclusive boundary.
-fn measured(text: &str) -> Result<(BigRational, f64)> {
-    let s = text.trim();
-    ensure!(
-        !s.is_empty() && s.len() <= 100,
-        "Expected a finite decimal reading (up to 100 characters)"
-    );
-    let value = s.parse::<f64>().context("Expected a decimal reading")?;
-    ensure!(value.is_finite(), "Reading must be finite");
-    let exact = parse_decimal(s).context("Invalid reading digits or exponent")?;
-    Ok((exact, value))
-}
 fn same_number(text: &str, expected: f64) -> bool {
     measured(text).is_ok_and(|(n, _)| n == decimal(expected))
 }
 
-struct RecordedInput<R> {
-    input: R,
-    digest: Sha256,
-}
-impl<R: Read> Read for RecordedInput<R> {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        let count = self.input.read(buf)?;
-        self.digest.update(&buf[..count]);
-        Ok(count)
-    }
-}
 pub(super) fn evaluate(plan: &Plan, input: impl Read) -> Result<Value> {
-    let mut reader = csv::Reader::from_reader(RecordedInput {
-        input,
-        digest: Sha256::new(),
-    });
+    let mut reader = csv::Reader::from_reader(RecordedInput::new(input));
     let fields: BTreeSet<_> = [
         "record",
         "source_revision",
@@ -235,7 +208,7 @@ pub(super) fn evaluate(plan: &Plan, input: impl Read) -> Result<Value> {
         results.push(row);
     }
     Ok(
-        json!({"passed":outside==0 && missing==0,"source_revision":plan.source_revision,"record_sha256":format!("{:x}",reader.into_inner().digest.finalize()),
+        json!({"passed":outside==0 && missing==0,"source_revision":plan.source_revision,"record_sha256":reader.into_inner().sha256(),
         "drawing":plan.drawing,"number":plan.number,"drawing_revision":plan.drawing_revision,
         "article":article,"inspector":inspector,"in_tolerance":inside,"out_of_tolerance":outside,"missing":missing,
         "characteristics":results}),

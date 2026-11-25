@@ -1,0 +1,42 @@
+[
+  {
+    "op": "put",
+    "kind": "hole_setup",
+    "item": {
+      "id": "installed_setup",
+      "ref": "inclined_station",
+      "occurrence": "working_block",
+      "number": "DB-202",
+      "title": "Inclined station / installed top setup",
+      "face_point": [
+        "120+35*cos(installation_tilt)+16*sin(installation_tilt)",
+        67,
+        "40-35*sin(installation_tilt)+16*cos(installation_tilt)"
+      ],
+      "origin": [
+        "120+72*cos(installation_tilt)+16*sin(installation_tilt)",
+        29,
+        "40-72*sin(installation_tilt)+16*cos(installation_tilt)"
+      ],
+      "outward": [
+        "sin(installation_tilt)",
+        0,
+        "cos(installation_tilt)"
+      ],
+      "x_direction": [
+        0,
+        1,
+        0
+      ],
+      "position_inspection": {
+        "diametrical_limit_mm": 0.2,
+        "holes": [
+          "H1",
+          "H2",
+          "H3",
+          "H4"
+        ]
+      }
+    }
+  }
+]
