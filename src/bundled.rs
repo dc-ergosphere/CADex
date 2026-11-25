@@ -26,6 +26,12 @@ pub const EXAMPLES: Catalog = &[
         include_str!("../examples/axial_endplay.json"),
     ),
     ("xy-stage", include_str!("../examples/xy-stage.json")),
+    ("drill-block", include_str!("../examples/drill-block.json")),
+    (
+        "instrument-enclosure",
+        include_str!("../examples/instrument-enclosure.json"),
+    ),
+    ("water-loop", include_str!("../examples/water-loop.json")),
 ];
 pub const GUIDES: Catalog = &[
     ("overview", include_str!("../README.md")),
@@ -33,6 +39,9 @@ pub const GUIDES: Catalog = &[
     ("assemblies", include_str!("../docs/assemblies.md")),
     ("drawings", include_str!("../docs/drawings.md")),
     ("fabrication", include_str!("../docs/fabrication.md")),
+    ("machining", include_str!("../docs/machining.md")),
+    ("flanged-trays", include_str!("../docs/flanged-trays.md")),
+    ("tube-routing", include_str!("../docs/tube-routing.md")),
     ("gears", include_str!("../docs/gears.md")),
     ("conveyor", include_str!("../docs/conveyor.md")),
     ("xy-stage", include_str!("../docs/xy-stage.md")),
