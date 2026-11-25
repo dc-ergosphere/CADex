@@ -305,7 +305,14 @@ fn setup_sheet(m: &Map, rows: &[Row], page: usize, count: usize) -> super::Resul
             .map(|p| p.map(format_mm))
             .unwrap_or_default();
         let fields = [
-            identity.label.clone(),
+            if m.position_inspection
+                .as_ref()
+                .is_some_and(|p| p.holes.contains(&identity.label))
+            {
+                format!("{}*", identity.label)
+            } else {
+                identity.label.clone()
+            },
             pos[0].clone(),
             pos[1].clone(),
             row.geometry.clone(),
@@ -318,6 +325,19 @@ fn setup_sheet(m: &Map, rows: &[Row], page: usize, count: usize) -> super::Resul
         }
     }
     s.text([13.,254.],3.3,"View along -Z    +X right    +Y up    Coordinates and depths in mm    Depth increases into material");
+    if let Some(pattern) = &m.position_inspection {
+        let limit = pattern.diametrical_limit_mm;
+        let value = [limit.to_string(), format!("{limit:e}")]
+            .into_iter()
+            .min_by_key(String::len)
+            .unwrap();
+        s.field(
+            [217., 254.],
+            3.3,
+            &format!("* Planar center position: diameter {value} mm at machine XY"),
+            190.,
+        )?;
+    }
     let v = |a: [f64; 3]| {
         format!(
             "({})",

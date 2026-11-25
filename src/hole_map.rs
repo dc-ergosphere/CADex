@@ -77,6 +77,7 @@ struct Definition {
     origin: [Value; 3],
     outward: [Value; 3],
     x_direction: [Value; 3],
+    position_inspection: Option<crate::hole_position::Pattern>,
 }
 
 #[derive(Clone, Serialize)]
@@ -182,6 +183,8 @@ pub struct Map {
     pub depth_direction: &'static str,
     pub frame: Frame,
     pub holes: Vec<Hole>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub position_inspection: Option<crate::hole_position::Pattern>,
     pub other_openings: Vec<Opening>,
     /// Machine XY outlines of all wires in the selected, trimmed material face.
     pub face_loops_mm: Vec<Vec<[f64; 2]>>,
@@ -267,6 +270,9 @@ pub fn measure(model: &Model, spec: &Value) -> Result<Map> {
             h.threads.push(thread);
         }
     }
+    if let Some(pattern) = &d.position_inspection {
+        pattern.validate(&holes)?;
+    }
     Ok(Map {
         id: d.id.clone(),
         number: sheet_number,
@@ -280,7 +286,19 @@ pub fn measure(model: &Model, spec: &Value) -> Result<Map> {
         holes,
         other_openings,
         face_loops_mm,
+        position_inspection: d.position_inspection,
     })
+}
+
+pub(crate) fn coordinate_text(n: f64) -> String {
+    if n.abs() < 0.5e-9 {
+        "0".into()
+    } else {
+        format!("{n:.9}")
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .to_string()
+    }
 }
 
 impl Map {
@@ -303,16 +321,7 @@ impl Map {
         ]) {
             *dst = src.into();
         }
-        let numeric = |n: f64| {
-            if n.abs() < 0.5e-9 {
-                "0".into()
-            } else {
-                format!("{n:.9}")
-                    .trim_end_matches('0')
-                    .trim_end_matches('.')
-                    .to_string()
-            }
-        };
+        let numeric = coordinate_text;
         for (dest, n) in base[7..19].iter_mut().zip(
             [
                 self.frame.origin_mm,

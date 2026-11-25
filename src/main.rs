@@ -189,6 +189,23 @@ enum Command {
         #[arg(long)]
         occurrence: Option<String>,
     },
+    /// Inspect the planar center position of a declared hole pattern in a machining setup.
+    HolePosition {
+        project: PathBuf,
+        setup: String,
+        /// Write a new blank measurement CSV.
+        #[arg(long, conflicts_with = "readings")]
+        template: Option<PathBuf>,
+        /// Read a filled, revision-bound measurement CSV.
+        #[arg(long)]
+        readings: Option<PathBuf>,
+        /// Input registration convention for the blank template (default setup-xy).
+        #[arg(long, value_enum, requires = "template")]
+        coordinates: Option<cadex::hole_position::Coordinates>,
+        /// Write a new SVG deviation chart for this record.
+        #[arg(long, requires = "readings")]
+        plot: Option<PathBuf>,
+    },
     /// Measure a saved datum-based hole setup and optionally export its coordinate table and setup sheet.
     HoleMap {
         project: PathBuf,
@@ -896,6 +913,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | Sweep { project, .. }
         | Probe { project, .. }
         | Flat { project, .. }
+        | HolePosition { project, .. }
         | HoleMap { project, .. }
         | Threads { project, .. }
         | Profile { project, .. }
@@ -1051,6 +1069,25 @@ fn execute(cmd: Command) -> Result<Value> {
             object, occurrence, ..
         } => cadex::threads::inspect(&m, &object, occurrence.as_deref()),
         Tree { id, .. } => cadex::design_tree::tree(&p, &m, id.as_deref()),
+        HolePosition {
+            setup,
+            template,
+            readings,
+            coordinates,
+            plot,
+            ..
+        } => cadex::hole_position::run(
+            &p,
+            &m,
+            &setup,
+            &rev,
+            cadex::hole_position::Options {
+                template,
+                readings,
+                coordinates,
+                plot,
+            },
+        ),
         HoleMap {
             project,
             setup,
@@ -1378,12 +1415,26 @@ fn main() {
         }
         e.exit()
     });
+    let evaluating_position = matches!(
+        &cli.command,
+        Command::HolePosition {
+            readings: Some(_),
+            ..
+        }
+    );
     let evaluating_readings = matches!(&cli.command, Command::InspectionReport { .. });
     let verifying = matches!(
         &cli.command,
         Command::VerifyPackage { .. } | Command::VerifyFamily { .. }
     );
     match execute(cli.command) {
+        Ok(result) if evaluating_position && result["passed"] != true => {
+            println!(
+                "{}",
+                json!({"ok":false,"error":"Hole-position record contains missing or out-of-tolerance centers","result":result})
+            );
+            std::process::exit(1);
+        }
         Ok(result) if evaluating_readings && result["passed"] != true => {
             println!(
                 "{}",

@@ -54,3 +54,5 @@ The PDF shows the trimmed face outline, hole leaders, machine zero and axes, the
 Use the normal `apply` edit protocol to add or replace a setup with `{"op":"put","kind":"hole_setup","item":{...}}` or delete it with `{"op":"remove","kind":"hole_setup","id":"top_setup"}`. Edits support preview and revision guards. Change the example's local `pattern_shift` parameter to move the four top holes while keeping both saved datums fixed.
 
 The package contains the original project, model STEP files, ordinary shop drawings and `setups/<id>.csv` / `setups/<id>.pdf`. Manifest declarations associate each setup number and file pair with the model and occurrence. Manufacturing verification checks hashes, the source-defined right-handed datum, column semantics, stage continuity and basic PDF completeness. Package inspection does not recompute measured geometry. Rebuild from the packaged source or inspect its STEP independently when validating the physical design.
+
+Add `position_inspection` to a setup to print a common diametrical limit beside the marked holes and inspect measured XY or registered instrument XYZ centers. See `cadex guide hole-position`.
