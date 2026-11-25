@@ -40,7 +40,16 @@ struct Side {
 
 // Fix the original azimuth on cylinder a. Its generator is a straight line;
 // intersect it with b and select the only root inside the authorized ball.
-gp_Pnt crossing(const gp_Pnt &p, const gp_Cylinder &a, const gp_Cylinder &b, double cap, int edge) {
+struct CurvePoint {
+    gp_Pnt point;
+    gp_Vec derivative;
+};
+
+CurvePoint crossing(const Geom_Curve &old, double t, const gp_Cylinder &a, const gp_Cylinder &b,
+                    double cap, int edge) {
+    gp_Pnt p;
+    gp_Vec derivative;
+    old.D1(t, p, derivative);
     double u, v;
     ElSLib::Parameters(a, p, u, v);
     const gp_Pnt base = ElSLib::Value(u, v, a);
@@ -54,27 +63,46 @@ gp_Pnt crossing(const gp_Pnt &p, const gp_Cylinder &a, const gp_Cylinder &b, dou
     if (!(aa > 1e-12 && discr > 0))
         reject(edge, "parallel, tangent or separated cylinders");
     const double q = -0.5 * (bb + std::copysign(std::sqrt(discr), bb));
-    const auto first = base.Translated(direction * (q / aa));
-    const auto other = base.Translated(direction * (cc / q));
+    const auto first = base.Translated(direction * (q / aa)),
+               other = base.Translated(direction * (cc / q));
     const bool near_first = p.Distance(first) <= cap, near_other = p.Distance(other) <= cap;
     if (near_first == near_other)
         reject(edge,
                near_first ? "ambiguous branches inside drift cap" : "intersection exceeds drift cap");
-    return near_first ? first : other;
+    const auto position = near_first ? first : other;
+
+    // Differentiate the azimuth fixed on A. The axial component is solved by
+    // dot(n_B, tangent) = 0, i.e. the point must stay on cylinder B.
+    const gp_Vec pa(a.Location(), p), pb(b.Location(), position);
+    const auto radial_a = pa - direction * pa.Dot(direction);
+    const auto radial_b = pb - normal * pb.Dot(normal);
+    if (radial_a.Magnitude() <= Precision::Confusion() ||
+        std::abs(radial_b.Dot(direction)) <= 1e-10 * b.Radius())
+        reject(edge, "ill-conditioned tangent");
+    const auto radius = radial_a.Normalized();
+    const auto angular =
+        (derivative - direction * derivative.Dot(direction) - radius * derivative.Dot(radius)) *
+        (a.Radius() / radial_a.Magnitude());
+    const auto tangent = angular - direction * (radial_b.Dot(angular) / radial_b.Dot(direction));
+    return {position, tangent};
 }
 
-gp_XY parameter(const Side &side, const gp_Pnt &point, double t) {
+struct CurveUV {
+    gp_XY point;
+    gp_XY derivative;
+};
+
+CurveUV parameter(const Side &side, const CurvePoint &sample, double t) {
     double u, v;
-    ElSLib::Parameters(side.cylinder, point, u, v);
+    ElSLib::Parameters(side.cylinder, sample.point, u, v);
+    gp_Pnt ignored;
+    gp_Vec du, dv;
+    ElSLib::D1(u, v, side.cylinder, ignored, du, dv);
     constexpr double turn = 6.28318530717958647693;
     u += turn * std::round((side.original->Value(t).X() - u) / turn);
-    return {u, v};
-}
-
-// Cubic Bezier controls from values at t=0, 1/3, 2/3, 1.
-template <class T> std::array<T, 4> controls(const std::array<T, 4> &p) {
-    return {p[0], (p[1] * 18. - p[2] * 9. - p[0] * 5. + p[3] * 2.) / 6.,
-            (p[2] * 18. - p[1] * 9. - p[3] * 5. + p[0] * 2.) / 6., p[3]};
+    return {{u, v},
+            {sample.derivative.Dot(du) / du.SquareMagnitude(),
+             sample.derivative.Dot(dv) / dv.SquareMagnitude()}};
 }
 
 double repair_cubic(const TopoDS_Edge &edge, int index, std::array<Side, 2> &sides, double cap) {
@@ -101,13 +129,13 @@ double repair_cubic(const TopoDS_Edge &edge, int index, std::array<Side, 2> &sid
     if (sides[0].cylinder.Radius() > sides[1].cylinder.Radius())
         std::swap(sides[0], sides[1]);
     const auto point = [&](double t) {
-        return crossing(old->Value(t), sides[0].cylinder, sides[1].cylinder, cap, index);
+        return crossing(*old, t, sides[0].cylinder, sides[1].cylinder, cap, index);
     };
     TopoDS_Vertex start, end;
     TopExp::Vertices(edge, start, end);
     if (start.IsNull() || end.IsNull() ||
-        point(lo).Distance(BRep_Tool::Pnt(start)) > BRep_Tool::Tolerance(start) ||
-        point(hi).Distance(BRep_Tool::Pnt(end)) > BRep_Tool::Tolerance(end))
+        point(lo).point.Distance(BRep_Tool::Pnt(start)) > BRep_Tool::Tolerance(start) ||
+        point(hi).point.Distance(BRep_Tool::Pnt(end)) > BRep_Tool::Tolerance(end))
         reject(index, "new endpoints fall outside existing vertex tolerances");
 
     const double tol = BRep_Tool::Tolerance(edge);
@@ -116,59 +144,68 @@ double repair_cubic(const TopoDS_Edge &edge, int index, std::array<Side, 2> &sid
         const int segments = (static_cast<int>(cuts.size()) - 1) * n;
         NCollection_Array1<double> knots(1, segments + 1);
         NCollection_Array1<int> mult(1, segments + 1);
-        NCollection_Array1<gp_Pnt> poles(1, segments * 3 + 1);
-        NCollection_Array1<gp_Pnt2d> uv0(1, segments * 3 + 1), uv1(1, segments * 3 + 1);
-        mult.Init(3);
+        NCollection_Array1<gp_Pnt> poles(1, segments * 2 + 2);
+        NCollection_Array1<gp_Pnt2d> uv0(1, segments * 2 + 2), uv1(1, segments * 2 + 2);
+        mult.Init(2);
         mult.ChangeFirst() = mult.ChangeLast() = 4;
         knots.ChangeFirst() = lo;
         int segment = 0;
-        double bound = 0;
+        auto start = point(lo);
+        auto left = parameter(sides[0], start, lo), right = parameter(sides[1], start, lo);
+        poles.ChangeFirst() = start.point;
+        uv0.ChangeFirst() = gp_Pnt2d(left.point);
+        uv1.ChangeFirst() = gp_Pnt2d(right.point);
         for (std::size_t k = 1; k < cuts.size(); ++k) {
-            int span = 1;
-            while (span < count && cuts[k - 1] >= domain(span + 1))
-                ++span;
-            const double origin = domain(span), width = domain(span + 1) - origin;
             for (int j = 0; j < n; ++j) {
                 const double a = knots(segment + 1);
                 const double b =
                     j + 1 == n ? cuts[k] : cuts[k - 1] + (cuts[k] - cuts[k - 1]) * (j + 1) / n;
-                // Recover the source controls by exact Bezier subdivision and
-                // degree elevation, independent of the four fit samples.
-                const auto before = original_spans.Arc(span);
-                before->Segment((a - origin) / width, (b - origin) / width);
-                if (before->Degree() < 3)
-                    before->Increase(3);
-                std::array<gp_XYZ, 4> after;
-                std::array<gp_XY, 4> left, right;
-                for (int h = 0; h < 4; ++h) {
-                    const double t = h == 3 ? b : a + (b - a) * h / 3.;
-                    const auto p = point(t);
-                    after[h] = p.XYZ();
-                    left[h] = parameter(sides[0], p, t);
-                    right[h] = parameter(sides[1], p, t);
-                }
-                after = controls(after);
-                left = controls(left);
-                right = controls(right);
-                for (int h = 0; h < 4; ++h) {
-                    const int pole = segment * 3 + h + 1;
-                    poles(pole) = gp_Pnt(after[h]);
-                    uv0(pole) = gp_Pnt2d(left[h]);
-                    uv1(pole) = gp_Pnt2d(right[h]);
-                    // The same-parameter difference is cubic on every knot
-                    // span and stays inside these difference controls' hull.
-                    // Pad computed controls for floating-point evaluation.
-                    const double scale =
-                        1. + before->Pole(h + 1).XYZ().Modulus() + after[h].Modulus();
-                    const double pad = 4096. * std::numeric_limits<double>::epsilon() * scale;
-                    bound = std::max(bound, (after[h] - before->Pole(h + 1).XYZ()).Modulus() + pad);
-                }
+                const auto end = point(b);
+                const auto next_left = parameter(sides[0], end, b),
+                           next_right = parameter(sides[1], end, b);
+                const double h = (b - a) / 3.;
+                // Double interior knots encode C1 structurally. Each span's
+                // two Hermite tangent poles straddle its shared endpoint.
+                const int first = 2 * segment + 2, second = first + 1;
+                poles(first) = start.point.Translated(start.derivative * h);
+                poles(second) = end.point.Translated(end.derivative * (-h));
+                uv0(first) = gp_Pnt2d(left.point + left.derivative * h);
+                uv0(second) = gp_Pnt2d(next_left.point - next_left.derivative * h);
+                uv1(first) = gp_Pnt2d(right.point + right.derivative * h);
+                uv1(second) = gp_Pnt2d(next_right.point - next_right.derivative * h);
                 knots(++segment + 1) = b;
+                start = end;
+                left = next_left;
+                right = next_right;
+            }
+        }
+        poles.ChangeLast() = start.point;
+        uv0.ChangeLast() = gp_Pnt2d(left.point);
+        uv1.ChangeLast() = gp_Pnt2d(right.point);
+        const Spline candidate = new Geom_BSplineCurve(poles, knots, mult, 3);
+        GeomConvert_BSplineCurveToBezierCurve fitted(candidate);
+        if (fitted.NbArcs() != segments)
+            reject(index, "unexpected subdivision of fitted spline");
+        double bound = 0;
+        int span = 1;
+        for (int i = 1; i <= segments; ++i) {
+            const double a = knots(i), b = knots(i + 1);
+            while (span < count && a >= domain(span + 1))
+                ++span;
+            const double origin = domain(span), width = domain(span + 1) - origin;
+            const auto before = original_spans.Arc(span), after = fitted.Arc(i);
+            before->Segment((a - origin) / width, (b - origin) / width);
+            if (before->Degree() < 3)
+                before->Increase(3);
+            for (int h = 1; h <= 4; ++h) {
+                const auto p = before->Pole(h), q = after->Pole(h);
+                const double scale = 1. + p.XYZ().Modulus() + q.XYZ().Modulus();
+                bound = std::max(bound, p.Distance(q) +
+                                            4096. * std::numeric_limits<double>::epsilon() * scale);
             }
         }
         if (bound > cap)
             continue;
-        const Spline candidate = new Geom_BSplineCurve(poles, knots, mult, 3);
         const UV first = new Geom2d_BSplineCurve(uv0, knots, mult, 3);
         const UV second = new Geom2d_BSplineCurve(uv1, knots, mult, 3);
         builder.UpdateEdge(edge, candidate, tol);

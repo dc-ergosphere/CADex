@@ -67,6 +67,12 @@ unsafe extern "C" {
         message: *mut c_char,
         capacity: usize,
     ) -> bool;
+    fn cadex_repair_continuity(
+        bytes: *const u8,
+        len: usize,
+        message: *mut c_char,
+        capacity: usize,
+    ) -> bool;
     fn cadex_repair_sample(
         a: *const u8,
         alen: usize,
@@ -160,6 +166,19 @@ fn analysis(bytes: &[u8], cap: Option<f64>) -> Result<Analysis> {
     Ok(result)
 }
 
+fn boolean_continuity(bytes: &[u8]) -> Result<()> {
+    let mut message = [0 as c_char; 512];
+    let ok = unsafe {
+        cadex_repair_continuity(
+            bytes.as_ptr(),
+            bytes.len(),
+            message.as_mut_ptr(),
+            message.len(),
+        )
+    };
+    integrity::native_result(ok, &message)
+}
+
 fn comparison(a: &[u8], b: &[u8], corrected: &[u8], cap: f64) -> Result<(Value, f64)> {
     let mut data = [0.; 5];
     let mut message = [0 as c_char; 512];
@@ -210,6 +229,7 @@ pub fn diagnose(source: &[u8]) -> Result<Value> {
     for (i, solid) in solids.iter().enumerate() {
         let error = integrity::validate(solid).err().map(|e| format!("{e:#}"));
         let bytes = integrity::brep(solid)?;
+        let continuity_error = boolean_continuity(&bytes).err().map(|e| format!("{e:#}"));
         let topology = if error.is_some() {
             topology_issues(&bytes)?
         } else {
@@ -222,7 +242,7 @@ pub fn diagnose(source: &[u8]) -> Result<Value> {
         rows.push(json!({
             "solid": i + 1, "valid": error.is_none(), "validation_error": error,
             "measurements": quantities(solid).ok(), "topology_issues": topology,
-            "trim_issues": trims, "trim_diagnostic_error": warning
+            "trim_issues": trims, "trim_diagnostic_error": warning,"boolean_continuity_ok":continuity_error.is_none(),"boolean_continuity_error":continuity_error
         }));
     }
     Ok(
@@ -291,6 +311,11 @@ pub fn repair(source: &[u8], cap_mm: f64) -> Result<Repair> {
     ensure!(!solids.is_empty(), "STEP contains no solids");
     let valid = solids.iter().all(|s| integrity::validate(s).is_ok());
     let (output, mut report) = if valid {
+        for solid in &solids {
+            boolean_continuity(&integrity::brep(solid)?).context(
+                "Source fails Boolean continuity and has no supported B-rep trim defect",
+            )?;
+        }
         (
             source.to_vec(),
             json!({"action":"source_already_valid","continuous_3d_edge_control_bound_mm":0.0,
@@ -314,6 +339,7 @@ pub fn repair(source: &[u8], cap_mm: f64) -> Result<Repair> {
         );
         integrity::validate(&corrected[0])
             .context("Corrected in-memory solid failed strict validation")?;
+        boolean_continuity(&audit.brep).context("Corrected in-memory Boolean continuity")?;
         let mut output = Vec::new();
         step::write_solids(&corrected, &mut output)?;
         let read = step::read_solids(&output)?;
@@ -322,8 +348,9 @@ pub fn repair(source: &[u8], cap_mm: f64) -> Result<Repair> {
             "Reopened STEP changed the number of solids"
         );
         integrity::validate(&read[0]).context("Reopened repair failed strict validation")?;
-        let (measured, exchange_bound) =
-            comparison(&bytes, &integrity::brep(&read[0])?, &audit.brep, cap_mm)?;
+        let read_brep = integrity::brep(&read[0])?;
+        boolean_continuity(&read_brep).context("Reopened STEP Boolean continuity")?;
+        let (measured, exchange_bound) = comparison(&bytes, &read_brep, &audit.brep, cap_mm)?;
         let before = quantities(solid)?;
         let after = quantities(&read[0])?;
         let max = changes
@@ -367,6 +394,7 @@ pub fn repair(source: &[u8], cap_mm: f64) -> Result<Repair> {
     report["format"] = json!("cadex/step-repair/1");
     report["cadex_version"] = json!(env!("CARGO_PKG_VERSION"));
     report["kernel"] = json!("OCCT 8.0.1");
+    report["boolean_continuity_ok"] = json!(true);
     report["source_sha256"] = json!(hash(source));
     report["source_bytes"] = json!(source.len());
     report["repaired_sha256"] = json!(hash(&output));
