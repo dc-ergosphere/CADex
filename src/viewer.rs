@@ -1,6 +1,7 @@
 use crate::{
     kernel::{Shape, triangle_faces},
     project::{Model, Project},
+    section::{self, PrincipalCut},
     viewer_dimensions::DimensionReport,
 };
 use anyhow::{Context, Result, ensure};
@@ -252,6 +253,89 @@ pub(crate) fn scene(model: &Model, id: &str) -> Result<Scene> {
         "Viewer scene index out of bounds"
     );
     Ok(scene)
+}
+
+#[derive(Default)]
+pub(crate) struct CutMaterials {
+    pub(crate) bodies: Vec<(String, Vec<section::MaterialRegion>)>,
+    pub(crate) face_body: HashMap<usize, usize>,
+}
+
+/// A half-space Boolean can merge a new cut and an existing shelf into one
+/// planar face. Keep the interior section independently of those face handles.
+pub(crate) fn section_scene(
+    model: &Model,
+    id: &str,
+    cut: PrincipalCut,
+    visible: impl Fn(&str) -> bool,
+) -> Result<(Scene, CutMaterials)> {
+    let bounds = model.shape(id)?.bounds();
+    cut.validate(bounds)?;
+    let tool = cut.tool(bounds);
+    let mut scene = Scene {
+        bounds,
+        ..Default::default()
+    };
+    let mut caps = CutMaterials::default();
+    let identity = [
+        1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.,
+    ];
+    let mut matched = false;
+    for body in section::bodies(model, id)?
+        .into_iter()
+        .filter(|body| visible(&body.path))
+    {
+        matched = true;
+        let pieces = cut
+            .pieces(&body.solid, &tool)
+            .with_context(|| format!("Section through occurrence {}", body.path))?;
+        if pieces.is_empty() {
+            continue;
+        }
+        let shape = Shape(pieces);
+        let offset = scene.faces.len();
+        let planes: Vec<_> = shape
+            .0
+            .iter()
+            .flat_map(|solid| solid.iter_face())
+            .enumerate()
+            .filter_map(|(index, face)| cut.lies_on_plane(&face).then_some(offset + index))
+            .collect();
+        scene.append(
+            &DefinitionMesh::new(&shape)?,
+            &body.path,
+            &body.part,
+            identity,
+            shape.bounds(),
+        );
+        if !planes.is_empty() {
+            let regions = cut
+                .regions(&body.solid)
+                .with_context(|| format!("Material section of {}", body.path))?;
+            if !regions.is_empty() {
+                let index = caps.bodies.len();
+                caps.face_body
+                    .extend(planes.into_iter().map(|face| (face, index)));
+                for ring in regions.iter().flat_map(|r| &r.rings) {
+                    scene.edges.push(SceneEdge {
+                        occurrence: body.path.clone(),
+                        points: ring
+                            .iter()
+                            .chain(ring.first())
+                            .map(|p| p.to_array())
+                            .collect(),
+                    });
+                }
+                caps.bodies.push((body.path, regions));
+            }
+        }
+    }
+    ensure!(matched, "No occurrence matches the selected path");
+    ensure!(
+        !scene.indices.is_empty(),
+        "Section leaves no material in the selected occurrence or object"
+    );
+    Ok((scene, caps))
 }
 
 #[derive(Serialize)]

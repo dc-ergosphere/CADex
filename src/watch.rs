@@ -134,6 +134,15 @@ fn open_browser(url: &str) -> std::io::Result<()> {
 }
 
 pub fn view(project: PathBuf, requested: Option<String>, port: u16, open: bool) -> Result<()> {
+    view_with_section(project, requested, port, open, None)
+}
+pub fn view_with_section(
+    project: PathBuf,
+    requested: Option<String>,
+    port: u16,
+    open: bool,
+    cut: Option<crate::section::PrincipalCut>,
+) -> Result<()> {
     let mut state = State {
         project,
         requested,
@@ -146,18 +155,37 @@ pub fn view(project: PathBuf, requested: Option<String>, port: u16, open: bool) 
         error: None,
     };
     state.load()?;
+    if let Some(cut) = cut {
+        cut.validate(
+            state
+                .model
+                .as_ref()
+                .context("Expected loaded model")?
+                .shape(&state.id)?
+                .bounds(),
+        )?;
+    }
     let server = Server::http(SocketAddr::from(([127, 0, 0, 1], port)))
         .map_err(|e| anyhow::anyhow!("{e}"))?;
     let host = server.server_addr().to_string();
     let origin = format!("http://{host}");
+    let link = match cut {
+        Some(cut) => format!(
+            "{origin}/#section={},{},{}",
+            cut.axis_name(),
+            cut.at,
+            cut.side()
+        ),
+        None => origin.clone(),
+    };
     let browser_error = if open {
-        open_browser(&origin).err().map(|e| e.to_string())
+        open_browser(&link).err().map(|e| e.to_string())
     } else {
         None
     };
     println!(
         "{}",
-        json!({"ok":true,"result":{"url":origin,"selection_url":format!("{origin}/selection"),"object":state.id,"revision":state.revision,"browser_error":browser_error}})
+        json!({"ok":true,"result":{"url":origin,"viewer_url":link,"selection_url":format!("{origin}/selection"),"object":state.id,"revision":state.revision,"browser_error":browser_error}})
     );
     std::io::stdout().flush()?;
     for mut req in server.incoming_requests() {

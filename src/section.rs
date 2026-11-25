@@ -12,6 +12,10 @@ use std::{
     io::Write,
 };
 
+mod principal;
+pub(crate) use principal::MaterialRegion;
+pub use principal::PrincipalCut;
+
 #[repr(C)]
 struct Input {
     bytes: *const u8,
@@ -77,14 +81,14 @@ impl Frame {
     }
 }
 
-struct Body {
-    path: String,
-    part: String,
+pub(crate) struct Body {
+    pub(crate) path: String,
+    pub(crate) part: String,
     index: usize,
-    solid: Solid,
+    pub(crate) solid: Solid,
 }
 
-fn bodies(model: &Model, object: &str) -> Result<Vec<Body>> {
+pub(crate) fn bodies(model: &Model, object: &str) -> Result<Vec<Body>> {
     let root = model.shape(object)?;
     let mut result = Vec::new();
     if let Ok(leaves) = model.leaves(object) {
