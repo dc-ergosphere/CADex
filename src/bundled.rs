@@ -5,6 +5,10 @@ type Catalog = &'static [(&'static str, &'static str)];
 
 pub const EXAMPLES: Catalog = &[
     (
+        "rotary-index-fixture",
+        include_str!("../examples/rotary-index-fixture.json"),
+    ),
+    (
         "inspection-vise",
         include_str!("../examples/inspection-vise.json"),
     ),
@@ -50,6 +54,10 @@ pub const EXAMPLES: Catalog = &[
     ),
 ];
 pub const GUIDES: Catalog = &[
+    (
+        "rotary-clearance",
+        include_str!("../docs/rotary-clearance.md"),
+    ),
     (
         "inspection-vise",
         include_str!("../docs/inspection-vise.md"),
