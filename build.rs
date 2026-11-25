@@ -1,6 +1,13 @@
 use std::{env, fs::File, io::BufReader, path::PathBuf};
 
 fn main() {
+    // Unoptimized clap command construction exceeds the MSVC executable's
+    // default 1 MiB main-thread reserve before it can print even --help.
+    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc")
+        && env::var("OPT_LEVEL").as_deref() == Ok("0")
+    {
+        println!("cargo:rustc-link-arg-bin=cadex=/STACK:8388608");
+    }
     const ARCHIVE: &str = "native/occt-8.0.1-headers.tar.xz";
     println!("cargo:rerun-if-changed=native/check_solid.cpp");
     println!("cargo:rerun-if-changed=native/section.cpp");
