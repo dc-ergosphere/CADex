@@ -99,6 +99,13 @@ fn root_ids<'a>(definitions: &BTreeMap<&'a str, Definition<'a>>) -> Vec<&'a str>
 /// Definitions used only behind a purchased assembly boundary retain their models
 /// while fabrication schedules and flattened purchasing lists omit their internals.
 pub fn vendor_internal_definitions<'a>(p: &'a Project, model: &Model) -> Result<BTreeSet<&'a str>> {
+    vendor_internals(p, |name| model.purchases().contains_key(name))
+}
+
+pub(crate) fn vendor_internals(
+    p: &Project,
+    purchased: impl Fn(&str) -> bool,
+) -> Result<BTreeSet<&str>> {
     if !p.assemblies.iter().any(|s| s.get("purchase").is_some()) {
         return Ok(BTreeSet::new());
     }
@@ -107,7 +114,7 @@ pub fn vendor_internal_definitions<'a>(p: &'a Project, model: &Model) -> Result<
     let mut pending = root_ids(&definitions);
     while let Some(id) = pending.pop() {
         let definition = &definitions[id];
-        if internal.remove(id) && !(definition.assembly && model.purchases().contains_key(id)) {
+        if internal.remove(id) && !(definition.assembly && purchased(id)) {
             pending.extend(&definition.dependencies);
         }
     }

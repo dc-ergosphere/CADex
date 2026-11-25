@@ -96,7 +96,7 @@ pub fn evaluated_spec(project: &Project, spec: &Value) -> Result<Value> {
 
 /// Topologically order definition-space parts without requiring declaration order.
 /// Rigid assemblies are deliberately outside this graph.
-fn ordered_parts(specs: &[Value]) -> Result<Vec<(&Value, BTreeSet<&str>)>> {
+pub(crate) fn ordered_parts(specs: &[Value]) -> Result<Vec<(&Value, BTreeSet<&str>)>> {
     let names: BTreeMap<_, _> = specs
         .iter()
         .enumerate()

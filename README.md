@@ -17,11 +17,14 @@ $cadex = ".\target\debug\cadex.exe"
 & $cadex bom examples/fixture.json inspection_fixture
 & $cadex export examples/fixture.json inspection_fixture out/fixture.html
 & $cadex package examples/fixture.json out/fixture-package
+& $cadex verify-package out/fixture-package --manufacturing
 ```
 
 Run `cadex view examples/fixture.json` to open the inspection fixture in the interactive 3D viewer. Orbit, pan, zoom, switch between shaded and wireframe views, or isolate an occurrence. Overall dimensions follow the visible model. Open **Dimensions** to show a drawing sheet on the 3D model, measure between points, check a diameter or inspect the spacing between parallel faces. An agent can read a surface pick at `/selection` and resolve it with `cadex surface`. The view refreshes as the project changes. Exported and packaged HTML views also support offline measurement. `cadex capture` produces a shaded or wireframe PNG directly from the model. [Viewer and capture guide](docs/viewer.md)
 
 The package contains located STEP solids, PDF, SVG and DXF drawing sheets, assembly BOMs, the editable project, design-check results and SHA-256 hashes. Eligible formed parts also receive a full-size flat DXF and bend schedule. Assemblies of structural tube receive cut lists. A sheet DXF uses paper millimetres at the drawing scale. Use the flat DXF for the developed blank. Choose a new output directory for each package revision. Each STEP export goes through a read-back check of topology, solid count, volume and bounds.
+
+Use `verify-package` on a received package to check its source revision and output hashes. Add `--manufacturing` to compare its drawings, BOMs, flats and tube cut schedules with the installed parts. [Verification guide](docs/verification.md)
 
 ## Revise a part from the CLI
 
