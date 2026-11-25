@@ -315,6 +315,12 @@ impl View {
             self.paper_center[1] - (world[1] - self.model_center[1]) * self.scale,
         ]
     }
+    fn model_point(&self, paper: Point) -> Point {
+        [
+            self.model_center[0] + (paper[0] - self.paper_center[0]) / self.scale,
+            self.model_center[1] - (paper[1] - self.paper_center[1]) / self.scale,
+        ]
+    }
     fn snap(&self, target: Point) -> Result<Point> {
         let mut nearest = None;
         let mut error = f64::INFINITY;
@@ -336,15 +342,19 @@ impl View {
                 }
             }
         }
+        let nearest =
+            nearest.ok_or_else(|| format!("{} view has no selectable geometry", self.name))?;
         if error > 0.025 {
             return Err(format!(
-                "{} view anchor {:?} misses projected geometry by {} mm",
+                "{} view anchor {:?} misses projected geometry by {} mm (nearest [{}, {}] mm, snap tolerance 0.025 mm)",
                 self.name,
                 target,
-                num(error)
+                num(error),
+                num(nearest[0]),
+                num(nearest[1])
             ));
         }
-        nearest.ok_or_else(|| "View has no selectable geometry".into())
+        Ok(nearest)
     }
     fn geometry(&self, sheet: &mut Sheet, hidden_lines: bool) -> Result<()> {
         for hidden in [true, false] {
@@ -390,7 +400,7 @@ fn custom_annotations(
         let items = value
             .as_array()
             .ok_or_else(|| format!("drawing.{name} must be an array"))?;
-        for item in items {
+        for (index, item) in items.iter().enumerate() {
             let start = sheet.marks.len();
             let view_name = field(item, "view", "top")?;
             let view = views
@@ -398,14 +408,19 @@ fn custom_annotations(
                 .find(|v| v.name == view_name)
                 .ok_or_else(|| format!("Unknown view {view_name}"))?;
             let [left, top, right, bottom] = view.zone;
+            let snap = |field: &str| {
+                point(item, field)
+                    .and_then(|p| view.snap(p))
+                    .map_err(|error| format!("{name}[{index}].{field}: {error}"))
+            };
             if name == "dimensions" {
                 let axis = match field(item, "axis", "x")? {
                     "x" => 0,
                     "y" => 1,
                     _ => return Err("Drawing dimension axis must be x or y in its view".into()),
                 };
-                let a = view.snap(point(item, "from")?)?;
-                let b = view.snap(point(item, "to")?)?;
+                let a = snap("from")?;
+                let b = snap("to")?;
                 let length = (a[axis] - b[axis]).abs();
                 if length <= 1e-7 {
                     return Err("Drawing dimension has zero length".into());
@@ -425,7 +440,19 @@ fn custom_annotations(
                     (left + 2. + approx_width(&label, 3.), right - 2.)
                 };
                 if !(min..=max).contains(&line_at) {
-                    return Err(format!("{view_name} dimension falls outside its view"));
+                    if min > max {
+                        return Err(format!(
+                            "{name}[{index}]: dimension label is too wide for the {view_name} view"
+                        ));
+                    }
+                    let a = view.model_point([min, min])[1 - axis];
+                    let b = view.model_point([max, max])[1 - axis];
+                    return Err(format!(
+                        "{name}[{index}].at: {view_name} dimension falls outside its view at {} mm. Allowed range {} to {} mm at this scale",
+                        num(at),
+                        num(a.min(b)),
+                        num(a.max(b))
+                    ));
                 }
                 sheet.dimension(view.point(a), view.point(b), axis, line_at, &label);
                 sheet.record_dimension(
@@ -530,7 +557,7 @@ fn custom_annotations(
                     (target, label)
                 } else {
                     (
-                        view.point(view.snap(point(item, "anchor")?)?),
+                        view.point(snap("anchor")?),
                         field(item, "text", "")?.to_owned(),
                     )
                 };

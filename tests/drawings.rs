@@ -56,6 +56,42 @@ fn measured_shifted_plate_produces_scaled_pdf_and_svg() {
 }
 
 #[test]
+fn invalid_dimension_reports_editable_model_coordinates() {
+    let shape = drilled_plate();
+    let mut sheet = spec();
+    sheet["dimensions"][0]["from"] = json!([19.5, 7.0]);
+    let error = cadex::drawings::render(&shape, &sheet).err().unwrap();
+    assert!(
+        error.contains("dimensions[0].from") && error.contains("nearest [20, 7]"),
+        "{error}"
+    );
+    assert!(error.contains("snap tolerance 0.025 mm"), "{error}");
+    sheet["dimensions"][0]["from"] = json!([20., 7.]);
+    for (axis, to) in [("x", [120., 7.]), ("y", [20., 15.])] {
+        sheet["dimensions"][0]["axis"] = json!(axis);
+        sheet["dimensions"][0]["to"] = json!(to);
+        sheet["dimensions"][0]["at"] = json!(9999.);
+        let error = cadex::drawings::render(&shape, &sheet).err().unwrap();
+        assert!(
+            error.contains("dimensions[0].at") && error.contains("9999 mm"),
+            "{error}"
+        );
+        let (_, range) = error.split_once("Allowed range ").expect("repair range");
+        let (lo, rest) = range.split_once(" to ").unwrap();
+        let (hi, _) = rest.split_once(" mm").unwrap();
+        let (lo, hi) = (lo.parse::<f64>().unwrap(), hi.parse::<f64>().unwrap());
+        assert!(lo < hi);
+        for at in [lo + 0.01, hi - 0.01] {
+            sheet["dimensions"][0]["at"] = json!(at);
+            assert!(
+                cadex::drawings::render(&shape, &sheet).is_ok(),
+                "{axis} at {at}"
+            );
+        }
+    }
+}
+
+#[test]
 fn validation_preserves_existing_sheet() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("plate.svg");

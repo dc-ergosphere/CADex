@@ -25,6 +25,8 @@ cadex export examples/fixture.json installation_sheet installation.svg
 
 The sheet uses third-angle projection. Model coordinates in the top, front and right views are respectively [X,Y], [X,Z] and [Y,Z]. The second model coordinate points up. Leader `offset_mm` and angular `radius_mm` are paper distances. A positive second component of a leader offset moves the label down the page. A number in a drawing can be driven by a parameter with `{"expr":"width-margin"}`.
 
+If an anchor misses, the diagnostic gives the nearest projected point in model millimetres and its distance from the requested point. Linear dimension and callout diagnostics identify the array index and coordinate field. An out-of-view linear dimension reports the legal model-coordinate range for its `at` field at the current scale. Inspect the indicated feature before revising an anchor.
+
 ## Dimensions and leaders
 
 The following excerpts are fields within a drawing definition. The points must suit the drawing's model.

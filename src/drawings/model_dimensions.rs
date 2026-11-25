@@ -41,8 +41,9 @@ impl Sheet {
         let depth = cut.map_or(outer, |(_, at)| at);
         let position = |p: Point| {
             let mut xyz = [0.; 3];
-            xyz[u] = view.model_center[0] + (p[0] - view.paper_center[0]) / view.scale;
-            xyz[v] = view.model_center[1] - (p[1] - view.paper_center[1]) / view.scale;
+            let uv = view.model_point(p);
+            xyz[u] = uv[0];
+            xyz[v] = uv[1];
             xyz[n] = depth;
             xyz
         };
