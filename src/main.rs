@@ -133,6 +133,21 @@ enum Command {
         #[arg(long, default_value_t = 0.01)]
         chord_tolerance: f64,
     },
+    /// Measure the union of solid interiors cut by a world plane, optionally writing a 1:1 DXF.
+    Section {
+        project: PathBuf,
+        object: String,
+        #[arg(long, num_args = 3, allow_hyphen_values = true, required = true)]
+        point: Vec<f64>,
+        #[arg(long, num_args = 3, allow_hyphen_values = true, required = true)]
+        normal: Vec<f64>,
+        #[arg(long, num_args = 3, allow_hyphen_values = true)]
+        x_axis: Option<Vec<f64>>,
+        #[arg(long, default_value_t = 0.01)]
+        chord_tolerance: f64,
+        #[arg(long)]
+        dxf: Option<PathBuf>,
+    },
     /// Probe material at a point, in project millimetres.
     Probe {
         project: PathBuf,
@@ -238,6 +253,11 @@ enum Command {
 }
 fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
+}
+fn triple(values: Vec<f64>) -> Result<[f64; 3]> {
+    values
+        .try_into()
+        .map_err(|_| anyhow::anyhow!("Expected three coordinates"))
 }
 fn parent(p: &Path) -> &Path {
     p.parent()
@@ -613,6 +633,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | Probe { project, .. }
         | Flat { project, .. }
         | Profile { project, .. }
+        | Section { project, .. }
         | Tree { project, .. }
         | Mass { project, .. }
         | CutList { project, .. }
@@ -750,11 +771,6 @@ fn execute(cmd: Command) -> Result<Value> {
                     "Output would overwrite project"
                 );
             }
-            fn triple(values: Vec<f64>) -> Result<[f64; 3]> {
-                values
-                    .try_into()
-                    .map_err(|_| anyhow::anyhow!("Expected three coordinates"))
-            }
             fs::create_dir_all(parent(&output))?;
             let mut file = NamedTempFile::new_in(parent(&output))?;
             let report = cadex::profile::write(
@@ -767,6 +783,53 @@ fn execute(cmd: Command) -> Result<Value> {
             )?;
             file.persist(&output)?;
             Ok(json!({"output":output,"id":object,"revision":rev,"profile":report}))
+        }
+        Section {
+            project,
+            object,
+            point,
+            normal,
+            x_axis,
+            chord_tolerance,
+            dxf,
+        } => {
+            let point = triple(point)?;
+            let normal = triple(normal)?;
+            let x_axis = x_axis.map(triple).transpose()?;
+            let mut data = Vec::new();
+            if let Some(path) = &dxf {
+                ensure!(
+                    path.extension()
+                        .and_then(|s| s.to_str())
+                        .is_some_and(|s| s.eq_ignore_ascii_case("dxf")),
+                    "Section output must have a .dxf extension"
+                );
+                if let Ok(existing) = path.canonicalize() {
+                    ensure!(
+                        existing != project.canonicalize()?,
+                        "Output would overwrite project"
+                    );
+                }
+            }
+            let writer = dxf.as_ref().map(|_| &mut data as &mut dyn Write);
+            let mut report = cadex::section::inspect(
+                &m,
+                &object,
+                point,
+                normal,
+                x_axis,
+                chord_tolerance,
+                writer,
+            )?;
+            if let Some(path) = dxf {
+                fs::create_dir_all(parent(&path))?;
+                let mut file = NamedTempFile::new_in(parent(&path))?;
+                file.write_all(&data)?;
+                file.persist(&path)?;
+                report["output"] = json!(path);
+            }
+            report["revision"] = json!(rev);
+            Ok(report)
         }
         Flat {
             project,

@@ -17,6 +17,8 @@ For a new design, `cadex init PROJECT` creates the file. Put the edit operations
 
 Choose a check that tests the design intent. For example, a hole revision can be checked against the measured cylindrical faces, a fit against occurrence-to-occurrence `clearance`, and a mechanism against `sweep` at the relevant poses. A sampled motion result applies to the reported poses. A clicked point from the live viewer can be resolved against the current solid using `surface` and its occurrence path.
 
+Use `cadex section PROJECT OBJECT --point X Y Z --normal NX NY NZ --dxf section.dxf` to measure material on an arbitrary plane through the installed geometry. Its union area removes overlapping material, and each occurrence has a separate contact classification. See `cadex guide inspection` for the plane frame, hole loops and curve accuracy.
+
 For a minimum gap through the travel of one physical slider, use a named `travel_clearance_mm` check and inspect its outcome with `cadex check-report PROJECT ID`. Read `guide assemblies` for the supported motion, evaluation budget and witness points. Failed previews return the proposed requirement evidence in the JSON envelope's `check` field.
 
 Inspect installed journal and housing alignment with `cadex axes`. Pick the actual cylindrical faces in each part's local coordinates. For coaxiality, check both `axis_angle_deg` and `axis_offset_mm`. The inspection guide defines the station offset for tilted axes and shows how to keep witness points tied to the model dimensions.

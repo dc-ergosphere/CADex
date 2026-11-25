@@ -102,3 +102,19 @@ For matched parts, CADex hashes the native B-rep serialization before rendering.
 The length threshold is 0.000001 mm for each bound and for the magnitude of an occurrence’s translation. The rotation threshold is 0.0000001°. Area and volume use an absolute allowance of 0.000001 mm² or mm³ plus 0.000000001 times the larger measured magnitude. A matching set of measurements establishes agreement at those thresholds. The report includes the thresholds and distinguishes measured geometry from equality of the serialized B-reps.
 
 Unchanged entries are omitted from the change maps. Source hashes can differ solely because of whitespace or declaration order. Both revisions use the same CADex build when comparing geometry and SVG content.
+
+## Sections through installed solids
+
+Place a plane by a world-space point in mm and a nonzero normal. A selected part uses its definition coordinates. An assembly uses its installed coordinates and reports every leaf occurrence and zero-based solid index, including solids the plane misses.
+
+```sh
+cadex section examples/conveyor.json conveyor --point 0 -9 0 --normal 0 1 0 --x-axis 1 0 0 --dxf pedestal-section.dxf
+```
+
+The result gives a right-handed orthonormal frame. Its origin is the nearest point on the plane to world zero. By default its U axis follows world +X projected onto the plane, or +Y when the absolute X component of the unit normal reaches 0.95. Supply `--x-axis` to choose a different direction. Its projection must be nonzero. V is normal crossed with U. Convert a reported UV point to world coordinates with `origin_mm + u * x_axis + v * y_axis`. Moving the input point along the same plane preserves this coordinate system.
+
+The Open CASCADE intersection uses each solid's interior. A cut reports `area_mm2`, a list of planar regions with centroids in UV, and closed outer and hole loops with their bounded areas and perimeters. Each region's material area subtracts its holes. `coplanar_boundary` identifies a solid face lying on the plane and gives its area separately. `cut_and_coplanar` covers steps where part of a section is exposed surface. `touching` marks a line or point contact and `empty` a miss. Numerical contact classification uses the native kernel's geometric tolerances. A plane exactly on the interface between two touching solids counts neither mating end face as cut material. Offset the plane into either solid to inspect its section.
+
+`sum_occurrence_area_mm2` adds the individual material cuts. `union.area_mm2` combines those planar regions, counting each occupied point once. `overlap_area_mm2` is their difference, so a triple-covered patch contributes twice its area. The optional DXF contains only the union boundary in the reported UV frame on layer `CUT`, at 1:1 in mm. A miss produces an empty drawing. Lines, trimmed circular arcs (polyline bulges) and full circles retain their native geometry. Ellipses, splines and other curves use chords for the DXF and JSON polyline, with target deflection `--chord-tolerance` in mm (default 0.01, minimum 0.0000001). `linearized_edges` counts the affected native edges. Use `area_mm2` for native area and `dxf_area_mm2` for the area enclosed by the exported curves.
+
+In the shipped 100 mm conveyor, the example plane cuts both left bearing pedestals 4 mm into their counterbores. Each material section is 1,056.247840 mm², from a 52 × 6 mm foot and a 34 × 40 mm upright less a Ø28 mm seat. The two vertical clamp bores miss this plane. The assembly's section combines 20 contributing solids into seven material regions with nine boundary loops.

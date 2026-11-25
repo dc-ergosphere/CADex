@@ -1,4 +1,5 @@
 // Safe C boundary to OCCT checks absent from cadrum's public Rust API.
+#include "bridge.hxx"
 #include <BOPAlgo_ArgumentAnalyzer.hxx>
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
@@ -8,52 +9,12 @@
 #include <BRepGProp.hxx>
 #include <GProp_GProps.hxx>
 #include <BinTools.hxx>
-#include <Standard_Failure.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Solid.hxx>
 #include <algorithm>
-#include <cstdio>
 #include <cmath>
-#include <exception>
-#include <sstream>
-#include <stdexcept>
-#include <string>
 #include "step_trim.hxx"
-
-namespace {
-template<typename Op>
-bool run_occt(char* message, std::size_t capacity, Op op) noexcept {
-    const auto report = [&](const char* reason) {
-        std::snprintf(message, capacity, "%s", reason ? reason : "OCCT geometry failure");
-        return false;
-    };
-    try {
-        op();
-        return true;
-    } catch (const Standard_Failure& e) {
-        return report(e.GetMessageString());
-    } catch (const std::exception& e) {
-        return report(e.what());
-    } catch (...) {
-        return report("Unknown OCCT exception");
-    }
-}
-
-TopoDS_Solid read_solid(const unsigned char* bytes, std::size_t length) {
-    std::istringstream input(std::string(reinterpret_cast<const char*>(bytes), length),
-                             std::ios::in | std::ios::binary);
-    TopoDS_Shape shape;
-    BinTools::Read(shape, input);
-    if (shape.IsNull()) throw std::runtime_error("Empty B-rep");
-    TopExp_Explorer solids(shape, TopAbs_SOLID);
-    if (!solids.More()) throw std::runtime_error("B-rep has no solid");
-    const TopoDS_Solid solid = TopoDS::Solid(solids.Current());
-    solids.Next();
-    if (solids.More()) throw std::runtime_error("Part contains multiple solids");
-    return solid;
-}
-}
 
 extern "C" bool cadex_step_trim_copy(const unsigned char* bytes, std::size_t length,
                                     void* output, void (*append)(void*, const char*, std::size_t),
