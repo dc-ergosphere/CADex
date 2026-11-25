@@ -88,16 +88,10 @@ pub fn prepare(project: &Project, model: &Model, spec: &Value) -> Result<(Shape,
         return Ok((model.shape(target)?.clone(), sheet));
     }
     let leaves = model.leaves(target)?;
+    let order = crate::purchasing::Order::for_object(model, target)?;
     let mut rows = Vec::new();
     let mut items = BTreeMap::new();
-    for (i, row) in model
-        .bom(target)?
-        .as_array()
-        .context("Expected part totals")?
-        .iter()
-        .enumerate()
-    {
-        let reference = row["ref"].as_str().context("Missing part reference")?;
+    for (i, (&reference, quantity)) in order.quantities.iter().enumerate() {
         let (number, description) = if let Some(purchase) = model.purchases().get(reference) {
             (
                 purchase.part_number.as_str(),
@@ -116,11 +110,9 @@ pub fn prepare(project: &Project, model: &Model, spec: &Value) -> Result<(Shape,
             )
         };
         let item = i + 1;
-        items.insert(reference.to_string(), item);
-        rows.push(
-            json!({"item":item,"ref":reference,"quantity":row["quantity"],
-            "number":number,"description":description}),
-        );
+        items.insert(reference, item);
+        rows.push(json!({"item":item,"ref":reference,"quantity":quantity,
+            "number":number,"description":description}));
     }
     if table {
         sheet["parts_list"] = json!(rows)
@@ -197,7 +189,8 @@ pub fn prepare(project: &Project, model: &Model, spec: &Value) -> Result<(Shape,
                 bubble.view
             );
             let anchor = coordinates(&bubble.view, placed)?.truncate().to_array();
-            labels.push(json!({"item":items[*reference],"view":bubble.view,"anchor":anchor,"offset_mm":bubble.offset_mm}));
+            let ordered_ref = order.reference_at(&bubble.path)?;
+            labels.push(json!({"item":items[ordered_ref],"view":bubble.view,"anchor":anchor,"offset_mm":bubble.offset_mm}));
         }
         sheet["balloons"] = json!(labels);
     }

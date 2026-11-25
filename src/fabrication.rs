@@ -9,7 +9,6 @@ use anyhow::{Context, Result, ensure};
 use cadrum::{DVec3, Edge, Solid};
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
     fs::File,
     io::{BufWriter, Write},
     path::Path,
@@ -148,16 +147,8 @@ pub fn tube_member(feature: &Value, params: &Value) -> Result<Solid> {
 /// Count model occurrences by part mark. Each row describes the original
 /// saw blank, including material subsequently removed by machining features.
 pub fn cut_list(p: &Project, model: &Model, id: &str) -> Result<Value> {
-    let mut counts = BTreeMap::new();
-    if p.parts.iter().any(|s| s["id"] == id) {
-        counts.insert(id, 1usize);
-    } else {
-        for leaf in model.leaves(id)? {
-            *counts.entry(&leaf.reference).or_insert(0) += 1;
-        }
-    }
     let mut rows = Vec::new();
-    for (id, qty) in counts {
+    for (id, qty) in crate::purchasing::Order::for_object(model, id)?.quantities {
         if model.purchases().contains_key(id) {
             continue;
         }

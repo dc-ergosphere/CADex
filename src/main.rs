@@ -9,7 +9,7 @@ use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
@@ -190,8 +190,14 @@ enum Command {
         first: String,
         second: String,
     },
-    /// List assembly leaf quantities or the ordering identity of one purchased part.
-    Bom { project: PathBuf, object: String },
+    /// Count orderable components or inspect the individual physical leaves.
+    Bom {
+        project: PathBuf,
+        object: String,
+        /// Count every geometric part occurrence inside supplier assemblies.
+        #[arg(long)]
+        physical: bool,
+    },
     /// Compute actual overlapping volumes in an assembly.
     Interference { project: PathBuf, assembly: String },
     /// Write an object (.step, .glb, .stl, .html) or drawing (.pdf, .svg).
@@ -319,9 +325,15 @@ fn package(
     out: &Path,
 ) -> Result<Value> {
     ensure!(!out.try_exists()?, "Choose a new package directory");
+    let vendor_internals = cadex::design_tree::vendor_internal_definitions(p, m)?;
+    let all_parts_purchased = p.parts.iter().all(|part| {
+        part["id"]
+            .as_str()
+            .is_some_and(|id| m.purchases().contains_key(id) || vendor_internals.contains(id))
+    });
     ensure!(
-        !p.parts.is_empty() && (!p.drawings.is_empty() || m.purchases().len() == p.parts.len()),
-        "A package requires parts and drawings unless every part has a purchase specification"
+        !p.parts.is_empty() && (!p.drawings.is_empty() || all_parts_purchased),
+        "A package requires parts and drawings unless every part is purchased or included in a purchased assembly"
     );
     let validation = json!({"objects":m.ids(),"checks":m.checks(p)?,"drawings":p.drawings.len()});
     fs::create_dir_all(parent(out))?;
@@ -334,19 +346,19 @@ fn package(
         export(p, m, id, &dir.join("models").join(format!("{id}.step")))?;
     }
     let mut views = BTreeMap::new();
-    let mut bom_subjects = Vec::new();
+    let mut bom_subjects = BTreeSet::new();
     for id in cadex::design_tree::roots(p)? {
         let relative = format!("views/{id}.html");
         cadex::viewer::write_project(p, m, id, &dir.join(&relative))?;
         views.insert(id, relative);
         if m.purchases().contains_key(id) {
-            bom_subjects.push(id);
+            bom_subjects.insert(id);
         }
     }
     let mut flat_patterns = BTreeMap::new();
     for part in &p.parts {
         let part_id = project::id(part)?;
-        if m.purchases().contains_key(part_id) {
+        if m.purchases().contains_key(part_id) || vendor_internals.contains(part_id) {
             continue;
         }
         let Some(feature) = part["features"]
@@ -389,12 +401,15 @@ fn package(
     }
     for a in &p.assemblies {
         let id = project::id(a)?;
+        if vendor_internals.contains(id) {
+            continue;
+        }
         let cuts = cadex::fabrication::cut_list(p, m, id)?;
         if cuts.as_array().is_some_and(|v| !v.is_empty()) {
             fs::create_dir_all(dir.join("cuts"))?;
             cadex::fabrication::write_cut_list(&cuts, &dir.join("cuts").join(format!("{id}.csv")))?;
         }
-        bom_subjects.push(id);
+        bom_subjects.insert(id);
     }
     for id in bom_subjects {
         cadex::purchasing::write_bom_csv(
@@ -433,8 +448,23 @@ fn package(
         })
         .collect();
     let mut manifest = json!({"cadex_version":env!("CARGO_PKG_VERSION"),"source_revision":revision,"validation":validation,"drawing_coverage":sheets,"views":views,"flat_patterns":flat_patterns,"sha256":files});
-    if !m.purchases().is_empty() {
-        manifest["purchased_parts"] = json!(m.purchases());
+    for (key, definitions) in [
+        ("purchased_parts", &p.parts),
+        ("purchased_assemblies", &p.assemblies),
+    ] {
+        let entries: BTreeMap<_, _> = definitions
+            .iter()
+            .filter_map(|spec| {
+                let id = spec["id"].as_str()?;
+                Some((id, m.purchases().get(id)?))
+            })
+            .collect();
+        if !entries.is_empty() {
+            manifest[key] = json!(entries);
+        }
+    }
+    if !vendor_internals.is_empty() {
+        manifest["vendor_internal_definitions"] = json!(vendor_internals);
     }
     fs::write(
         dir.join("manifest.json"),
@@ -760,7 +790,15 @@ fn execute(cmd: Command) -> Result<Value> {
             second,
             ..
         } => cadex::inspection::clearance(&m, &assembly, &first, &second),
-        Bom { object, .. } => m.bom(&object),
+        Bom {
+            object, physical, ..
+        } => {
+            if physical {
+                m.physical_bom(&object)
+            } else {
+                m.bom(&object)
+            }
+        }
         Interference { assembly, .. } => m.clashes(&assembly),
         Export {
             id,

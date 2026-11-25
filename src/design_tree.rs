@@ -65,6 +65,7 @@ pub fn catalog() -> Value {
         "format":AUTHORING.format,
         "example_project":AUTHORING.example_project,
         "part_metadata":AUTHORING.part_metadata,
+        "assembly_metadata":{"purchase":AUTHORING.part_metadata["purchase"]},
         "feature_contexts":AUTHORING.feature_contexts,
         "edits":operations(&AUTHORING.edits, &["op"]),
         "features":operations(&AUTHORING.features, &["id","op"])
@@ -80,15 +81,37 @@ struct Definition<'a> {
 /// Top-level designs that can be opened individually in a manufacturing package.
 pub fn roots(p: &Project) -> Result<Vec<&str>> {
     let definitions = definitions(p)?;
+    Ok(root_ids(&definitions))
+}
+
+fn root_ids<'a>(definitions: &BTreeMap<&'a str, Definition<'a>>) -> Vec<&'a str> {
     let inputs: BTreeSet<_> = definitions
         .values()
         .flat_map(|d| d.dependencies.iter().copied())
         .collect();
-    Ok(definitions
+    definitions
         .keys()
         .copied()
         .filter(|id| !inputs.contains(id))
-        .collect())
+        .collect()
+}
+
+/// Definitions used only behind a purchased assembly boundary retain their models
+/// while fabrication schedules and flattened purchasing lists omit their internals.
+pub fn vendor_internal_definitions<'a>(p: &'a Project, model: &Model) -> Result<BTreeSet<&'a str>> {
+    if !p.assemblies.iter().any(|s| s.get("purchase").is_some()) {
+        return Ok(BTreeSet::new());
+    }
+    let definitions = definitions(p)?;
+    let mut internal: BTreeSet<_> = definitions.keys().copied().collect();
+    let mut pending = root_ids(&definitions);
+    while let Some(id) = pending.pop() {
+        let definition = &definitions[id];
+        if internal.remove(id) && !(definition.assembly && model.purchases().contains_key(id)) {
+            pending.extend(&definition.dependencies);
+        }
+    }
+    Ok(internal)
 }
 
 fn definitions(p: &Project) -> Result<BTreeMap<&str, Definition<'_>>> {
@@ -232,7 +255,7 @@ pub fn tree(p: &Project, model: &Model, selected: Option<&str>) -> Result<Value>
             "dependencies":def.dependencies, "used_by":parents.get(name).cloned().unwrap_or_default(),
             "impact":{"objects":consumers, "drawings":affected(&p.drawings,name,&consumers)?, "checks":affected(&p.checks,name,&consumers)?}
         });
-        for field in ["step_product_name", "step_import"] {
+        for field in ["step_product_name", "step_import", "purchase"] {
             if let Some(value) = spec.get(field) {
                 row[field] = value.clone();
             }
@@ -245,7 +268,7 @@ pub fn tree(p: &Project, model: &Model, selected: Option<&str>) -> Result<Value>
             row["bom"] = model.bom(name)?;
         } else {
             row["features"] = Value::Array(feature_history(&spec));
-            for field in ["material_id", "source", "purchase"] {
+            for field in ["material_id", "source"] {
                 if let Some(value) = spec.get(field) {
                     row[field] = value.clone();
                 }

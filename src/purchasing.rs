@@ -1,9 +1,12 @@
-//! External ordering identities for geometrically defined parts.
-use crate::project::id;
+//! External ordering identities and the assembly boundaries used for procurement.
+use crate::project::{Model, id};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::io::{BufWriter, Write};
+use std::{
+    collections::BTreeMap,
+    io::{BufWriter, Write},
+};
 use uriparse::{Scheme, URI};
 
 #[derive(Deserialize, Serialize)]
@@ -17,47 +20,92 @@ pub struct Purchase {
 }
 
 impl Purchase {
-    pub(crate) fn from_part(part: &Value) -> Result<Option<Self>> {
-        let Some(metadata) = part.get("purchase") else {
+    pub(crate) fn from_definition(definition: &Value) -> Result<Option<Self>> {
+        let Some(metadata) = definition.get("purchase") else {
             return Ok(None);
         };
-        let name = id(part)?;
-        ensure!(
-            metadata.is_object(),
-            "Part {name}.purchase must be an object"
-        );
+        let name = id(definition)?;
+        ensure!(metadata.is_object(), "{name}.purchase must be an object");
         ensure!(
             metadata.get("source_url").is_none_or(Value::is_string),
-            "Part {name}.purchase.source_url must be a string"
+            "{name}.purchase.source_url must be a string"
         );
         for field in ["manufacturer", "part_number", "description"] {
             let text = metadata[field].as_str().with_context(|| {
-                format!("Part {name}.purchase.{field} is required and must be a string")
+                format!("{name}.purchase.{field} is required and must be a string")
             })?;
             ensure!(
                 !text.trim().is_empty(),
-                "Part {name}.purchase.{field} must contain text"
+                "{name}.purchase.{field} must contain text"
             );
             ensure!(
                 text.chars().all(|c| !c.is_control()
                     || (field == "description" && matches!(c, '\r' | '\n' | '\t'))),
-                "Part {name}.purchase.{field} contains an invalid control character"
+                "{name}.purchase.{field} contains an invalid control character"
             );
         }
-        let purchase: Self = serde_json::from_value(metadata.clone())
-            .with_context(|| format!("Part {name}.purchase"))?;
+        let purchase: Self =
+            serde_json::from_value(metadata.clone()).with_context(|| format!("{name}.purchase"))?;
         if let Some(source) = &purchase.source_url {
             let url = URI::try_from(source.as_str())
-                .with_context(|| format!("Invalid Part {name}.purchase.source_url"))?;
+                .with_context(|| format!("Invalid {name}.purchase.source_url"))?;
             ensure!(
                 matches!(url.scheme(), Scheme::HTTP | Scheme::HTTPS)
                     && url
                         .authority()
                         .is_some_and(|a| !a.host().to_string().is_empty()),
-                "Part {name}.purchase.source_url must be an absolute HTTP or HTTPS URL with a host"
+                "{name}.purchase.source_url must be an absolute HTTP or HTTPS URL with a host"
             );
         }
         Ok(Some(purchase))
+    }
+}
+
+/// A procurement item can enclose several physical leaves at a single installation path.
+pub(crate) struct Order<'a> {
+    pub quantities: BTreeMap<&'a str, usize>,
+    references: BTreeMap<String, &'a str>,
+}
+
+impl<'a> Order<'a> {
+    pub fn for_object(model: &'a Model, root: &'a str) -> Result<Self> {
+        let mut quantities = BTreeMap::new();
+        let mut references = BTreeMap::new();
+        let mut pending = vec![(String::new(), root)];
+        while let Some((path, name)) = pending.pop() {
+            let children = model.children(name)?;
+            if children.is_empty() || model.purchases().contains_key(name) {
+                *quantities.entry(name).or_default() += 1;
+                references.insert(path, name);
+            } else {
+                for child in children {
+                    let child_path = if path.is_empty() {
+                        child.path.clone()
+                    } else {
+                        format!("{path}/{}", child.path)
+                    };
+                    pending.push((child_path, child.reference.as_str()));
+                }
+            }
+        }
+        Ok(Self {
+            quantities,
+            references,
+        })
+    }
+
+    pub fn reference_at(&self, leaf_path: &str) -> Result<&str> {
+        let mut path = leaf_path;
+        loop {
+            if let Some(reference) = self.references.get(path) {
+                return Ok(reference);
+            }
+            ensure!(
+                !path.is_empty(),
+                "No procurement item contains occurrence {leaf_path}"
+            );
+            path = path.rsplit_once('/').map_or("", |(parent, _)| parent);
+        }
     }
 }
 
