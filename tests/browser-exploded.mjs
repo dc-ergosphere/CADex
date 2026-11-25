@@ -117,6 +117,18 @@ export async function explodedOffline({
         return {drawing:shown.drawing,value:shown.value,installed:atRest.value,witness_shift:sub(shown.labelPoint,atRest.labelPoint)};})()`);
     assert.equal(dimension.value, dimension.installed);
     assert.deepEqual(dimension.witness_shift, [0, 0, -6.5]);
+    const dimensionUrl = await evaluate("currentViewUrl()");
+    const shared = new URLSearchParams(new URL(dimensionUrl).hash.slice(1));
+    assert.equal(shared.get("drawing"), "pin_sheet");
+    assert.equal(shared.get("drawingOccurrence"), "pin_L");
+    assert.ok(shared.has("explode"));
+    await navigate(url + "#drawing=pin_sheet&drawingOccurrence=missing");
+    assert.equal(await evaluate("visibleDrawingRows.length"), 0);
+    assert.equal(await evaluate("el('dimension-link-status').hidden"), false);
+    await navigate(dimensionUrl);
+    assert.equal(await evaluate("el('dimension-occurrence').value"), "pin_L");
+    assert.equal(await evaluate("el('dimensions-panel').hidden"), false);
+    assert.ok(await evaluate("visibleDrawingRows.length > 0"));
     await select("#dimension-sheet", "");
     await click("#dimensions-close");
     await navigate(url + "#explode=lift_disc&scope=upper&separation=50");

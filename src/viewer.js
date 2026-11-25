@@ -195,6 +195,7 @@ window.addEventListener("hashchange", (event) => {
     applyExplodeLink(previous);
     if (previous.has("section") && !new URLSearchParams(location.hash.slice(1)).has("section")) setCut(NaN);
     else applySectionLink();
+    applyDimensionLink(previous);
 });
 function notice() {
     const n = el("notice");
@@ -870,8 +871,53 @@ function updateDrawingChoices(prefer) {
     el("dimension-instance-field").hidden = !sheet || (sheet.size <= 1 && visible.length > 0);
     if (sheet && visible.length === 0) input.append(option("No visible occurrences", ""));
     input.disabled = visible.length < 2;
+    el("dimension-link").disabled = !visible.length;
+    el("dimension-link-status").hidden = true;
     visibleDrawingRows = (sheet?.get(input.value) ?? []).filter(ownersVisible).map(displayDrawing).filter(Boolean);
     schedule();
+}
+function dimensionLinkStatus(message) {
+    const status = el("dimension-link-status");
+    status.textContent = message;
+    status.hidden = false;
+}
+function applyDimensionLink(previous) {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const menu = el("dimension-sheet");
+    if (!params.has("drawing")) {
+        if (previous?.has("drawing")) {
+            menu.value = "";
+            el("dimension-overall").checked = true;
+            updateDrawingChoices();
+            fit();
+        }
+        return;
+    }
+    const id = params.get("drawing"), path = params.get("drawingOccurrence");
+    const sheet = drawingSheets.get(id);
+    const available = sheet && (path === null || sheet.get(path)?.some(ownersVisible));
+    menu.value = available ? id : "";
+    el("dimension-overall").checked = params.get("overall") !== "0";
+    updateDrawingChoices(path ?? undefined);
+    if (!available) dimensionLinkStatus("The linked drawing or occurrence is unavailable in this model.");
+    dimensionsPanel(true);
+    fit();
+}
+function currentViewUrl() {
+    const url = new URL(location.href), params = new URLSearchParams(url.hash.slice(1));
+    writeExplodeFragment(params);
+    if (cut) params.set("section", [["x","y","z"][cut.axis], el("section-position").value, cutSign() < 0 ? "higher" : "lower"].join(","));
+    else params.delete("section");
+    const sheet = el("dimension-sheet").value;
+    for (const key of ["drawing", "drawingOccurrence", "overall"]) params.delete(key);
+    if (sheet && !el("dimension-link").disabled) {
+        params.set("drawing", sheet);
+        const path = el("dimension-occurrence").value;
+        if (path) params.set("drawingOccurrence", path);
+        if (!el("dimension-overall").checked) params.set("overall", "0");
+    }
+    url.hash = params.toString();
+    return url.href;
 }
 function updateDimensionBounds() {
     let bounds = newBounds();
@@ -1362,12 +1408,14 @@ function live() {
     if (!data.revision) {
         applyExplodeLink();
         applySectionLink();
+        applyDimensionLink();
         el("connection").textContent = "Offline model";
         return;
     }
     if (!restore()) {
         applyExplodeLink();
         applySectionLink();
+        applyDimensionLink();
     }
     const status = el("connection"),
         dot = el("connection-dot");
@@ -1462,21 +1510,25 @@ el("section-slide").oninput = () => {
 };
 el("section-link").onclick = async () => {
     if (!cut) return;
-    const url = new URL(location.href);
-    const fragment = new URLSearchParams(url.hash.slice(1));
-    writeExplodeFragment(fragment);
-    const axis = ["x", "y", "z"][cut.axis];
-    fragment.set("section", [axis, el("section-position").value, cutSign() < 0 ? "higher" : "lower"].join(","));
-    url.hash = fragment.toString();
+    const link = currentViewUrl();
     try {
-        await navigator.clipboard.writeText(url.href);
+        await navigator.clipboard.writeText(link);
         el("section-summary").textContent = "Section link copied";
     } catch {
-        window.prompt("Copy section link", url.href);
+        window.prompt("Copy section link", link);
     }
 };
 el("section-reverse").onchange = () => setCut(cut.axis, cut.at * radius + center[cut.axis]);
 el("dimensions-close").onclick = () => dimensionsPanel(false);
+el("dimension-link").onclick = async () => {
+    const link = currentViewUrl();
+    try {
+        await navigator.clipboard.writeText(link);
+        dimensionLinkStatus("Dimension view link copied");
+    } catch {
+        window.prompt("Copy dimension view link", link);
+    }
+};
 el("dimension-overall").onchange = () => {
     if (framed) fit();
     else schedule();

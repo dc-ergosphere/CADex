@@ -248,20 +248,11 @@ function configureExploded() {
     };
     el("explode-scale").oninput = () => setExploded(activePreset, el("explode-scale").valueAsNumber);
     el("explode-link").onclick = async () => {
-        const url = new URL(location.href),
-            params = new URLSearchParams(url.hash.slice(1));
-        writeExplodeFragment(params);
-        if (cut)
-            params.set(
-                "section",
-                [["x", "y", "z"][cut.axis], el("section-position").value, cutSign() < 0 ? "higher" : "lower"].join(","),
-            );
-        else params.delete("section");
-        url.hash = params.toString();
+        const link = currentViewUrl();
         try {
-            await navigator.clipboard.writeText(url.href);
+            await navigator.clipboard.writeText(link);
         } catch {
-            window.prompt("Copy view link", url.href);
+            window.prompt("Copy view link", link);
         }
     };
 }

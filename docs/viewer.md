@@ -68,3 +68,8 @@ cadex capture fixture-service.json inspection_fixture disc-half-cut.png --explod
 ```
 
 The IF-S01 example lifts the disc 22 mm. At 50% its marked anchor moves from (50, 18.1, 18) to (50, 18.1, 29) mm. The IF-S02 preset lifts the nest and withdraws the two matched guide pins. The full exploded installation sheet combines ancestor and leaf offsets to raise the disc 34 mm. [Service drawing batch](../examples/fixture-service-views.json) · [Fixture design](../examples/fixture.json)
+
+
+## Share a drawing measurement view
+
+In **Dimensions**, select a drawing and, for a repeated part, its installed occurrence. **Copy dimension view link** includes that selection, the overall-dimension toggle and any active section or exploded arrangement. For the supplier holder, append `#drawing=UH-02&overall=0` to open its transverse-section dimensions. An assembly link can include `drawingOccurrence=station%2Fpin`. A missing sheet or occurrence opens the dimensions panel with a diagnostic. Share the exported HTML file alongside a local file link so the recipient can open the same model.
