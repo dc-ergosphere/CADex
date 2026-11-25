@@ -7,6 +7,14 @@ fn main() {
     println!("cargo:rerun-if-changed=native/bridge.hxx");
     println!("cargo:rerun-if-changed=native/step_trim.cpp");
     println!("cargo:rerun-if-changed=native/step_trim.hxx");
+    for file in [
+        "native/step_repair.cpp",
+        "native/step_repair_verify.cpp",
+        "native/step_repair_curves.cpp",
+        "native/step_repair.hxx",
+    ] {
+        println!("cargo:rerun-if-changed={file}");
+    }
     println!("cargo:rerun-if-changed={ARCHIVE}");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("occt-headers");
     let input = BufReader::new(File::open(ARCHIVE).expect("Missing pinned OCCT headers"));
@@ -28,6 +36,9 @@ fn main() {
             "native/check_solid.cpp",
             "native/section.cpp",
             "native/step_trim.cpp",
+            "native/step_repair.cpp",
+            "native/step_repair_verify.cpp",
+            "native/step_repair_curves.cpp",
         ]);
     if build.get_compiler().is_like_msvc() {
         build

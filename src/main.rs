@@ -93,11 +93,23 @@ enum Command {
     },
     /// Read analytic measurements from an independent STEP file.
     InspectStep { file: PathBuf },
+    /// Diagnose imported solids and report measured edge-on-face errors.
+    DiagnoseStep { file: PathBuf },
+    /// Write the source, checked STEP copy and evidence into a new directory.
+    RepairStep {
+        file: PathBuf,
+        output: PathBuf,
+        #[arg(long)]
+        max_deviation_mm: f64,
+    },
     /// Embed purchased or legacy STEP solids into an editable project.
     ImportStep {
         project: PathBuf,
         id: String,
         file: PathBuf,
+        /// Opt into bounded correction and embed both original and checked assets.
+        #[arg(long)]
+        repair_within_mm: Option<f64>,
     },
     /// Solve a JSON sketch and report degrees of freedom and residuals.
     SolveSketch { file: PathBuf },
@@ -620,6 +632,18 @@ fn execute(cmd: Command) -> Result<Value> {
             };
             return Ok(json!({"topic":topic, "markdown":markdown}));
         }
+        DiagnoseStep { file } => {
+            let mut diagnosis = cadex::step_repair::diagnose(&fs::read(file)?)?;
+            diagnosis["source_path"] = json!(fs::canonicalize(file)?);
+            return Ok(diagnosis);
+        }
+        RepairStep {
+            file,
+            output,
+            max_deviation_mm,
+        } => {
+            return cadex::step_repair::write_bundle(file, output, *max_deviation_mm);
+        }
         InspectStep { file } => {
             let shape = Shape(cadex::step::read_solids(&fs::read(file)?)?);
             ensure!(!shape.0.is_empty(), "No STEP solids");
@@ -673,8 +697,18 @@ fn execute(cmd: Command) -> Result<Value> {
     {
         return cadex::motion::sweep(&p, assembly, parameter, *start, *end, *steps);
     }
-    if let ImportStep { project, id, file } = cmd {
-        let imported = project::import_step(&mut p, &id, &fs::read(file)?)?;
+    if let ImportStep {
+        project,
+        id,
+        file,
+        repair_within_mm,
+    } = cmd
+    {
+        let source = fs::read(file)?;
+        let imported = match repair_within_mm {
+            Some(cap) => cadex::step_repair::import(&mut p, &id, &source, cap)?,
+            None => project::import_step(&mut p, &id, &source)?,
+        };
         validate(&p, &Model::build(&p)?)?;
         return Ok(json!({"imported":imported,"revision":save(&project,&p,Some(&rev))?}));
     }

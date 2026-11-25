@@ -395,6 +395,7 @@ impl Model {
                 model.purchases.insert(id(definition)?.to_owned(), purchase);
             }
         }
+        crate::step_repair::verify_embedded_assets(p)?;
         let mut assets = BTreeMap::<String, Vec<Solid>>::new();
         crate::parameters::resolve(
             &Default::default(),
