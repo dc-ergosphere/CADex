@@ -3,13 +3,31 @@
 mod verification;
 use crate::{assemblies::Occurrence, project::Model};
 use anyhow::{Context, Result, ensure};
+use cadrum::Solid;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write as _,
     io::Write,
+    sync::Mutex,
 };
 pub(crate) use verification::Signature;
 pub use verification::verify_roundtrip;
+
+// The OCCT STEP translator shares process-wide controller and unit state.
+// Independent transfers (including imports in different model builds) must
+// not overlap. Geometry construction and B-rep validation run outside this lock.
+static TRANSFER: Mutex<()> = Mutex::new(());
+
+/// Translate one in-memory STEP document to positioned OCCT solids.
+pub fn read_solids(mut source: &[u8]) -> Result<Vec<Solid>> {
+    let _transfer = TRANSFER.lock().unwrap_or_else(|err| err.into_inner());
+    Ok(Solid::read_step(&mut source)?)
+}
+
+pub(crate) fn write_solids(solids: &[Solid], sink: &mut Vec<u8>) -> Result<()> {
+    let _transfer = TRANSFER.lock().unwrap_or_else(|err| err.into_inner());
+    Ok(Solid::write_step(solids, sink)?)
+}
 
 #[derive(Clone, Copy)]
 struct Product {

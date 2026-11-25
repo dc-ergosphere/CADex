@@ -54,15 +54,14 @@ fn copy_with_refined_trims(solid: &Solid) -> Result<Solid> {
 }
 
 fn verify(bytes: &[u8]) -> Result<()> {
-    let mut input = bytes;
-    let solids = Solid::read_step(&mut input)?;
+    let solids = crate::step::read_solids(bytes)?;
     ensure!(solids.len() == 1, "Expected a single reopened part solid");
     integrity::validate(&solids[0])
 }
 
 pub(crate) fn write_part(solids: &[Solid]) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
-    Solid::write_step(solids, &mut bytes)?;
+    crate::step::write_solids(solids, &mut bytes)?;
     // Only these native entity types can participate in this approximation.
     // Every final exported assembly/part still goes through the whole-file verifier.
     let data = std::str::from_utf8(&bytes)?;
@@ -78,7 +77,7 @@ pub(crate) fn write_part(solids: &[Solid]) -> Result<Vec<u8>> {
             let fixed = copy_with_refined_trims(&solids[0])?;
             integrity::validate(&fixed).context("Invalid trim representation")?;
             let mut next = Vec::new();
-            Solid::write_step([&fixed], &mut next)?;
+            crate::step::write_solids(std::slice::from_ref(&fixed), &mut next)?;
             verify(&next)?;
             Ok(next)
         };

@@ -118,13 +118,16 @@ fn unstructured_multibody_product_retains_both_original_coordinates() {
     }
 }
 
-#[test]
-fn inch_placements_and_escaped_unicode_labels_survive() {
+fn inch_master() -> String {
     let inch_unit = "( CONVERSION_BASED_UNIT('INCH',#901) LENGTH_UNIT() NAMED_UNIT(#900) )";
-    let input=std::str::from_utf8(AP214).unwrap()
+    std::str::from_utf8(AP214).unwrap()
         .replace("( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )",inch_unit)
         .replace("ENDSEC;\nEND-ISO", "#900=DIMENSIONAL_EXPONENTS(1.,0.,0.,0.,0.,0.,0.);\n#901=LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(25.4),#902);\n#902=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));\nENDSEC;\nEND-ISO")
-        .replace("'Front'",r"'Face''s #2,;\X2\03A9\X0\'");
+}
+
+#[test]
+fn inch_placements_and_escaped_unicode_labels_survive() {
+    let input = inch_master().replace("'Front'", r"'Face''s #2,;\X2\03A9\X0\'");
     let mut p = project::empty();
     let result = project::import_step(&mut p, "inch", &input.into_bytes()).unwrap();
     assert_eq!(result["hierarchy"], "preserved", "{result}");
@@ -149,6 +152,39 @@ fn inch_placements_and_escaped_unicode_labels_survive() {
                 .any(|s| s.center().distance(DVec3::from_array(expected) * 25.4) < 1e-6)
         );
     }
+}
+
+#[test]
+fn concurrent_millimetre_and_inch_transfers_keep_physical_dimensions() {
+    let inch = inch_master();
+    let start = std::sync::Barrier::new(4);
+    std::thread::scope(|scope| {
+        for i in 0..4 {
+            let master = if i % 2 == 0 { inch.as_bytes() } else { AP214 };
+            let unit = if i % 2 == 0 { 25.4 } else { 1.0 };
+            let start = &start;
+            scope.spawn(move || {
+                start.wait();
+                for _ in 0..4 {
+                    let mut p = project::empty();
+                    let result = project::import_step(&mut p, "jig", master).unwrap();
+                    assert_eq!(result["hierarchy"], "preserved");
+                    let model = Model::build(&p).unwrap();
+                    let mut exchanged = Vec::new();
+                    cadex::step::write(&model, "jig", &mut exchanged).unwrap();
+                    let read = cadex::step::read_solids(exchanged.as_slice()).unwrap();
+                    assert_eq!(read.len(), 4);
+                    assert!(
+                        read.iter()
+                            .any(|s| s.center().distance(DVec3::new(14.5, 3., 11.5) * unit) < 1e-6)
+                    );
+                    for s in &read {
+                        cadex::integrity::validate(s).unwrap();
+                    }
+                }
+            });
+        }
+    });
 }
 
 #[test]

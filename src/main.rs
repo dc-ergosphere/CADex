@@ -4,7 +4,6 @@ use cadex::{
     kernel::Shape,
     project::{self, Model, Project},
 };
-use cadrum::Solid;
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -315,7 +314,7 @@ fn validate(p: &Project, m: &Model) -> Result<Value> {
 }
 fn step(model: &Model, id: &str, path: &Path) -> Result<()> {
     cadex::step::write(model, id, File::create(path)?)?;
-    let reread = Shape(Solid::read_step(&mut File::open(path)?)?);
+    let reread = Shape(cadex::step::read_solids(&fs::read(path)?)?);
     cadex::step::verify_roundtrip(model, id, &reread)
 }
 fn export(p: &Project, m: &Model, id: &str, path: &Path) -> Result<()> {
@@ -594,7 +593,7 @@ fn execute(cmd: Command) -> Result<Value> {
             return Ok(json!({"topic":topic, "markdown":markdown}));
         }
         InspectStep { file } => {
-            let shape = Shape(Solid::read_step(&mut File::open(file)?)?);
+            let shape = Shape(cadex::step::read_solids(&fs::read(file)?)?);
             ensure!(!shape.0.is_empty(), "No STEP solids");
             for solid in &shape.0 {
                 cadex::integrity::validate(solid)?;
