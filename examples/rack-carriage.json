@@ -1,0 +1,568 @@
+{
+  "format": "cadex/1",
+  "units": "mm",
+  "parameters": {
+    "module": 1.25,
+    "pinion_teeth": 20,
+    "rack_teeth": 18,
+    "pressure_angle": 20,
+    "pair_backlash": 0.16,
+    "face": 6,
+    "travel": 0,
+    "stroke": 24,
+    "phase_adjust": 0,
+    "pi": 3.141592653589793,
+    "pitch": "pi*module",
+    "rack_length": "rack_teeth*pitch",
+    "pitch_radius": "pinion_teeth*module/2",
+    "post_x": "12+12*pitch",
+    "post_y": "pitch_radius",
+    "pinion_angle": "-90+travel/pitch_radius*180/pi+phase_adjust"
+  },
+  "parts": [
+    {
+      "id": "track_base",
+      "features": [
+        {"id": "blank", "op": "box", "origin": [-6, -49, 0], "size": [130, 82, 8]},
+        {"id": "longitudinal_relief", "op": "box", "origin": [-7, -23, 3], "size": [132, 10, 4], "mode": "cut"},
+        {"id": "guide_mouth", "op": "box", "origin": [-7, -20.5, 7], "size": [132, 5, 2], "mode": "cut"},
+        {
+          "id": "bench_pattern",
+          "op": "holes",
+          "axis": [0, 0, -1],
+          "centers": [[0, -44, 8], [118, -44, 8], [0, 27, 8], [118, 27, 8]],
+          "diameter": 5.5,
+          "depth": 8
+        },
+        {
+          "id": "post_tap",
+          "op": "holes",
+          "axis": [0, 0, -1],
+          "centers": [["post_x", "post_y", 8]],
+          "diameter": 4.2,
+          "depth": 8
+        },
+        {
+          "id": "stop_socket",
+          "op": "holes",
+          "axis": [0, 0, -1],
+          "centers": [[54, -27, 8]],
+          "diameter": 4,
+          "depth": 8
+        }
+      ],
+      "datums": {
+        "slide_zero": {"origin": [12, 0, 8.2], "z": [1, 0, 0], "x": [0, 1, 0]},
+        "pinion_axis": {"origin": ["post_x", "post_y", 8.2]}
+      },
+      "threads": [
+        {
+          "id": "post",
+          "kind": "internal",
+          "origin": ["post_x", "post_y", 8],
+          "axis": [0, 0, -1],
+          "surface_point": ["post_x+2.1", "post_y", 5],
+          "nominal_diameter": 5,
+          "modeled_diameter": 4.2,
+          "pitch": 0.8,
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 0.5,
+          "full_thread_length": 7
+        }
+      ]
+    },
+    {
+      "id": "rack_slide",
+      "features": [
+        {
+          "id": "rack",
+          "op": "spur_rack",
+          "teeth": "rack_teeth",
+          "module": "module",
+          "pressure_angle_deg": "pressure_angle",
+          "width": "face",
+          "backlash": "pair_backlash",
+          "base_height": 8.5,
+          "root_radius": "0.24*module"
+        },
+        {"id": "deck", "op": "box", "origin": [0, -40, 0], "size": ["rack_length", 36, 6]},
+        {"id": "guide_neck", "op": "box", "origin": [5, -20.35, -1.45], "size": ["rack_length-10", 4.7, 1.65]},
+        {"id": "guide_foot", "op": "box", "origin": [5, -22.8, -5], "size": ["rack_length-10", 9.6, 3.6]},
+        {
+          "id": "travel_slot",
+          "op": "extrude",
+          "mode": "cut",
+          "length": 6,
+          "profile": {
+            "start": ["42-stroke", -29.1],
+            "segments": [
+              {"to": [42, -29.1]},
+              {"via": [44.1, -27], "to": [42, -24.9]},
+              {"to": ["42-stroke", -24.9]},
+              {"via": ["39.9-stroke", -27], "to": ["42-stroke", -29.1]}
+            ]
+          }
+        },
+        {
+          "id": "fixture_taps",
+          "op": "holes",
+          "axis": [0, 0, -1],
+          "centers": [[10, -29.5, 6], ["rack_length-10", -29.5, 6]],
+          "diameter": 3.3,
+          "depth": 6
+        }
+      ],
+      "threads": [
+        {
+          "id": "workstop_0",
+          "kind": "internal",
+          "origin": [10, -29.5, 6],
+          "axis": [0, 0, -1],
+          "surface_point": [10, -27.85, 3],
+          "nominal_diameter": 4,
+          "modeled_diameter": 3.3,
+          "pitch": 0.7,
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 0.5,
+          "full_thread_length": 5
+        },
+        {
+          "id": "workstop_1",
+          "kind": "internal",
+          "origin": ["rack_length-10", -29.5, 6],
+          "axis": [0, 0, -1],
+          "surface_point": ["rack_length-10", -27.85, 3],
+          "nominal_diameter": 4,
+          "modeled_diameter": 3.3,
+          "pitch": 0.7,
+          "hand": "right",
+          "class": "6H",
+          "full_thread_start": 0.5,
+          "full_thread_length": 5
+        }
+      ],
+      "design_sources": [
+        {
+          "document": "KHK, Calculation of Gear Dimensions, section 4.3, rack and spur gear",
+          "use": "Pitch-circle-to-rack relationship, full-depth zero-shift dimensions and distance per revolution.",
+          "url": "https://khkgears.net/new/gear_knowledge/gear_technical_reference/calculation_gear_dimensions.html"
+        }
+      ]
+    },
+    {
+      "id": "thumb_pinion",
+      "features": [
+        {
+          "id": "teeth",
+          "op": "spur_gear",
+          "teeth": "pinion_teeth",
+          "module": "module",
+          "pressure_angle_deg": "pressure_angle",
+          "width": "face",
+          "backlash": "pair_backlash",
+          "bore_diameter": 8.1
+        },
+        {"id": "neck", "op": "cylinder", "origin": [0, 0, "face"], "diameter": 14, "length": 1},
+        {"id": "thumbwheel", "op": "cylinder", "origin": [0, 0, "face+1"], "diameter": 26, "length": 4.5},
+        {
+          "id": "journal",
+          "op": "holes",
+          "axis": [0, 0, -1],
+          "centers": [[0, 0, "face+5.5"]],
+          "diameter": 8.1,
+          "depth": 5.5
+        },
+        {
+          "id": "grip_holes",
+          "op": "holes",
+          "axis": [0, 0, -1],
+          "centers": [[9, 0, "face+5.5"], [0, 9, "face+5.5"], [-9, 0, "face+5.5"], [0, -9, "face+5.5"]],
+          "diameter": 4.8,
+          "depth": 4.5
+        },
+        {
+          "id": "index_spot",
+          "op": "holes",
+          "axis": [0, 0, -1],
+          "centers": [[8, 8, "face+5.5"]],
+          "diameter": 1.6,
+          "depth": 0.5
+        }
+      ]
+    },
+    {
+      "id": "shoulder_post",
+      "features": [
+        {"id": "thread", "op": "cylinder", "origin": [0, 0, 0], "diameter": 5, "length": 7},
+        {"id": "journal", "op": "cylinder", "origin": [0, 0, 7], "diameter": 8, "length": 11.9},
+        {
+          "id": "wrench_head",
+          "op": "extrude",
+          "origin": [0, 0, 18.9],
+          "length": 3.5,
+          "profile": [
+            [6.3508529610858835, 0],
+            [3.1754264805429426, 5.5],
+            [-3.1754264805429404, 5.500000000000001],
+            [-6.3508529610858835, 7.777551750649318e-16],
+            [-3.1754264805429444, -5.499999999999998],
+            [3.1754264805429426, -5.5]
+          ]
+        }
+      ],
+      "threads": [
+        {
+          "id": "base",
+          "kind": "external",
+          "origin": [0, 0, 0],
+          "axis": [0, 0, 1],
+          "surface_point": [2.5, 0, 3],
+          "nominal_diameter": 5,
+          "modeled_diameter": 5,
+          "pitch": 0.8,
+          "hand": "right",
+          "class": "6g",
+          "full_thread_start": 0.5,
+          "full_thread_length": 6
+        }
+      ]
+    },
+    {
+      "id": "travel_pin",
+      "features": [{"id": "ground_pin", "op": "cylinder", "origin": [0, 0, 0], "diameter": 4, "length": 12}]
+    },
+    {
+      "id": "work_stop",
+      "features": [
+        {"id": "foot", "op": "box", "origin": [5, -39, 0], "size": ["rack_length-10", 16, 8]},
+        {"id": "fence_face", "op": "box", "origin": [5, -39, 8], "size": ["rack_length-10", 4, 8]},
+        {
+          "id": "flush_screws",
+          "op": "holes",
+          "axis": [0, 0, -1],
+          "centers": [[10, -29.5, 8], ["rack_length-10", -29.5, 8]],
+          "diameter": 4.5,
+          "depth": 8,
+          "countersink": {"diameter": 8.8, "angle": 90}
+        }
+      ]
+    },
+    {
+      "id": "insert_screw",
+      "features": [
+        {"id": "head_rim", "op": "cylinder", "origin": [0, 0, 0], "diameter": 8, "length": 0.3, "axis": [1, 0, 0]},
+        {
+          "id": "seating_cone",
+          "op": "cone",
+          "origin": [0.3, 0, 0],
+          "base_diameter": 8,
+          "end_diameter": 4,
+          "length": 2,
+          "axis": [1, 0, 0]
+        },
+        {"id": "shank", "op": "cylinder", "origin": [2.3, 0, 0], "diameter": 4, "length": 9.7, "axis": [1, 0, 0]},
+        {
+          "id": "socket",
+          "op": "extrude",
+          "origin": [0, 0, 0],
+          "plane": "YZ",
+          "length": 1.3,
+          "profile": [
+            [1.4433756729740645, 0],
+            [0.7216878364870324, 1.25],
+            [-0.7216878364870319, 1.2500000000000002],
+            [-1.4433756729740645, 1.767625397874845e-16],
+            [-0.7216878364870329, -1.2499999999999998],
+            [0.7216878364870324, -1.25]
+          ],
+          "mode": "cut"
+        }
+      ],
+      "purchase": {
+        "manufacturer": "BelMetric",
+        "part_number": "SF4X12",
+        "description": "M4 x 0.7 x 12 flat socket screw, DIN 7991, class 10.9",
+        "source_url": "https://belmetric.com/content/A-PDF_Drawings/SF4X12.pdf"
+      },
+      "threads": [
+        {
+          "id": "shank",
+          "kind": "external",
+          "origin": [12, 0, 0],
+          "axis": [-1, 0, 0],
+          "surface_point": [7, 0, 2],
+          "nominal_diameter": 4,
+          "modeled_diameter": 4,
+          "pitch": 0.7,
+          "hand": "right",
+          "class": "6g",
+          "full_thread_start": 0.5,
+          "full_thread_length": 8.75
+        }
+      ]
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "loaded_slide",
+      "datums": {"guide": {"origin": [0, 0, 0], "z": [1, 0, 0], "x": [0, 1, 0]}},
+      "instances": [
+        {"id": "rack", "ref": "rack_slide"},
+        {"id": "fence", "ref": "work_stop", "translation": [0, 0, 6]},
+        {
+          "id": "screw_0",
+          "ref": "insert_screw",
+          "translation": [10, -29.5, 13.9],
+          "rotation": {"axis": [0, 1, 0], "degrees": 90}
+        },
+        {
+          "id": "screw_1",
+          "ref": "insert_screw",
+          "translation": [{"expr": "rack_length-10"}, -29.5, 13.9],
+          "rotation": {"axis": [0, 1, 0], "degrees": 90}
+        }
+      ]
+    },
+    {
+      "id": "rack_carriage",
+      "instances": [
+        {"id": "base", "ref": "track_base"},
+        {"id": "post", "ref": "shoulder_post", "translation": [{"expr": "post_x"}, {"expr": "post_y"}, 1]},
+        {"id": "stop", "ref": "travel_pin", "translation": [54, -27, 0]},
+        {
+          "id": "slide",
+          "ref": "loaded_slide",
+          "mate": {
+            "to": "base",
+            "target": "slide_zero",
+            "source": "guide",
+            "joint": {"kind": "slider", "position": "travel", "limits": [0, "stroke"]}
+          }
+        },
+        {
+          "id": "wheel",
+          "ref": "thumb_pinion",
+          "mate": {"to": "base", "target": "pinion_axis", "joint": {"kind": "revolute", "position": "pinion_angle"}}
+        }
+      ]
+    }
+  ],
+  "drawings": [
+    {
+      "id": "installation",
+      "ref": "rack_carriage",
+      "number": ["RC-100", "-M", {"expr": "module"}],
+      "title": "Rack-driven work stop",
+      "material": "See parts list",
+      "notes": [
+        "Slide the carriage into the open end of the T slot. Align the travel slot to the base bore. Press the stop pin flush with the underside.",
+        "Index one wheel tooth onto a rack gap at the pitch line. Set the shoulder post against the base; the wheel must rotate freely. Fit the raised work stop with its two countersunk screws.",
+        [
+          "Working travel ",
+          {"expr": "stroke"},
+          " mm. Free rotation moves the fence ",
+          {"expr": "2*pi*pitch_radius"},
+          " mm per turn. Check base installation bolt length against the bench."
+        ]
+      ],
+      "revision": "A",
+      "paper": [594, 420],
+      "tolerance": "±0.10 mm unless specified",
+      "finish": "Deburr machined edges",
+      "parts_list": true,
+      "isometric": {"height_mm": 69},
+      "overall_dimensions": false,
+      "hidden_lines": false,
+      "sheet_number": 1,
+      "sheet_count": 7
+    },
+    {
+      "id": "base_shop",
+      "ref": "track_base",
+      "number": ["RC-201", "-M", {"expr": "module"}],
+      "title": "Undercut guide base",
+      "material": "6061-T6 aluminium",
+      "notes": [
+        "Plate 130 x 82 x 8, left end X-6; front and rear edges Y+33 and Y-49. Underface datum Z0. Four Ø5.50 through at X0/118 and Y-44/+27.",
+        "Run the T slot through both X ends, centred Y-18. Upper mouth 5.00 +0.03/0; undercut width 10.00 +0.03/0, floor Z3.00 and roof Z7.00. Break entries 0.2.",
+        [
+          "Tap M5 x 0.8-6H through at X",
+          {"expr": "post_x"},
+          " Y",
+          {"expr": "post_y"},
+          ". Spotface the shoulder seat flat. Press-fit bore at X54 Y-27: Ø3.995 to 3.999 through."
+        ]
+      ],
+      "revision": "A",
+      "paper": "A3",
+      "tolerance": "±0.10 mm unless specified",
+      "finish": "Deburr machined edges",
+      "isometric": {"height_mm": 50},
+      "sheet_number": 2,
+      "sheet_count": 7
+    },
+    {
+      "id": "rack_shop",
+      "ref": "rack_slide",
+      "number": ["RC-202", "-M", {"expr": "module"}],
+      "title": "Rack and integral sliding table",
+      "material": "Machinable acetal copolymer",
+      "notes": [
+        "Pitch line Y0 lies 40.00 from the rear of the finished deck. First gap at X0, teeth face +Y. Shape or mill straight flanks and tangent root radii per detail B and rack data.",
+        [
+          "Deck X0 to ",
+          {"expr": "rack_length"},
+          ", Y-40 to -4; Z0 to 6. T foot starts 5 from each end, width 9.60 centred Y-18, Z-5 to -1.4. Guide neck width 4.70 on same centre."
+        ],
+        [
+          "Mill through-slot Ø4.20 (round ends), along Y-27 between X",
+          {"expr": "42-stroke"},
+          " and X42. At Y-29.5 tap two M4 x 0.7-6H through, 10 from each X end."
+        ]
+      ],
+      "revision": "A",
+      "paper": [594, 420],
+      "tolerance": "±0.10 mm unless specified",
+      "finish": "Deburr machined edges",
+      "gear_data": true,
+      "sheet_number": 3,
+      "sheet_count": 7,
+      "detail": {
+        "source": "top",
+        "center": [{"expr": "2.5*pitch"}, 0],
+        "size": [{"expr": "1.8*pitch"}, {"expr": "3.2*module"}],
+        "scale": 8
+      }
+    },
+    {
+      "id": "pinion_shop",
+      "ref": "thumb_pinion",
+      "number": ["RC-203", "-M", {"expr": "module"}],
+      "title": "Pinion and thumbwheel",
+      "material": "303 stainless steel",
+      "notes": [
+        "The centre of tooth 1 lies on +X. Pinion starts at Z0. Turn Ø14 x 1 relief neck above the toothed face, then Ø26 x 4.50 thumbwheel.",
+        "Ream journal Ø8.10 +0.02/0 through. Cross-pattern four Ø4.80 through the wheel rim at radius 9 on X and Y axes. Deburr the bore and grip holes.",
+        "Face clock mark: flat-bottom Ø1.60 x 0.50 at X+8 Y+8, referenced to the +X tooth centre. Use this single mark to read angular travel."
+      ],
+      "revision": "A",
+      "paper": "A3",
+      "tolerance": "±0.10 mm unless specified",
+      "finish": "Deburr machined edges",
+      "gear_data": true,
+      "section": {"axis": "y", "at": 0},
+      "sheet_number": 4,
+      "sheet_count": 7
+    },
+    {
+      "id": "post_shop",
+      "ref": "shoulder_post",
+      "number": "RC-204",
+      "title": "Stationary bearing post",
+      "material": "303 stainless steel",
+      "notes": [
+        "External tip at Z0. Thread M5 x 0.8-6g along 7 mm shank; full thread from 0.50 to 6.50. Finish shoulder Ø8.00 +0/-0.01 x 11.90 ±0.025.",
+        "Hexagon head 11 across flats x 3.50. Keep bearing journal and the M5 thread coaxial. Square both head and shank shoulders to the journal."
+      ],
+      "revision": "A",
+      "paper": "A3",
+      "tolerance": "±0.10 mm unless specified",
+      "finish": "Deburr machined edges",
+      "sheet_number": 5,
+      "sheet_count": 7
+    },
+    {
+      "id": "pin_shop",
+      "ref": "travel_pin",
+      "number": "RC-205",
+      "title": "Press-in travel stop pin",
+      "material": "Ground steel",
+      "notes": [
+        "Cut to 12.00 ±0.03. Grind Ø4.004 to 4.008. Lightly break ends. Install flush to base underside with carriage slot aligned."
+      ],
+      "revision": "A",
+      "paper": "A3",
+      "tolerance": "±0.10 mm unless specified",
+      "finish": "Deburr machined edges",
+      "sheet_number": 6,
+      "sheet_count": 7
+    },
+    {
+      "id": "fence_shop",
+      "ref": "work_stop",
+      "number": ["RC-206", "-M", {"expr": "module"}],
+      "title": "Movable locating fence",
+      "material": "6061-T6 aluminium",
+      "notes": [
+        [
+          "Finish length ",
+          {"expr": "rack_length-10"},
+          ", width 16. Base thickness 8; integral rear fence 4 thick and 8 high above base. Keep locating face square to sole within 0.04."
+        ],
+        "Drill two Ø4.50 through from the upper foot surface, 5 from each end and 6.5 from the forward edge. Countersink Ø8.80 x 90° for recessed screw heads."
+      ],
+      "revision": "A",
+      "paper": "A3",
+      "tolerance": "±0.10 mm unless specified",
+      "finish": "Deburr machined edges",
+      "sheet_number": 7,
+      "sheet_count": 7
+    }
+  ],
+  "checks": [
+    {
+      "id": "working_mesh",
+      "ref": "rack_carriage",
+      "metric": "rack_mesh",
+      "rack": {"occurrence": "slide/rack", "feature": "rack"},
+      "pinion": {"occurrence": "wheel", "feature": "teeth"},
+      "minimum_face_overlap": 5.9,
+      "minimum_end_margin": {"expr": "2*pitch"}
+    },
+    {
+      "id": "post_engagement",
+      "ref": "rack_carriage",
+      "metric": "thread_interface",
+      "internal": {"occurrence": "base", "thread": "post"},
+      "external": {"occurrence": "post", "thread": "base"},
+      "minimum_engagement": 5.5,
+      "minimum_bottom_clearance": 0
+    },
+    {
+      "id": "fixture_screw_0",
+      "ref": "rack_carriage",
+      "metric": "thread_interface",
+      "internal": {"occurrence": "slide/rack", "thread": "workstop_0"},
+      "external": {"occurrence": "slide/screw_0", "thread": "shank"},
+      "minimum_engagement": 3,
+      "minimum_bottom_clearance": 0
+    },
+    {
+      "id": "fixture_screw_1",
+      "ref": "rack_carriage",
+      "metric": "thread_interface",
+      "internal": {"occurrence": "slide/rack", "thread": "workstop_1"},
+      "external": {"occurrence": "slide/screw_1", "thread": "shank"},
+      "minimum_engagement": 3,
+      "minimum_bottom_clearance": 0
+    },
+    {
+      "id": "running_journal",
+      "ref": "rack_carriage",
+      "metric": "clearance_mm",
+      "first": "wheel",
+      "second": "post",
+      "minimum": 0.045
+    },
+    {
+      "id": "guide_fit",
+      "ref": "rack_carriage",
+      "metric": "clearance_mm",
+      "first": "slide/rack",
+      "second": "base",
+      "minimum": 0.14
+    }
+  ]
+}

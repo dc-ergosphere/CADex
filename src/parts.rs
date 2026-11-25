@@ -296,6 +296,7 @@ impl Feature<'_> {
         match self.op {
             "linked_solid" => placed_link(self.fields, self.params, self.links),
             "spur_gear" => crate::gears::build(self.fields, self.params),
+            "spur_rack" => crate::gears::rack::build(self.fields, self.params),
             "bent_strip" | "flanged_tray" => crate::sheet_metal::folded(self.fields, self.params),
             "box" => {
                 let size = DVec3::from_array(coords(&self.fields["size"], self.params)?);
@@ -477,6 +478,7 @@ impl Feature<'_> {
                 "box"
                     | "linked_solid"
                     | "spur_gear"
+                    | "spur_rack"
                     | "cylinder"
                     | "cone"
                     | "sphere"

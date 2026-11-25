@@ -11,6 +11,8 @@ cadex package examples/gear_train.json gearbox-package
 
 The package includes six STEP models, a bill of materials and separate shop sheets for the bed, journal, input pinion, compound cluster, output wheel and complete assembly. Three copies of the journal appear in the bill of materials. The section on the compound drawing exposes the through bore, bridge and two toothed faces. The assembly balloons refer to individual occurrences.
 
+For a linear transmission, pair the same pinion with a straight rack and inspect its installed indexing, face overlap and flank clearance. [Rack carriage and manufacturing settings](rack-carriage.md)
+
 ## Feature definition
 
 ```json

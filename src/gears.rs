@@ -1,9 +1,19 @@
 //! External straight spur gears, zero profile shift, full-depth metric teeth.
-use crate::parts::{geometric_number, geometric_value};
+use crate::parts::{coords, geometric_number, geometric_value};
 use anyhow::{Context, Result, ensure};
 use cadrum::{BSplineEnd, DVec3, Edge, Solid};
 use serde_json::Value;
 use std::f64::consts::{PI, TAU};
+
+pub mod rack;
+pub(crate) mod rack_mesh;
+
+fn origin(spec: &Value, params: &Value) -> Result<DVec3> {
+    Ok(match spec.get("origin") {
+        Some(v) => DVec3::from_array(coords(v, params)?),
+        None => DVec3::ZERO,
+    })
+}
 
 fn polar(radius: f64, angle: f64) -> DVec3 {
     let (s, c) = angle.sin_cos();
@@ -113,20 +123,7 @@ pub fn build(spec: &Value, params: &Value) -> Result<Solid> {
         "gear tip or bottom land vanishes with these parameters"
     );
     let teeth = count as usize;
-    let origin = match spec.get("origin") {
-        None => DVec3::ZERO,
-        Some(v) => {
-            let a = v
-                .as_array()
-                .filter(|a| a.len() == 3)
-                .context("gear origin must be XYZ")?;
-            DVec3::new(
-                geometric_value(&a[0], params)?,
-                geometric_value(&a[1], params)?,
-                geometric_value(&a[2], params)?,
-            )
-        }
-    };
+    let origin = origin(spec, params)?;
     for limit in [origin.x.abs() + tip, origin.y.abs() + tip, origin.z + width] {
         geometric_number(limit)?;
     }
@@ -182,8 +179,14 @@ pub fn annotate_drawing(source: &Value, sheet: &mut Value) -> Result<()> {
         .as_array()
         .context("gear_data requires a part")?
         .iter()
-        .filter(|f| f["op"] == "spur_gear")
     {
+        if feature["op"] == "spur_rack" {
+            text.extend(rack::drawing_notes(feature, &source["parameters"])?);
+            continue;
+        }
+        if feature["op"] != "spur_gear" {
+            continue;
+        }
         let g = geometry(feature, &source["parameters"])?;
         let name = feature["id"].as_str().context("Missing gear feature ID")?;
         text.push(Value::String(format!("{name} has {} teeth, module {}, pressure angle {:.2} degrees, zero profile shift and face width {:.3}.",
@@ -193,7 +196,7 @@ pub fn annotate_drawing(source: &Value, sheet: &mut Value) -> Result<()> {
     }
     ensure!(
         !text.is_empty(),
-        "gear_data requires at least one spur_gear feature"
+        "gear_data requires at least one spur_gear or spur_rack feature"
     );
     if let Some(notes) = sheet.get("notes") {
         text.extend(
