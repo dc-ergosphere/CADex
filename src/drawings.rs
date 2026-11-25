@@ -111,7 +111,15 @@ impl Sheet {
         ]));
         Ok(())
     }
-    fn dimension(&mut self, a: Point, b: Point, axis: usize, line_at: f64, label: &str) {
+    fn dimension(
+        &mut self,
+        a: Point,
+        b: Point,
+        axis: usize,
+        line_at: f64,
+        label: &str,
+        view_right: f64,
+    ) {
         let cross = 1 - axis;
         let mut tips = [a, b];
         for tip in &mut tips {
@@ -139,14 +147,13 @@ impl Sheet {
         if axis == 0 {
             self.centred([(a[0] + b[0]) / 2., line_at - 1.1], 3., label);
         } else {
-            self.text(
-                [
-                    line_at - 1. - approx_width(label, 3.),
-                    (a[1] + b[1]) / 2. + 1.,
-                ],
-                3.,
-                label,
-            );
+            let width = approx_width(label, 3.);
+            let x = if line_at >= a[0].max(b[0]) && line_at + 1. + width <= view_right - 2. {
+                line_at + 1.
+            } else {
+                line_at - 1. - width
+            };
+            self.text([x, (a[1] + b[1]) / 2. + 1.], 3., label);
         }
     }
 }
@@ -454,7 +461,7 @@ fn custom_annotations(
                         num(a.max(b))
                     ));
                 }
-                sheet.dimension(view.point(a), view.point(b), axis, line_at, &label);
+                sheet.dimension(view.point(a), view.point(b), axis, line_at, &label, right);
                 sheet.record_dimension(
                     view,
                     start,
@@ -969,6 +976,7 @@ fn layout(
                     0,
                     top_left[1] - 7.,
                     &format!("{n:.decimals$}"),
+                    right,
                 );
             }
             if let Some(n) = vertical {
@@ -978,6 +986,7 @@ fn layout(
                     1,
                     top_left[0] - 6.,
                     &format!("{n:.decimals$}"),
+                    right,
                 );
             }
         }

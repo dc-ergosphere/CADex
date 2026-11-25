@@ -56,6 +56,49 @@ fn measured_shifted_plate_produces_scaled_pdf_and_svg() {
 }
 
 #[test]
+fn vertical_dimension_text_uses_the_outside_of_the_part_when_it_fits() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("plate.svg");
+    let shape = drilled_plate();
+    let mut sheet = spec();
+    for (at, expected_right) in [(129., true), (4., false), (173., false)] {
+        sheet["dimensions"] = json!([{
+            "view":"front","axis":"y","from":[120,7],"to":[120,15],"at":at,"tolerance":"+/-0.02"
+        }]);
+        export_drawing(&shape, &sheet, &path).unwrap();
+        let svg = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<_> = svg.lines().collect();
+        let label = lines
+            .iter()
+            .position(|line| line.contains(">8.00 +/-0.02</text>"))
+            .unwrap();
+        let text_x: f64 = lines[label]
+            .split_once("x=\"")
+            .unwrap()
+            .1
+            .split('"')
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        let dim_x: f64 = lines[label - 1]
+            .split_once("points=\"")
+            .unwrap()
+            .1
+            .split(',')
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert_eq!(
+            text_x > dim_x,
+            expected_right,
+            "at {at}, line {dim_x}, text {text_x}"
+        );
+    }
+}
+
+#[test]
 fn invalid_dimension_reports_editable_model_coordinates() {
     let shape = drilled_plate();
     let mut sheet = spec();
