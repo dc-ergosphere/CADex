@@ -2,6 +2,14 @@
 
 CADex uses separate checks for geometric integrity, design intent, interchange and shop-sheet output. This record includes the original Windows x86-64 release and subsequent design qualifications.
 
+## Section views and drawing references, CADex 1.3.0
+
+An offline Chromium session opened the union holder and both issued conveyor widths using physical coordinates in section links. At Y = 8.5 mm the holder's display triangles enclosed 239.567560 mm². An independent native section of the editable solid measured 239.567729 mm². At Y = −9 mm each conveyor cut intersected the same 20 installed occurrences in both readers. The displayed areas totalled 5,689.197770 mm² and the native result was 5,689.337059 mm². Each occurrence's cap closed separately, including the bores in both pedestals. The viewer uses its display tessellation for the cut. Use `cadex section` for native area or a cut-boundary DXF. [Solid inspection](inspection.md)
+
+Browser tests sample the rendered material and through-hole pixels of a drilled plate, reject a selection through its opaque cut surface and measure the original top face after reversing the retained side. They exercise WebGL2 and Canvas 2D, offline links on a 360-pixel viewport and an active cut at X = 33.125 mm across a live model revision. Run `node tests/viewer-section.mjs` for the analytical hollow-section and touching-occurrence fixtures and `node --experimental-websocket tests/browser.mjs` for the browser session.
+
+The independently discovered drawing-family ambiguity in the 1.2 conveyor led to 15 explicit sheet references across eight source drawings. A separate PDF reader checked all 15 printed references at both widths against their destination shop marks. A common motor detail remains CV-500 and the roller stations resolve to CV-210-W100 and CV-211-W100 or their W150 revisions. Tests also exercise reciprocal references, independent part-local parameters, sheet ID fallbacks and invalid references.
+
 ## Conveyor change order, CADex 1.2.0
 
 An independent agent received a copy of the 100 mm conveyor and the Windows executable. It used the shipped CLI to discover the design, preview and commit a single parameter edit with a source-revision guard, and issue the 150 mm package. The original SHA-256 remained `bcf9faa4c0bad6fb2a202343ae7541c83c258d84e6000354cf2d419b01c8e076`. The revised file and its packaged editable design both hashed to `5e4fb82fbebc2dd61642ef9a8c2f0bada522a17f34f6cb2cbe43a45a65c292b8`. [Conveyor project and drawing register](conveyor.md)
