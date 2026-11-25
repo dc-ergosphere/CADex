@@ -171,7 +171,7 @@
             canvas[data-measuring="true"] {
                 cursor: crosshair;
             }
-            #dimension-overlay {
+            #dimension-overlay, #explode-overlay {
                 position: absolute;
                 top: 0;
                 left: 0;
@@ -247,7 +247,7 @@
                 color: color-mix(in srgb, var(--axis), #607078 40%);
             }
             #objects-panel,
-            #section-panel,
+            #explode-panel, #section-panel,
             #dimensions-panel,
             #selection,
             #notice {
@@ -259,7 +259,7 @@
                 box-shadow: 0 10px 30px #0004;
             }
             #objects-panel,
-            #section-panel,
+            #explode-panel, #section-panel,
             #dimensions-panel {
                 left: 16px;
                 top: 16px;
@@ -270,7 +270,7 @@
                 padding: 12px;
                 gap: 10px;
             }
-            #section-panel, #dimensions-panel {
+            #explode-panel, #section-panel, #dimensions-panel {
                 overflow-y: auto;
                 scrollbar-width: thin;
             }
@@ -542,7 +542,7 @@
                     transform-origin: top right;
                 }
                 #objects-panel,
-                #section-panel,
+                #explode-panel, #section-panel,
                 #dimensions-panel {
                     top: 8px;
                     left: 8px;
@@ -555,7 +555,7 @@
             }
             @media (max-height: 440px) {
                 #viewport,
-                #dimension-overlay {
+                #dimension-overlay, #explode-overlay {
                     height: calc(100% - 48px);
                 }
                 .view-controls {
@@ -569,12 +569,31 @@
                     padding-block: 4px;
                 }
                 #objects-panel,
-                #section-panel,
+                #explode-panel, #section-panel,
                 #dimensions-panel {
                     top: 4px;
                     max-height: calc(100% - 10px);
                 }
             }
+
+            #explode-open[aria-pressed="true"] { border-color: #ddb581; }
+            #explode-overlay g { pointer-events: auto; cursor: pointer; }
+            #explode-overlay line { stroke: #ffdda1; stroke-width: 1.5; pointer-events: none; }
+            #explode-overlay circle { fill: #202a32; stroke: #ffdda1; stroke-width: 1.7; }
+            #explode-overlay text {
+                fill: #fff;
+                text-anchor: middle;
+                dominant-baseline: central;
+                font: 600 12px system-ui;
+            }
+            #explode-overlay g[aria-pressed="true"] circle { fill: #996528; stroke: white; }
+            .row[aria-current="true"] { outline: 1px solid #ffdda1; }
+            #explode-notes { margin: 0; padding-left: 1.35em; }
+            #explode-notes li { margin: 4px 0; }
+            #explode-items { display: grid; gap: 4px; }
+            #explode-items button { text-align: left; white-space: normal; }
+            #explode-items button[aria-pressed="true"] { border-color: #ffdda1; }
+            #explode-warnings:empty { display: none; }
         </style>
     </head>
     <body>
@@ -606,6 +625,7 @@
                     aria-label="3D model. Drag to orbit, right-drag to pan, scroll to zoom. Click a face to inspect it."
                 ></canvas>
                 <svg id="dimension-overlay" aria-hidden="true"></svg>
+                <svg id="explode-overlay" aria-label="Drawing item balloons"></svg>
                 <div id="gizmo" role="group" aria-label="Snap to a camera axis"></div>
                 <nav class="view-controls" aria-label="Camera controls">
                     <select id="view" aria-label="Orientation">
@@ -624,7 +644,20 @@
                     </select>
                     <button id="fit" title="Fit visible geometry (F)">Fit</button>
                     <button id="section-open" aria-expanded="false" aria-controls="section-panel">Section</button>
+                    <button id="explode-open" aria-expanded="false" aria-controls="explode-panel" hidden>Explode</button>
                 </nav>
+                <aside id="explode-panel" aria-label="Exploded drawing views" hidden>
+                    <div class="heading">Assembly views<button id="explode-close">Close</button></div>
+                    <label class="dimension-field">Drawing and occurrence<select id="explode-preset"></select></label>
+                    <label class="dimension-field" id="explode-scale-field">Separation <output id="explode-percent"></output>
+                        <input type="range" id="explode-scale" min="0" max="100" step="1" value="100">
+                    </label>
+                    <div id="explode-items"></div>
+                    <button id="explode-isolate" hidden>Isolate drawing occurrence</button>
+                    <ol id="explode-notes" hidden></ol>
+                    <output id="explode-warnings" aria-live="polite"></output>
+                    <button id="explode-link">Copy view link</button>
+                </aside>
                 <aside id="section-panel" aria-label="Section view" hidden>
                     <div class="heading">Section<button id="section-close" aria-label="Close section controls">Close</button></div>
                     <label class="dimension-field">Cut plane
@@ -725,6 +758,7 @@
         <script>
             DIMENSION_RENDERER;
             SECTION_GEOMETRY;
+            EXPLODED_RENDERER;
         </script>
         <script>
             VIEWER_SCRIPT;

@@ -1,0 +1,23 @@
+[
+  {
+    "op":"put","kind":"drawing","item":{
+      "id":"lift_disc","ref":"loaded_nest","number":"IF-S01","title":"Service 1 | remove setup disc",
+      "paper":"A3","parts_list":true,"overall_dimensions":false,"hidden_lines":false,
+      "exploded":{"disc":[0,0,22]},
+      "balloons":[{"path":"disc","point":[0,-11.9,4],"view":"front","offset_mm":[16,-10]}],
+      "notes":["Lift the identified setup disc clear of the pocket. Wipe the mating faces and keep the disc with its matched fixture."]
+    }
+  },
+  {
+    "op":"put","kind":"drawing","item":{
+      "id":"withdraw_guides","ref":"inspection_fixture","number":"IF-S02","title":"Service 2 | withdraw guide pins",
+      "paper":"A3","parts_list":true,"overall_dimensions":false,"hidden_lines":false,
+      "exploded":{"upper":[0,0,32],"pin_L":[0,0,-26],"pin_R":[0,0,-26]},
+      "balloons":[
+        {"path":"pin_L","point":[0,-2.99,8],"view":"front","offset_mm":[-15,8]},
+        {"path":"pin_R","point":[0,-2.99,8],"view":"front","offset_mm":[16,8]}
+      ],
+      "notes":["Remove the nest from the guides, release the fixture base from its backing plate and withdraw both headed pins downward. Inspect pin guides and pin shoulders before reassembly."]
+    }
+  }
+]

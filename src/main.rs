@@ -74,6 +74,15 @@ enum Command {
         /// Show only this occurrence path or subassembly.
         #[arg(long)]
         occurrence: Option<String>,
+        /// Use displacements and item balloons from this assembly drawing.
+        #[arg(long)]
+        explode: Option<String>,
+        /// Installed subassembly path of the drawing subject.
+        #[arg(long, requires = "explode")]
+        scope: Option<String>,
+        /// Percentage of the published displacements (default 100).
+        #[arg(long, requires = "explode")]
+        separation: Option<f64>,
         #[command(flatten)]
         section: SectionOptions,
     },
@@ -769,6 +778,9 @@ fn execute(cmd: Command) -> Result<Value> {
             width,
             height,
             occurrence,
+            explode,
+            scope,
+            separation,
             section,
             project,
         } => {
@@ -787,7 +799,19 @@ fn execute(cmd: Command) -> Result<Value> {
             }
             fs::create_dir_all(parent(&output))?;
             let mut file = NamedTempFile::new_in(parent(&output))?;
-            let picture = cadex::capture::write_with_section(
+            let presentations = explode
+                .as_ref()
+                .map(|_| cadex::exploded::report(&p, &m, &object))
+                .transpose()?;
+            let preset = if let (Some(report), Some(drawing)) = (&presentations, explode) {
+                Some((
+                    cadex::exploded::select(report, &drawing, scope.as_deref())?,
+                    separation.unwrap_or(100.),
+                ))
+            } else {
+                None
+            };
+            let picture = cadex::capture::write_presentation(
                 &m,
                 &object,
                 &cadex::capture::Options {
@@ -798,6 +822,7 @@ fn execute(cmd: Command) -> Result<Value> {
                     occurrence,
                 },
                 section.cut(),
+                preset,
                 &mut file,
             )?;
             file.persist(&output)?;

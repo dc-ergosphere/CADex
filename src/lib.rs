@@ -5,6 +5,7 @@ pub mod capture;
 pub mod compare;
 pub mod design_tree;
 pub mod drawings;
+pub mod exploded;
 pub mod fabrication;
 pub mod gears;
 pub mod history;

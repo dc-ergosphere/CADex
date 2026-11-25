@@ -62,6 +62,16 @@ fn visible(view: &str, point: Point3, mesh: &Mesh) -> Result<bool> {
 /// ancestor displacement when a leaf and its subassembly are both specified.
 /// Prepare the resolved drawing specification returned by `project::resolve_drawing`.
 pub fn prepare(project: &Project, model: &Model, spec: &Value) -> Result<(Shape, Value)> {
+    let (shape, sheet, _) = presentation(project, model, spec)?;
+    Ok((shape, sheet))
+}
+
+pub(crate) fn presentation(
+    project: &Project,
+    model: &Model,
+    spec: &Value,
+) -> Result<(Shape, Value, crate::exploded::Layout)> {
+    let mut layout = crate::exploded::Layout::default();
     let target = spec["ref"].as_str().context("Missing drawing ref")?;
     let mut sheet = spec.clone();
     let table = spec.get("parts_list").map_or(Ok(false), |v| {
@@ -85,7 +95,7 @@ pub fn prepare(project: &Project, model: &Model, spec: &Value) -> Result<(Shape,
         if let Some(obj) = sheet.as_object_mut() {
             obj.remove("parts_list");
         }
-        return Ok((model.shape(target)?.clone(), sheet));
+        return Ok((model.shape(target)?.clone(), sheet, layout));
     }
     let leaves = model.leaves(target)?;
     let order = crate::purchasing::Order::for_object(model, target)?;
@@ -137,6 +147,9 @@ pub fn prepare(project: &Project, model: &Model, spec: &Value) -> Result<(Shape,
             path = prefix.rsplit_once('/').map(|(parent, _)| parent);
         }
         let display = DMat4::from_translation(offset) * rigid;
+        if offset != DVec3::ZERO {
+            layout.offsets.insert(leaf.path.clone(), offset.to_array());
+        }
         shapes.push(
             model
                 .shape(&leaf.reference)?
@@ -172,17 +185,13 @@ pub fn prepare(project: &Project, model: &Model, spec: &Value) -> Result<(Shape,
             };
             // Face::project respects trims, including inside bores.
             let query = Point3::from_array(local.to_array());
-            let on_surface = model
+            let face_index = model
                 .shape(reference)?
                 .0
                 .iter()
                 .flat_map(|s| s.iter_face())
-                .any(|face| face.project(query).0.distance(query) <= 1e-5);
-            ensure!(
-                on_surface,
-                "Balloon anchor misses a surface of {}",
-                bubble.path
-            );
+                .position(|face| face.project(query).0.distance(query) <= 1e-5)
+                .with_context(|| format!("Balloon anchor misses a surface of {}", bubble.path))?;
             let placed = Point3::from_array(display.transform_point3(local).to_array());
             ensure!(
                 visible(&bubble.view, placed, &mesh)?,
@@ -193,8 +202,17 @@ pub fn prepare(project: &Project, model: &Model, spec: &Value) -> Result<(Shape,
             let anchor = coordinates(&bubble.view, placed)?.truncate().to_array();
             let ordered_ref = order.reference_at(&bubble.path)?;
             labels.push(json!({"item":items[ordered_ref],"view":bubble.view,"anchor":anchor,"offset_mm":bubble.offset_mm}));
+            layout.balloons.push(crate::exploded::Balloon {
+                item: items[ordered_ref],
+                path: bubble.path,
+                part: (*reference).to_owned(),
+                reference: ordered_ref.to_owned(),
+                face_index,
+                installed_mm: rigid.transform_point3(local).to_array(),
+                offset_mm: bubble.offset_mm,
+            });
         }
         sheet["balloons"] = json!(labels);
     }
-    Ok((shape, sheet))
+    Ok((shape, sheet, layout))
 }
