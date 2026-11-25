@@ -34,6 +34,8 @@ Each `holes` row has the located centre, machine X/Y, measured inward axis when 
 
 ## Produce and revise a chart
 
+`cadex drawing-book block.json shop.pdf --include-setups` appends the declared setup charts in project order after the selected part and assembly prints. Each chart uses the same machine coordinates, vector geometry and continuation pages as its individual PDF. The command reports the page number, setup ID, shop mark, occurrence and page count for each chart. A project containing only setup definitions can issue a chart-only book with this option.
+
 The bundled `drill-block` project has a local setup and a second setup on a block tilted 30 degrees in an assembly. They share the same physical zero and XY convention. In PowerShell, save the project from the JSON response and generate its shop files with the following commands.
 
 ```powershell

@@ -36,6 +36,52 @@ struct Page {
     stream: String,
 }
 
+#[test]
+fn machining_charts_match_their_original_vectors_and_keep_continuations() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let mut design: Value =
+        serde_json::from_str(include_str!("../examples/drill-block.json")).unwrap();
+    // Six stages on the original chart plus 20 clean through holes force a second page.
+    let centers: Vec<_> = (0..20).map(|i| json!([4 + i * 3, 22, 16])).collect();
+    design["parts"][0]["features"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"vent_row","op":"holes","axis":[0,0,-1],"diameter":1,"centers":centers}));
+    save(&dir.join("p.json"), &design);
+    let (ok, report) = cli(
+        dir,
+        &["drawing-book", "p.json", "full.pdf", "--include-setups"],
+    );
+    assert!(ok, "{report}");
+    let book = read_pages(&dir.join("full.pdf"));
+    assert_eq!(book.len(), 5);
+    assert_eq!(report["result"]["pages"][0]["drawing"], "block_sheet");
+    for (offset, setup) in [(1, "top_setup"), (3, "installed_setup")] {
+        let (ok, msg) = cli(dir, &["hole-map", "p.json", setup, "--pdf", "one.pdf"]);
+        assert!(ok, "{msg}");
+        let individual = read_pages(&dir.join("one.pdf"));
+        assert_eq!(individual.len(), 2);
+        for (n, page) in individual.iter().enumerate() {
+            let item = &report["result"]["pages"][offset + n];
+            assert_eq!(item["page"], offset + n + 1);
+            assert_eq!(item["setup"], setup);
+            assert_eq!(item["setup_page"], n + 1);
+            assert_eq!(item["setup_page_count"], 2);
+            assert_eq!(book[offset + n].stream, page.stream);
+            assert_eq!(book[offset + n].media, page.media);
+        }
+    }
+    design["drawings"] = json!([]);
+    save(&dir.join("p.json"), &design);
+    let (ok, report) = cli(
+        dir,
+        &["drawing-book", "p.json", "charts.pdf", "--include-setups"],
+    );
+    assert!(ok, "{report}");
+    assert_eq!(report["result"]["page_count"], 4);
+}
+
 // Resolve the page tree and content streams using the physical xref offsets,
 // independently of the writer's order or object-number allocation.
 fn read_pages(path: &Path) -> Vec<Page> {

@@ -13,7 +13,7 @@ mod pdf;
 mod placement;
 mod section;
 use crate::kernel::Shape;
-pub use book::write_book;
+pub use book::{write_book, write_book_with_setups};
 use model_dimensions::DimensionCapture;
 use section::Section;
 use serde_json::Value;

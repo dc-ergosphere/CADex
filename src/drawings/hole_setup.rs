@@ -189,13 +189,25 @@ fn sketch(s: &mut Sheet, m: &Map, labels: &BTreeSet<&str>) -> super::Result<()> 
     Ok(())
 }
 
-pub(super) fn render(m: &Map) -> super::Result<Vec<u8>> {
-    let rows = rows(m);
-    let count = rows.len().max(1).div_ceil(ROWS);
-    let pages = (0..count).map(|page| {
-        let sheet = setup_sheet(m, &rows, page, count).map_err(anyhow::Error::msg)?;
+pub(super) struct Chart(Vec<Row>);
+
+impl Chart {
+    pub(super) fn new(m: &Map) -> Self {
+        Self(rows(m))
+    }
+    pub(super) fn count(&self) -> usize {
+        self.0.len().max(1).div_ceil(ROWS)
+    }
+    pub(super) fn page(&self, m: &Map, index: usize) -> anyhow::Result<pdf::Page> {
+        let sheet = setup_sheet(m, &self.0, index, self.count()).map_err(anyhow::Error::msg)?;
         pdf::page(&sheet).map_err(anyhow::Error::msg)
-    });
+    }
+}
+
+pub(super) fn render(m: &Map) -> super::Result<Vec<u8>> {
+    let chart = Chart::new(m);
+    let count = chart.count();
+    let pages = (0..count).map(|i| chart.page(m, i));
     let mut buffer = Cursor::new(Vec::new());
     pdf::document(&mut buffer, count, pages).map_err(|e| e.to_string())?;
     Ok(buffer.into_inner())

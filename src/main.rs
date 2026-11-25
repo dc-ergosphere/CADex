@@ -297,6 +297,9 @@ enum Command {
         /// Repeat to select drawing IDs in print order. Defaults to project order.
         #[arg(long = "sheet", value_name = "ID")]
         sheets: Vec<String>,
+        /// Append all declared machining setup charts, including their continuation pages.
+        #[arg(long)]
+        include_setups: bool,
     },
     /// Export verified STEP files, drawings, BOMs and source to a new directory.
     Package { project: PathBuf, output: PathBuf },
@@ -1141,6 +1144,7 @@ fn execute(cmd: Command) -> Result<Value> {
             project,
             output,
             sheets,
+            include_setups,
         } => {
             if let Ok(existing) = output.canonicalize() {
                 ensure!(
@@ -1148,7 +1152,8 @@ fn execute(cmd: Command) -> Result<Value> {
                     "Output would overwrite project"
                 );
             }
-            let mut report = drawings::write_book(&p, &m, &sheets, &output)?;
+            let mut report =
+                drawings::write_book_with_setups(&p, &m, &sheets, include_setups, &output)?;
             report["revision"] = json!(rev);
             Ok(report)
         }
