@@ -12,6 +12,7 @@ use std::{
 };
 pub(crate) use verification::Signature;
 pub use verification::verify_roundtrip;
+pub(crate) use verification::verify_shapes;
 
 // The OCCT STEP translator shares process-wide controller and unit state.
 // Independent transfers (including imports in different model builds) must

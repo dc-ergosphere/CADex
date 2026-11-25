@@ -61,7 +61,8 @@ function addToBounds(b, p) {
     }
 }
 const faceOwners = data.faces.map((face) => {
-    if (!materials.has(face.part)) materials.set(face.part, palette[materials.size % palette.length]);
+    const style = data.regionStyles?.[face.part];
+    if (!materials.has(face.part)) materials.set(face.part, style?.color ?? palette[materials.size % palette.length]);
     if (!occurrences.has(face.occurrence))
         occurrences.set(face.occurrence, {
             path: face.occurrence,
@@ -70,7 +71,7 @@ const faceOwners = data.faces.map((face) => {
             bounds: newBounds(),
             ranges: [],
             curves: [],
-            visible: true,
+            visible: style?.visible ?? true,
         });
     return occurrences.get(face.occurrence);
 });

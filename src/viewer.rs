@@ -110,6 +110,14 @@ pub(crate) struct Scene {
     pub(crate) edges: Vec<SceneEdge>,
     pub(crate) bounds: [f64; 6],
     occurrences: Vec<SceneOccurrence>,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    region_styles: std::collections::BTreeMap<&'static str, RegionStyle>,
+}
+
+#[derive(Serialize)]
+struct RegionStyle {
+    color: [u8; 3],
+    visible: bool,
 }
 
 struct DefinitionMesh {
@@ -467,6 +475,49 @@ pub fn write(model: &Model, id: &str, path: &Path) -> Result<()> {
         &DimensionReport::default(),
         &Default::default(),
         id,
+        None,
+        BufWriter::new(File::create(path)?),
+    )
+}
+
+pub(crate) fn material_review(
+    removed: &Shape,
+    added: &Shape,
+    common: &Shape,
+    path: &Path,
+) -> Result<()> {
+    let has_changes = !added.0.is_empty() || !removed.0.is_empty();
+    let mut scene = Scene::default();
+    let mut low = DVec3::splat(f64::INFINITY);
+    let mut high = -low;
+    for (name, shape, color, visible) in [
+        ("Removed", removed, [217, 120, 68], true),
+        ("Added", added, [61, 155, 213], true),
+        ("Retained", common, [176, 184, 185], !has_changes),
+    ] {
+        if shape.0.is_empty() {
+            continue;
+        }
+        let b = shape.bounds();
+        low = low.min(DVec3::new(b[0], b[1], b[2]));
+        high = high.max(DVec3::new(b[3], b[4], b[5]));
+        scene.append(
+            &DefinitionMesh::new(shape)?,
+            name,
+            name,
+            glam::DMat4::IDENTITY.to_cols_array(),
+            b,
+        );
+        scene
+            .region_styles
+            .insert(name, RegionStyle { color, visible });
+    }
+    scene.bounds = [low.x, low.y, low.z, high.x, high.y, high.z];
+    write_html(
+        &scene,
+        &DimensionReport::default(),
+        &crate::exploded::Report::default(),
+        "Material change",
         None,
         BufWriter::new(File::create(path)?),
     )

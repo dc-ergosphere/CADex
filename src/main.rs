@@ -104,6 +104,17 @@ enum Command {
         #[arg(long)]
         object: Option<String>,
     },
+    /// Compare the occupied material of a part or one installed leaf between two revisions.
+    CompareMaterial {
+        before: PathBuf,
+        after: PathBuf,
+        object: String,
+        /// New directory for the offline 3D comparison, STEP regions and volume report.
+        output: PathBuf,
+        /// Compare a leaf in the selected assembly's coordinate system.
+        #[arg(long)]
+        occurrence: Option<String>,
+    },
     /// Inspect feature, definition, and occurrence dependencies.
     Tree {
         project: PathBuf,
@@ -742,6 +753,23 @@ fn execute(cmd: Command) -> Result<Value> {
             let right = fs::read(after)
                 .with_context(|| format!("Reading after project {}", after.display()))?;
             return cadex::compare::report(&left, &right, object.as_deref());
+        }
+        CompareMaterial {
+            before,
+            after,
+            object,
+            output,
+            occurrence,
+        } => {
+            return cadex::material_difference::issue(
+                &fs::read(before)
+                    .with_context(|| format!("Reading before project {}", before.display()))?,
+                &fs::read(after)
+                    .with_context(|| format!("Reading after project {}", after.display()))?,
+                object,
+                occurrence.as_deref(),
+                output,
+            );
         }
         History { project } => return cadex::history::list(project),
         Restore {
