@@ -34,6 +34,12 @@ The supported subset includes rigid placements, SI length units and conversion-b
 
 `cadex export` reopens the STEP it writes and validates every recovered solid. For assemblies it matches each placed leaf to one recovered solid by volume, surface area, center of mass and bounds. This catches a missing, duplicated or shifted internal component even when the outer envelope and total volume still agree. An invalid recovered solid is reported with its bounds and any source occurrences at that location.
 
+At a cross-drilled hole, the intersection edge has a 3D curve and a 2D representation on each cylindrical surface. A STEP reader can reconstruct a tighter tolerance than the source kernel assigned to that edge. If a part definition fails readback, CADex can project the original 3D spline onto the original cylinder and encode a more accurate 2D trim in an export copy. The kernel verifies the maximum discrepancy before accepting the trim. The copied solid and its STEP readback then pass the same topology and self-intersection checks. Preserving the original 3D curve also preserves its mechanical dimensions.
+
+The fast bounding box encloses the solid and can depend on how a trim is represented. When centroid, volume and area agree but those boxes differ, CADex compares non-triangulated surface extrema with the same dimensional tolerance. The conveyor regression covers sleeves of diameter 40 mm, bore 18 mm and a 3 mm transverse pin hole at two roller widths. It verifies individual parts and installed pairs and rejects a 0.001 mm placement error. [Regression tests](../tests/step_trim.rs)
+
+FreeCAD 1.0 with OCCT 7.8.1 reopened the 100 mm and 150 mm conveyors and checked each of their 63 solids for B-rep validity and self-interference. Each sleeve retained six analytical faces and sixteen edges. Gauss–Kronrod volume integration after readback gave 120104.41355308 mm³ and 170212.81637784 mm³. Both agree within 0.00000001 mm³ with an independent calculation that integrates the length of material removed across the drill's circular section. These figures use higher-order integration than the standard CLI volume report.
+
 FreeCAD 1.0 with Open CASCADE 7.8 exported the same nested jig using AP203 `CONFIG_CONTROL_DESIGN` and AP214 `AUTOMOTIVE_DESIGN`. A 7 × 3 × 2 mm bar occurs twice in a cradle, and that cradle occurs twice in the jig. The two root occurrences rotate around different axes. Both inputs produce one part definition, two assembly definitions and four leaf occurrences.
 
 | Occurrence | FreeCAD center of mass in mm |

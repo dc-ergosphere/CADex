@@ -27,52 +27,70 @@ impl From<&Solid> for Signature {
 const EXCHANGE_LENGTH: f64 = 1e-4;
 
 impl Signature {
-    fn agrees(&self, other: &Self, length: f64, absolute: f64, relative: f64) -> bool {
+    fn mass_properties_agree(
+        &self,
+        other: &Self,
+        length: f64,
+        absolute: f64,
+        relative: f64,
+    ) -> bool {
         self.center.distance(other.center) < length
-            && self.low.distance(other.low) < length
-            && self.high.distance(other.high) < length
             && (self.volume - other.volume).abs() < absolute + self.volume.abs() * relative
             && (self.area - other.area).abs() < absolute + self.area.abs() * relative
     }
 
-    // Import compares two translations of the same STEP master. Keep its existing tolerances.
-    pub(crate) fn matches(&self, other: &Self) -> bool {
-        self.agrees(
-            other,
-            2e-5 + (self.high - self.low).length() * 1e-8,
-            1e-6,
-            1e-8,
-        )
+    fn bounds_agree(&self, other: &Self, length: f64) -> bool {
+        self.low.distance(other.low) < length && self.high.distance(other.high) < length
     }
 
-    fn matches_export(&self, other: &Self) -> bool {
-        self.agrees(other, EXCHANGE_LENGTH, 1e-5, 1e-7)
+    // Import compares two translations of the same STEP master. Keep its existing tolerances.
+    pub(crate) fn matches(&self, other: &Self) -> bool {
+        let length = 2e-5 + (self.high - self.low).length() * 1e-8;
+        self.mass_properties_agree(other, length, 1e-6, 1e-8) && self.bounds_agree(other, length)
     }
 }
 
 // A STEP reader may reorder solids, and multiple coincident components can lie within
 // tolerance of the same solid. Consume each expected occurrence exactly once.
-fn match_occurrences(expected: &[Signature], actual: &[Signature]) -> Result<(), usize> {
-    if expected
-        .iter()
-        .zip(actual)
-        .all(|(a, b)| a.matches_export(b))
-    {
-        return Ok(());
+fn unmatched_occurrence(
+    expected: &[Signature],
+    actual: &[Signature],
+    mut precise_box_match: impl FnMut(usize, usize) -> Result<bool>,
+) -> Result<Option<usize>> {
+    let mut agrees = |i: usize, j: usize| -> Result<bool> {
+        let (e, a) = (&expected[i], &actual[j]);
+        if !e.mass_properties_agree(a, EXCHANGE_LENGTH, 1e-5, 1e-7) {
+            return Ok(false);
+        }
+        if e.bounds_agree(a, EXCHANGE_LENGTH) {
+            return Ok(true);
+        }
+        precise_box_match(i, j)
+    };
+    let mut ordered = true;
+    for i in 0..expected.len() {
+        if !agrees(i, i)? {
+            ordered = false;
+            break;
+        }
+    }
+    if ordered {
+        return Ok(None);
     }
     let mut by_x: Vec<usize> = (0..actual.len()).collect();
-    by_x.sort_unstable_by(|&a, &b| actual[a].low.x.total_cmp(&actual[b].low.x));
+    by_x.sort_unstable_by(|&a, &b| actual[a].center.x.total_cmp(&actual[b].center.x));
     let mut candidates = Vec::with_capacity(expected.len());
     for (i, e) in expected.iter().enumerate() {
-        let start = by_x.partition_point(|&k| actual[k].low.x < e.low.x - EXCHANGE_LENGTH);
-        let end = by_x.partition_point(|&k| actual[k].low.x <= e.low.x + EXCHANGE_LENGTH);
-        let matches: Vec<_> = by_x[start..end]
-            .iter()
-            .copied()
-            .filter(|&k| e.matches_export(&actual[k]))
-            .collect();
+        let start = by_x.partition_point(|&k| actual[k].center.x < e.center.x - EXCHANGE_LENGTH);
+        let end = by_x.partition_point(|&k| actual[k].center.x <= e.center.x + EXCHANGE_LENGTH);
+        let mut matches = Vec::new();
+        for &j in &by_x[start..end] {
+            if agrees(i, j)? {
+                matches.push(j);
+            }
+        }
         if matches.is_empty() {
-            return Err(i);
+            return Ok(Some(i));
         }
         candidates.push(matches);
     }
@@ -85,7 +103,7 @@ fn match_occurrences(expected: &[Signature], actual: &[Signature]) -> Result<(),
         let mut queue = VecDeque::from([start]);
         let free = 'search: loop {
             let Some(e) = queue.pop_front() else {
-                return Err(start);
+                return Ok(Some(start));
             };
             for &a in &candidates[e] {
                 if seen[a] == start {
@@ -109,7 +127,16 @@ fn match_occurrences(expected: &[Signature], actual: &[Signature]) -> Result<(),
             }
         }
     }
-    Ok(())
+    Ok(None)
+}
+
+fn precise_bounds(solid: &Solid, cached: &mut Option<[DVec3; 2]>) -> Result<[DVec3; 2]> {
+    if let Some(b) = *cached {
+        return Ok(b);
+    }
+    let b = integrity::optimal_bounds(solid)?;
+    *cached = Some(b);
+    Ok(b)
 }
 
 /// Compare the STEP reader's placed solids to every installed definition in the source model.
@@ -152,7 +179,17 @@ pub fn verify_roundtrip(model: &Model, id: &str, reread: &Shape) -> Result<()> {
         })?;
     }
     let actual: Vec<_> = reread.0.iter().map(Signature::from).collect();
-    if let Err(i) = match_occurrences(&expected, &actual) {
+    // OCCT's fast enclosing box can be inflated by the knot spacing of a
+    // surface trim. Resolve only cases whose centroid, volume and area agree
+    // but whose conservative boxes differ. Every solid is measured at most once.
+    let mut source_bounds = vec![None; expected.len()];
+    let mut read_bounds = vec![None; actual.len()];
+    let tight = |i: usize, j: usize| -> Result<bool> {
+        let a = precise_bounds(&source.0[i], &mut source_bounds[i])?;
+        let b = precise_bounds(&reread.0[j], &mut read_bounds[j])?;
+        Ok(a[0].distance(b[0]) < EXCHANGE_LENGTH && a[1].distance(b[1]) < EXCHANGE_LENGTH)
+    };
+    if let Some(i) = unmatched_occurrence(&expected, &actual, tight)? {
         let s = &expected[i];
         bail!(
             "STEP round-trip for {id}: no one-to-one geometry match for {} at centre {:?} mm, volume {:.6} mm³ and area {:.6} mm²",
@@ -202,6 +239,23 @@ mod tests {
     }
 
     #[test]
+    fn tight_extents_still_reject_a_rotated_oblong_with_the_same_mass_properties() {
+        let p: Project = serde_json::from_value(json!({
+            "format":"cadex/1","units":"mm","parts":[{"id":"block","features":[
+                {"id":"stock","op":"box","origin":[-5,-10,-1.5],"size":[10,20,3]}
+            ]}]
+        }))
+        .unwrap();
+        let model = Model::build(&p).unwrap();
+        let mut reread = model.shape("block").unwrap().clone();
+        reread.0[0] =
+            reread.0[0]
+                .clone()
+                .rotate(DVec3::ZERO, DVec3::Z, std::f64::consts::FRAC_PI_2);
+        assert!(verify_roundtrip(&model, "block", &reread).is_err());
+    }
+
+    #[test]
     fn matching_reassigns_close_placements_and_counts_coincident_instances() {
         let make = |x| {
             let p = DVec3::new(x, 0., 0.);
@@ -217,8 +271,14 @@ mod tests {
         // nearer-left candidate is admissible for the second expected solid.
         let expected = [make(0.), make(-0.00009), make(10.), make(10.)];
         let actual = [make(-0.00004), make(10.), make(0.00008), make(10.)];
-        assert!(match_occurrences(&expected, &actual).is_ok());
+        assert_eq!(
+            unmatched_occurrence(&expected, &actual, |_, _| Ok(false)).unwrap(),
+            None
+        );
         let missing = [make(-0.00004), make(10.), make(0.00008), make(12.)];
-        assert_eq!(match_occurrences(&expected, &missing), Err(3));
+        assert_eq!(
+            unmatched_occurrence(&expected, &missing, |_, _| Ok(false)).unwrap(),
+            Some(3)
+        );
     }
 }

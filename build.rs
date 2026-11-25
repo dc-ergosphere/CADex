@@ -3,6 +3,8 @@ use std::{env, fs::File, io::BufReader, path::PathBuf};
 fn main() {
     const ARCHIVE: &str = "native/occt-8.0.1-headers.tar.xz";
     println!("cargo:rerun-if-changed=native/check_solid.cpp");
+    println!("cargo:rerun-if-changed=native/step_trim.cpp");
+    println!("cargo:rerun-if-changed=native/step_trim.hxx");
     println!("cargo:rerun-if-changed={ARCHIVE}");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("occt-headers");
     let input = BufReader::new(File::open(ARCHIVE).expect("Missing pinned OCCT headers"));
@@ -20,7 +22,7 @@ fn main() {
         .cpp(true)
         .std("c++17")
         .include(out.join("inc"))
-        .file("native/check_solid.cpp");
+        .files(["native/check_solid.cpp", "native/step_trim.cpp"]);
     if build.get_compiler().is_like_msvc() {
         build
             .flag("/EHsc")

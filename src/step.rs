@@ -3,7 +3,6 @@
 mod verification;
 use crate::{assemblies::Occurrence, project::Model};
 use anyhow::{Context, Result, ensure};
-use cadrum::Solid;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write as _,
@@ -64,8 +63,8 @@ impl File {
         self.records.len()
     }
     fn named_part(&mut self, model: &Model, name: &str) -> Result<Product> {
-        let mut bytes = Vec::new();
-        Solid::write_step(&model.shape(name)?.0, &mut bytes)?;
+        let bytes = crate::step_trim::write_part(&model.shape(name)?.0)
+            .with_context(|| format!("STEP definition {name}"))?;
         let text = std::str::from_utf8(&bytes)?;
         let (header, data) = text
             .split_once("DATA;")
