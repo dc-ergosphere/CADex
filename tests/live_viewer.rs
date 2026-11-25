@@ -49,6 +49,7 @@ fn view_opens_the_main_assembly_and_exposes_a_local_url_for_automation() {
             .arg("view")
             .arg(project)
             .arg("--no-open")
+            .args(["--section", "Z=2.5", "--keep-higher"])
             .stdout(Stdio::piped())
             .spawn()
             .unwrap(),
@@ -59,6 +60,13 @@ fn view_opens_the_main_assembly_and_exposes_a_local_url_for_automation() {
         .unwrap();
     let reply: Value = serde_json::from_str(&line).unwrap();
     assert_eq!(reply["result"]["object"], "inspection_fixture");
+    assert_eq!(
+        reply["result"]["viewer_url"],
+        format!(
+            "{}/#section=z,2.5,higher",
+            reply["result"]["url"].as_str().unwrap()
+        )
+    );
     let host = reply["result"]["url"]
         .as_str()
         .unwrap()

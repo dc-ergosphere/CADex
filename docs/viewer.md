@@ -32,4 +32,13 @@ Open **Section** to cut the visible model perpendicular to X, Y or Z. Enter an a
 
 **Copy section link** saves the plane and retained side in a URL. Agents can also append `#section=y,-9,higher` to a live viewer URL or exported HTML file URL to open a specific cut. Coordinates clamp to the assembly bounds. A live rebuild preserves the current cut position.
 
+Give `view` or `capture` the same physical plane with `--section Y=-9 --keep-higher`. The default retains lower coordinates. The live command returns `viewer_url` with the cut and the base `url` for automation. The PNG command cuts each installed solid in the native kernel and reports its newly exposed area in `section.cut_area_by_occurrence_mm2`. Coplanar mating faces retain their surface appearance. A plane outside the assembly extent or a selection containing no retained material produces a diagnostic.
+
+```sh
+cadex view examples/conveyor.json conveyor --section Y=-9 --keep-higher --no-open
+cadex capture examples/conveyor.json conveyor pedestal.png --occurrence mechanism/drive/block_L --section Y=-9 --keep-higher
+```
+
 The browser implementation adapts the camera interaction, axis control and lighting from the MIT-licensed ATK Mesh viewer at revision `67ae6b9`. CADex supplies its own placed B-rep surfaces, CAD edges, occurrence identities and selection verification. The browser code and binary distribution carry the upstream notice. [ATK Mesh source at the reference revision](https://github.com/NathanChambers/mesh-workbench/tree/67ae6b9199ba7f94b103de89477c8db6decd73f5/web)
+
+When a section passes exactly through a stepped shelf, the native PNG keeps the exposed shelf in its original colour. The adjacent material cut through the same solid receives the section colour. Each occurrence's analytic area and the drawing's hatch loops come from the same interior regions used by `cadex section`. Curved contours are sampled for display only.

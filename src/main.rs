@@ -26,6 +26,22 @@ struct Cli {
     command: Command,
 }
 
+#[derive(clap::Args)]
+struct SectionOptions {
+    /// Cut the displayed model at a world coordinate, for example Y=-9.
+    #[arg(long, value_name = "AXIS=MM")]
+    section: Option<cadex::section::PrincipalCut>,
+    /// Keep the side with higher coordinates.
+    #[arg(long, requires = "section")]
+    keep_higher: bool,
+}
+impl SectionOptions {
+    fn cut(&self) -> Option<cadex::section::PrincipalCut> {
+        self.section
+            .map(|plane| plane.keep_higher(self.keep_higher))
+    }
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Create an empty millimetre-based project.
@@ -39,6 +55,8 @@ enum Command {
         /// Print the local URL without opening a browser.
         #[arg(long)]
         no_open: bool,
+        #[command(flatten)]
+        section: SectionOptions,
     },
     /// Render an orthographic 3D view to PNG in the native Rust process.
     Capture {
@@ -56,6 +74,8 @@ enum Command {
         /// Show only this occurrence path or subassembly.
         #[arg(long)]
         occurrence: Option<String>,
+        #[command(flatten)]
+        section: SectionOptions,
     },
     /// Review a live model in the browser; read the latest picked occurrence at /selection.
     Watch {
@@ -554,8 +574,15 @@ fn execute(cmd: Command) -> Result<Value> {
             object,
             port,
             no_open,
+            section,
         } => {
-            cadex::watch::view(project.clone(), object.clone(), *port, !no_open)?;
+            cadex::watch::view_with_section(
+                project.clone(),
+                object.clone(),
+                *port,
+                !no_open,
+                section.cut(),
+            )?;
             return Ok(json!({}));
         }
         Catalog => return Ok(cadex::design_tree::catalog()),
@@ -742,6 +769,7 @@ fn execute(cmd: Command) -> Result<Value> {
             width,
             height,
             occurrence,
+            section,
             project,
         } => {
             ensure!(
@@ -759,7 +787,7 @@ fn execute(cmd: Command) -> Result<Value> {
             }
             fs::create_dir_all(parent(&output))?;
             let mut file = NamedTempFile::new_in(parent(&output))?;
-            let picture = cadex::capture::write(
+            let picture = cadex::capture::write_with_section(
                 &m,
                 &object,
                 &cadex::capture::Options {
@@ -769,6 +797,7 @@ fn execute(cmd: Command) -> Result<Value> {
                     height,
                     occurrence,
                 },
+                section.cut(),
                 &mut file,
             )?;
             file.persist(&output)?;

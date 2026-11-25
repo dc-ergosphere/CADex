@@ -1,6 +1,6 @@
 use super::{Mark, Point, Result, Sheet, View};
 use crate::kernel::Shape;
-use cadrum::{DVec3, Solid, SurfaceKind, Tessellation};
+use crate::section::PrincipalCut;
 
 pub(super) struct Section {
     axis: usize,
@@ -19,51 +19,28 @@ impl Section {
         if !at.is_finite() || at <= bounds[axis] + 1e-7 || at >= bounds[axis + 3] - 1e-7 {
             return Err("Section plane must lie strictly inside the solid extent".into());
         }
-        let mut low = DVec3::new(bounds[0], bounds[1], bounds[2]) - DVec3::ONE;
-        let mut high = DVec3::new(bounds[3], bounds[4], bounds[5]) + DVec3::ONE;
-        if axis == 1 {
-            low[axis] = at;
-        } else {
-            high[axis] = at;
-        }
-        let tool = Solid::cube(low, high);
+        let cut = PrincipalCut::new(axis, at, axis == 1);
+        let tool = cut.tool(bounds);
         let (u, v) = [(1, 2), (0, 2), (0, 1)][axis];
-        let tess = Tessellation {
-            deflection_linear: 0.01,
-            deflection_angular: 0.08,
-            relative_linear: false,
-        };
         let mut pieces = vec![];
         let mut faces = vec![];
         for (part, solid) in shape.0.iter().enumerate() {
-            let common = (solid * &tool).build_vec().map_err(|e| e.to_string())?;
-            for chunk in common {
-                for face in chunk.iter_face() {
-                    let Some(s) = face.surface() else { continue };
-                    if !matches!(s.kind, SurfaceKind::Plane)
-                        || s.axis_z[axis].abs() < 1. - 1e-10
-                        || (s.origin[axis] - at).abs() > 1e-6
-                    {
-                        continue;
-                    }
-                    // Coincident pre-existing planar faces on the kept side are visible and
-                    // must not receive a material hatch. Only faces from the clip survive.
-                    if solid.iter_face().any(|f| f.id() == face.id()) {
-                        continue;
-                    }
-                    let mut lines = Vec::new();
-                    for edge in face.iter_edge() {
-                        let p = edge.approximation_segments(tess);
-                        for seg in p.windows(2) {
-                            lines.push([[seg[0][u], seg[0][v]], [seg[1][u], seg[1][v]]]);
+            let common = cut.pieces(solid, &tool).map_err(|e| e.to_string())?;
+            if common
+                .iter()
+                .any(|piece| piece.iter_face().any(|face| cut.lies_on_plane(&face)))
+            {
+                for region in cut.regions(solid).map_err(|e| e.to_string())? {
+                    let mut lines = vec![];
+                    for ring in region.rings {
+                        for (a, b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+                            lines.push([[a[u], a[v]], [b[u], b[v]]]);
                         }
                     }
-                    if !lines.is_empty() {
-                        faces.push((part, lines));
-                    }
+                    faces.push((part, lines));
                 }
-                pieces.push(chunk);
             }
+            pieces.extend(common);
         }
         if faces.is_empty() {
             return Err("Section plane cuts no solid material".into());
@@ -157,5 +134,33 @@ impl Section {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cadrum::{DVec3, Solid};
+
+    #[test]
+    fn hatch_loops_exclude_original_shelf_and_mating_faces() {
+        let stock = Solid::cube(DVec3::ZERO, DVec3::new(20., 10., 4.));
+        let upper = Solid::cube(DVec3::new(10., 0., 4.), DVec3::new(20., 10., 8.));
+        let stepped = Shape((&stock + &upper).build_vec().unwrap());
+        let section = Section::cut(&stepped, 2, 4.).unwrap();
+        assert_eq!(section.faces.len(), 1);
+        let points: Vec<_> = section.faces[0].1.iter().flatten().collect();
+        assert!(
+            points
+                .iter()
+                .all(|p| p[0] >= 10. - 1e-8 && p[0] <= 20. + 1e-8)
+        );
+        assert!(points.iter().any(|p| (p[0] - 10.).abs() < 1e-8));
+        assert!(points.iter().any(|p| (p[0] - 20.).abs() < 1e-8));
+        let separate = Shape(vec![stock, upper]);
+        assert_eq!(
+            Section::cut(&separate, 2, 4.).err().unwrap(),
+            "Section plane cuts no solid material"
+        );
     }
 }

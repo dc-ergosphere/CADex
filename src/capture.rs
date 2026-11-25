@@ -1,6 +1,10 @@
 //! Orthographic PNG capture for agents. The browser and native renderer use
 //! the same placed geometry, B-rep edge curves, Z-up views and part palette.
-use crate::{project::Model, viewer::scene};
+use crate::{
+    project::Model,
+    section::{MaterialRegion, PrincipalCut},
+    viewer::{scene, section_scene},
+};
 use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
 use glam::{DVec2, DVec3};
@@ -81,8 +85,44 @@ struct Raster {
     pixels: Vec<[u8; 3]>,
     depth: Vec<f64>,
 }
+
+/// At each row of pixel centres retain the sorted crossings of the material
+/// boundary. Even/odd spans preserve holes and the uncut portions of a shelf.
+struct MaterialMask(Vec<Vec<f64>>);
+impl MaterialMask {
+    fn new(regions: &[MaterialRegion], height: usize, project: impl Fn([f64; 3]) -> DVec3) -> Self {
+        let mut rows = vec![Vec::new(); height];
+        for ring in regions.iter().flat_map(|r| &r.rings) {
+            let points: Vec<_> = ring.iter().map(|p| project(p.to_array())).collect();
+            for (a, b) in points.iter().zip(points.iter().cycle().skip(1)) {
+                let (lower, upper) = if a.y <= b.y { (a, b) } else { (b, a) };
+                let y0 = ((lower.y - 0.5).ceil() as usize).min(height);
+                let y1 = ((upper.y - 0.5).ceil() as usize).min(height);
+                for (i, row) in rows[y0..y1].iter_mut().enumerate() {
+                    let y = (y0 + i) as f64 + 0.5;
+                    row.push(lower.x + (upper.x - lower.x) * ((y - lower.y) / (upper.y - lower.y)));
+                }
+            }
+        }
+        for row in &mut rows {
+            row.sort_by(f64::total_cmp);
+        }
+        Self(rows)
+    }
+    fn contains(&self, x: usize, y: usize) -> bool {
+        self.0[y].partition_point(|&edge| edge <= x as f64 + 0.5) % 2 == 1
+    }
+}
+
 impl Raster {
-    fn triangle(&mut self, points: [DVec3; 3], lights: [f64; 3], tint: [u8; 3], shaded: bool) {
+    fn triangle(
+        &mut self,
+        points: [DVec3; 3],
+        lights: [f64; 3],
+        tint: [u8; 3],
+        shaded: bool,
+        material: Option<&MaterialMask>,
+    ) {
         let [a, b, c] = points;
         let ab = (b - a).truncate();
         let ac = (c - a).truncate();
@@ -92,6 +132,9 @@ impl Raster {
         }
         let lo = a.min(b).min(c).floor().max(DVec3::ZERO);
         let hi = a.max(b).max(c).ceil();
+        let accent = [225., 155., 94.];
+        let cut_color =
+            std::array::from_fn(|i| (0.42 * f64::from(tint[i]) + 0.58 * accent[i]).round() as u8);
         for y in lo.y as usize..=(hi.y as usize).min(self.height - 1) {
             for x in lo.x as usize..=(hi.x as usize).min(self.width - 1) {
                 let delta = DVec2::new(x as f64 + 0.5, y as f64 + 0.5) - a.truncate();
@@ -109,8 +152,11 @@ impl Raster {
                 self.depth[i] = z;
                 if shaded {
                     let light = w * lights[0] + u * lights[1] + v * lights[2];
-                    self.pixels[i] =
-                        tint.map(|n| (f64::from(n) * light).round().clamp(0., 255.) as u8);
+                    self.pixels[i] = if material.is_some_and(|mask| mask.contains(x, y)) {
+                        cut_color
+                    } else {
+                        tint.map(|n| (f64::from(n) * light).round().clamp(0., 255.) as u8)
+                    };
                 }
             }
         }
@@ -165,6 +211,16 @@ impl Raster {
 }
 
 pub fn write(model: &Model, id: &str, options: &Options, writer: impl Write) -> Result<Value> {
+    write_with_section(model, id, options, None, writer)
+}
+
+pub fn write_with_section(
+    model: &Model,
+    id: &str,
+    options: &Options,
+    cut: Option<PrincipalCut>,
+    writer: impl Write,
+) -> Result<Value> {
     let Options {
         width,
         height,
@@ -178,7 +234,6 @@ pub fn write(model: &Model, id: &str, options: &Options, writer: impl Write) -> 
             && u64::from(width) * u64::from(height) <= 4_194_304,
         "Capture dimensions must be 64 to 4096 pixels per side and at most 4194304 pixels total"
     );
-    let scene = scene(model, id)?;
     let visible = |path: &str| {
         options.occurrence.as_deref().is_none_or(|selected| {
             path == selected
@@ -187,7 +242,17 @@ pub fn write(model: &Model, id: &str, options: &Options, writer: impl Write) -> 
                     .is_some_and(|suffix| suffix.starts_with('/'))
         })
     };
+    let (scene, caps) = match cut {
+        Some(cut) => section_scene(model, id, cut, visible)?,
+        None => (scene(model, id)?, Default::default()),
+    };
     let mut parts = BTreeMap::new();
+    if let Ok(leaves) = model.leaves(id) {
+        for leaf in leaves {
+            let next = parts.len();
+            parts.entry(leaf.reference.as_str()).or_insert(next);
+        }
+    }
     let colors = scene
         .faces
         .iter()
@@ -258,6 +323,11 @@ pub fn write(model: &Model, id: &str, options: &Options, writer: impl Write) -> 
         pixels: vec![BACKGROUND; w * h],
         depth: vec![f64::NEG_INFINITY; w * h],
     };
+    let masks: Vec<_> = caps
+        .bodies
+        .iter()
+        .map(|(_, regions)| MaterialMask::new(regions, h, |p| screen(project(p))))
+        .collect();
     for (t, &face) in scene.indices.chunks_exact(3).zip(&scene.face_indices) {
         if let Some(color) = colors[face] {
             let indices = [t[0], t[1], t[2]];
@@ -266,6 +336,7 @@ pub fn write(model: &Model, id: &str, options: &Options, writer: impl Write) -> 
                 indices.map(|i| lights[i]),
                 color,
                 mode != Mode::Wireframe,
+                caps.face_body.get(&face).map(|&i| &masks[i]),
             );
         }
     }
@@ -288,7 +359,16 @@ pub fn write(model: &Model, id: &str, options: &Options, writer: impl Write) -> 
     let mut png = encoder.write_header()?;
     png.write_image_data(&raster.rgb(sample))?;
     png.finish()?;
-    Ok(
-        json!({"width":width,"height":height,"view":view,"mode":mode,"triangles":triangles,"occurrences":paths,"projection":"orthographic"}),
-    )
+    let mut report = json!({"width":width,"height":height,"view":view,"mode":mode,"triangles":triangles,"occurrences":paths,"projection":"orthographic"});
+    if let Some(cut) = cut {
+        let mut areas = BTreeMap::<&str, f64>::new();
+        let mut regions_count = 0;
+        for (path, regions) in &caps.bodies {
+            *areas.entry(path).or_default() += regions.iter().map(|r| r.area).sum::<f64>();
+            regions_count += regions.len();
+        }
+        report["section"] = json!({"axis":cut.axis_name(),"position_mm":cut.at,"keep":cut.side(),
+            "cut_area_by_occurrence_mm2":areas,"cut_faces":regions_count});
+    }
+    Ok(report)
 }
