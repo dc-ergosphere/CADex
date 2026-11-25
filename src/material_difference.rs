@@ -1,4 +1,5 @@
 //! Native material additions and removals between two part or installed-leaf revisions.
+mod surface;
 use crate::{
     inspection, integrity, json_io, kernel::Shape, output, project::Model, step, step_trim, viewer,
 };
@@ -7,6 +8,7 @@ use cadrum::Solid;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path};
+pub use surface::deviation;
 
 struct Selection {
     part: String,

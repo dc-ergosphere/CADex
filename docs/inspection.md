@@ -45,6 +45,14 @@ Open `comparison.html` offline. Blue marks added material and orange marks remov
 
 `report.json` records both source revisions, coordinate frame, volumes, numeric volume balance and STEP file digests. Each disconnected solid within a region has a separate reopened and validated STEP file. The two inputs retain their original bytes. The output directory must be new so a failed Boolean operation or failed exchange check cannot replace an earlier result.
 
+### Comparing close surfaces
+
+`surface-deviation BEFORE AFTER OBJECT` samples the two model boundaries in both directions. It also accepts `--occurrence` for a selected installed leaf. Run it when a fine difference is important, including when a near-coincident Boolean cannot separate material into reliable volumes. The report gives the largest, mean and RMS observed distances for each direction, plus the source sample and nearest point on the other model. The target includes its trimmed faces and their edges.
+
+Every distinct vertex is sampled. By default each nondegenerate edge is divided into 16 parameter intervals and each face into a 5 by 5 UV grid. Grid centres inside the trimmed face count as samples. Reports identify faces without interior grid samples. Increase `--face-grid` and `--edge-intervals` to examine convergence. The largest observation describes the sampled points. A global surface-deviation limit requires a separate bound between samples.
+
+Read `distance_deflection_mm` alongside each observed distance. Each revision also reports the largest tolerance on its native topology. These describe the numerical model. A manufacturing acceptance limit comes from the drawing or the design authority. To cross-check the report, export both selected solids to STEP in the same coordinate system, then run `scripts/check-surface-deviation.py BEFORE.step AFTER.step REPORT.json CHECK.json` with FreeCAD's Python. It remeasures the two worst witnesses and independently samples the imported boundaries at different edge parameters and surface coordinates.
+
 ## Scalar design checks
 
 Use `expected` with an optional nonnegative `tolerance` for a nominal dimension. The default tolerance is 0.000001 in the metric's units. For a limit, supply an inclusive `minimum`, `maximum`, or both. A check uses one comparison form. Numeric requirements may use `{"expr":"roller_face"}` syntax to follow the checked part's or assembly's evaluated parameters, including project parameters.
