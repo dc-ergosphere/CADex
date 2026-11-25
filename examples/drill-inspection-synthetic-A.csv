@@ -1,0 +1,7 @@
+record,source_revision,drawing,drawing_number,drawing_revision,article,inspector,characteristic,description,provenance,method,unit,nominal,lower_limit,upper_limit,reading
+form,e186cc608ba4c4e5291ac2467a1215119031ad2585afcb6c2f26f2432f19a8da,inspection_detail,DB-103,A,SYNTHETIC-DB103-A-001,"Simulation, CADex qualification",,,,,,,,,
+characteristic,e186cc608ba4c4e5291ac2467a1215119031ad2585afcb6c2f26f2432f19a8da,inspection_detail,DB-103,A,,,C1,Overall width between end faces,drawing projection,Outside micrometer across machined faces,mm,76.00,75.9,76.05,76.03
+characteristic,e186cc608ba4c4e5291ac2467a1215119031ad2585afcb6c2f26f2432f19a8da,inspection_detail,DB-103,A,,,C2,Body thickness below the register,drawing projection,"Outside micrometer, clear of register",mm,16.00,15.97,16.03,15.99
+characteristic,e186cc608ba4c4e5291ac2467a1215119031ad2585afcb6c2f26f2432f19a8da,inspection_detail,DB-103,A,,,C3,Entry diameter of the through pilot,native cylindrical face,Three-point bore micrometer,mm,5.00,5,5.04,5.02
+characteristic,e186cc608ba4c4e5291ac2467a1215119031ad2585afcb6c2f26f2432f19a8da,inspection_detail,DB-103,A,,,C4,Radius of the raised locating register,native cylindrical face,Measure register diameter and divide by two,mm,4.00,3.98,4,3.99
+characteristic,e186cc608ba4c4e5291ac2467a1215119031ad2585afcb6c2f26f2432f19a8da,inspection_detail,DB-103,A,,,C5,Projected angle of the datum corner,drawing projection,Optical comparator in the indicated side projection,deg,90.00,89.8,90.2,90.10

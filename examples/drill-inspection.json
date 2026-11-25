@@ -1,0 +1,173 @@
+[
+  {
+    "op": "parameter.define",
+    "part": "drill_block",
+    "name": "body_width",
+    "value": 76
+  },
+  {
+    "op": "parameter.define",
+    "part": "drill_block",
+    "name": "pilot_size",
+    "value": 5
+  },
+  {
+    "op": "parameter.define",
+    "part": "drill_block",
+    "name": "pilot_upper",
+    "value": 0.04
+  },
+  {
+    "op": "feature.replace",
+    "part": "drill_block",
+    "id": "stock",
+    "feature": {
+      "id": "stock",
+      "op": "box",
+      "size": [
+        "body_width",
+        48,
+        16
+      ]
+    }
+  },
+  {
+    "op": "feature.replace",
+    "part": "drill_block",
+    "id": "through_bore",
+    "feature": {
+      "id": "through_bore",
+      "op": "holes",
+      "axis": [0, 0, -1],
+      "centers": [
+        [
+          "12+pattern_shift",
+          10,
+          16
+        ]
+      ],
+      "diameter": "pilot_size"
+    }
+  },
+  {
+    "op": "put",
+    "kind": "drawing",
+    "item": {
+      "id": "inspection_detail",
+      "ref": "drill_block",
+      "title": "Drill block / first-article characteristics",
+      "number": "DB-103",
+      "revision": "A",
+      "paper": "A3",
+      "precision": 2,
+      "material": "6061-T6 aluminium",
+      "finish": "Deburr machined edges",
+      "tolerance": "See individual characteristics",
+      "overall_dimensions": false,
+      "hidden_lines": false,
+      "notes": [
+        [
+          "Mounting and setups per ",
+          {
+            "drawing_number": "block_sheet"
+          },
+          "."
+        ],
+        "Bracketed IDs identify characteristics on the first-article form."
+      ],
+      "dimensions": [
+        {
+          "view": "top",
+          "axis": "x",
+          "from": [0, 0],
+          "to": [
+            {
+              "expr": "body_width"
+            },
+            0
+          ],
+          "at": -4,
+          "inspection": {
+            "id": "C1",
+            "description": "Overall width between end faces",
+            "lower_deviation": -0.1,
+            "upper_deviation": 0.05,
+            "method": "Outside micrometer across machined faces"
+          }
+        },
+        {
+          "view": "front",
+          "axis": "y",
+          "from": [0, 0],
+          "to": [0, 16],
+          "at": -9,
+          "inspection": {
+            "id": "C2",
+            "description": "Body thickness below the register",
+            "lower_deviation": -0.03,
+            "upper_deviation": 0.03,
+            "method": "Outside micrometer, clear of register"
+          }
+        }
+      ],
+      "radial_dimensions": [
+        {
+          "view": "top",
+          "kind": "diameter",
+          "center": [
+            {
+              "expr": "12+pattern_shift"
+            },
+            10
+          ],
+          "anchor": [
+            {
+              "expr": "12+pattern_shift+pilot_size/2"
+            },
+            10
+          ],
+          "offset_mm": [10, -10],
+          "inspection": {
+            "id": "C3",
+            "description": "Entry diameter of the through pilot",
+            "lower_deviation": 0,
+            "upper_deviation": {
+              "expr": "pilot_upper"
+            },
+            "method": "Three-point bore micrometer"
+          }
+        },
+        {
+          "view": "top",
+          "kind": "radius",
+          "center": [37, 14],
+          "anchor": [41, 14],
+          "offset_mm": [6, 12],
+          "inspection": {
+            "id": "C4",
+            "description": "Radius of the raised locating register",
+            "lower_deviation": -0.02,
+            "upper_deviation": 0,
+            "method": "Measure register diameter and divide by two"
+          }
+        }
+      ],
+      "angular_dimensions": [
+        {
+          "view": "right",
+          "vertex": [0, 0],
+          "a": [48, 0],
+          "b": [0, 16],
+          "radius_mm": 28,
+          "inspection": {
+            "id": "C5",
+            "description": "Projected angle of the datum corner",
+            "lower_deviation": -0.2,
+            "upper_deviation": 0.2,
+            "method": "Optical comparator in the indicated side projection"
+          }
+        }
+      ]
+    }
+  }
+]

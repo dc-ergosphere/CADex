@@ -1,4 +1,5 @@
 //! Worst-case intervals for a one-dimensional dimensional chain.
+use crate::exact_decimal::decimal;
 use crate::{
     inspection, parameters,
     parts::geometric_number,
@@ -45,29 +46,6 @@ struct Source {
 struct Term {
     source: String,
     coefficient: f64,
-}
-
-// Exact rational arithmetic on the shortest round-trip decimal representation
-// of each evaluated input. All scalar inputs have already passed f64 validation.
-fn decimal(n: f64) -> BigRational {
-    let value = n.to_string();
-    let (mantissa, exp) = value
-        .split_once(['e', 'E'])
-        .map_or((value.as_str(), 0), |(s, e)| {
-            (s, e.parse::<i32>().expect("finite f64 exponent"))
-        });
-    let decimals = mantissa.split_once('.').map_or(0, |(_, s)| s.len() as i32);
-    let digits = mantissa
-        .replace('.', "")
-        .parse::<BigInt>()
-        .expect("finite f64 digits");
-    let power = exp - decimals;
-    let ten = BigInt::from(10).pow(power.unsigned_abs());
-    if power >= 0 {
-        BigRational::from_integer(digits * ten)
-    } else {
-        BigRational::new(digits, ten)
-    }
 }
 
 fn mm(v: &BigRational) -> Result<f64> {

@@ -102,6 +102,7 @@ mod tests {
             size: [80., 60.],
             marks: vec![],
             dimension_capture: None,
+            inspection: Vec::new(),
         };
         let paint = |s: &mut Sheet, at| s.dimension([20., 10.], [20., 40.], 1, at, "30.00", 80.);
         let line_at = |s: &Sheet| match s.marks.last().unwrap() {
@@ -125,6 +126,7 @@ mod tests {
             size: [100., 100.],
             marks: vec![],
             dimension_capture: None,
+            inspection: Vec::new(),
         };
         sheet.line([0., 25.], [100., 25.], 0.3);
         let error = place_label(

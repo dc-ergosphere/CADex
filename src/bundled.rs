@@ -62,6 +62,7 @@ pub const GUIDES: Catalog = &[
     ("fabrication", include_str!("../docs/fabrication.md")),
     ("machining", include_str!("../docs/machining.md")),
     ("threads", include_str!("../docs/threads.md")),
+    ("first-article", include_str!("../docs/first-article.md")),
     ("flanged-trays", include_str!("../docs/flanged-trays.md")),
     ("tube-routing", include_str!("../docs/tube-routing.md")),
     ("gears", include_str!("../docs/gears.md")),

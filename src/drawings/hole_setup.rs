@@ -232,6 +232,7 @@ fn setup_sheet(m: &Map, rows: &[Row], page: usize, count: usize) -> super::Resul
         size: [420., 297.],
         marks: Vec::new(),
         dimension_capture: None,
+        inspection: Vec::new(),
     };
     for (a, b) in [
         ([8., 8.], [412., 8.]),

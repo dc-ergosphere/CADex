@@ -279,6 +279,18 @@ enum Command {
         #[arg(long)]
         revision: Option<String>,
     },
+    /// Issue a blank first-article PDF, drawing and matching measurement CSV in a new directory.
+    InspectionForm {
+        project: PathBuf,
+        drawing: String,
+        output: PathBuf,
+    },
+    /// Compare supplied first-article readings against the issued drawing and exact source revision.
+    InspectionReport {
+        project: PathBuf,
+        drawing: String,
+        readings: PathBuf,
+    },
     /// Rebuild geometry, verify checks, and lay out every drawing.
     Validate { project: PathBuf },
     /// Inspect one named check, including witnesses for failed or indeterminate results.
@@ -888,6 +900,8 @@ fn execute(cmd: Command) -> Result<Value> {
         | CutList { project, .. }
         | BendSchedule { project, .. }
         | Surface { project, .. }
+        | InspectionForm { project, .. }
+        | InspectionReport { project, .. }
         | CheckReport { project, .. }
         | DatumReport { project, .. }
         | Axes { project, .. }
@@ -904,7 +918,7 @@ fn execute(cmd: Command) -> Result<Value> {
     };
     let (mut p, bytes) = read(path)?;
     let rev = hash(&bytes);
-    let snapshot = matches!(&cmd, Package { .. }).then_some(bytes);
+    let snapshot = matches!(&cmd, Package { .. } | InspectionForm { .. }).then_some(bytes);
     if let Sweep {
         assembly,
         parameter,
@@ -1205,6 +1219,21 @@ fn execute(cmd: Command) -> Result<Value> {
             )
         }
         Validate { .. } => validate(&p, &m),
+        InspectionForm {
+            drawing, output, ..
+        } => cadex::first_article::form(
+            &p,
+            &m,
+            &drawing,
+            &rev,
+            snapshot
+                .as_deref()
+                .context("Missing issued project snapshot")?,
+            &output,
+        ),
+        InspectionReport {
+            drawing, readings, ..
+        } => cadex::first_article::report(&p, &m, &drawing, &rev, &readings),
         CheckReport { id, .. } => m.check_report(&p, &id),
         Surface {
             object,
@@ -1344,11 +1373,19 @@ fn main() {
         }
         e.exit()
     });
+    let evaluating_readings = matches!(&cli.command, Command::InspectionReport { .. });
     let verifying = matches!(
         &cli.command,
         Command::VerifyPackage { .. } | Command::VerifyFamily { .. }
     );
     match execute(cli.command) {
+        Ok(result) if evaluating_readings && result["passed"] != true => {
+            println!(
+                "{}",
+                json!({"ok":false,"error":"First-article record has missing or out-of-tolerance readings","result":result})
+            );
+            std::process::exit(1);
+        }
         Ok(result) if verifying && result["passed"] != true => {
             println!(
                 "{}",

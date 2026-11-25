@@ -218,6 +218,7 @@ fn radius(
             label.push_str(v.as_str().ok_or("Radial fit and tolerance must be text")?);
         }
     }
+    sheet.inspection_dimension(spec, &mut label, kind, value, decimals, view.name)?;
     let (p, end) = anchor(view, spec)?;
     check_box(
         view,
@@ -282,8 +283,24 @@ fn angle(sheet: &mut Sheet, view: &View, spec: &Value, decimals: usize) -> Resul
         label.push(' ');
         label.push_str(t.as_str().ok_or("Angular tolerance must be text")?);
     }
-    let text = polar(start + delta / 2., r + 3.);
+    sheet.inspection_dimension(
+        spec,
+        &mut label,
+        "angular",
+        delta.abs().to_degrees(),
+        decimals,
+        view.name,
+    )?;
     let width = approx_width(&label, 3.);
+    let middle = start + delta / 2.;
+    // A tagged tolerance often spans several times the old three-millimetre
+    // arc offset. Keep the entire label beyond the arc's tangent at its midpoint.
+    let clearance = if spec.get("inspection").is_some() {
+        (0.5 * width * middle.cos().abs() + 3. * middle.sin().max(0.) + 1.5).max(3.)
+    } else {
+        3.
+    };
+    let text = polar(middle, r + clearance);
     check_box(view, [text[0] - width / 2., text[1] - 3.], width, 3.5)?;
     sheet.centred(text, 3., &label);
     sheet.record_dimension(
