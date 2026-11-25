@@ -61,6 +61,8 @@ Open CASCADE reads every leaf B-rep in definition coordinates and independently 
 
 The supported subset includes rigid placements, SI length units and conversion-based lengths such as inches. Product labels support direct text, apostrophes, literal backslashes and Part 21 Unicode escapes. Multiple top-level trees, complex products with several leaf solids, mapped-item-only assemblies, unsupported text encodings, and non-rigid relationships can trigger flat import when the kernel can read their solids. Externally referenced documents must be consolidated into a self-contained solid STEP master before import.
 
+Very small rotations can have a measurable effect on a part far from the placement origin. The importer preserves the signed axis and angular magnitude using the quaternion vector when a direction cosine rounds to one. An exchange test reimports a part one million millimetres from the origin at both positive and negative 0.000000008 radian rotations and checks its named occurrence and centre.
+
 Concurrent Rust callers can read an in-memory STEP document through `cadex::step::read_solids`. CADex serializes each native STEP translation because the OCCT controller shares process-wide state. Parsing the product tree, rebuilding the model and validating the translated solids can proceed independently across documents.
 
 ## Qualification
