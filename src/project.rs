@@ -92,6 +92,25 @@ impl std::fmt::Display for CheckFailure {
         let r = &self.0;
         let text = |key: &str| r[key].as_str().unwrap_or("?");
         let name = text("id");
+        if text("metric") == "tolerance_stack_mm" {
+            write!(
+                f,
+                "Check {name} failed on {} with worst-case range [{}, {}] mm",
+                text("ref"),
+                r["minimum_mm"],
+                r["maximum_mm"]
+            )?;
+            for violation in r["violations"].as_array().into_iter().flatten() {
+                write!(
+                    f,
+                    ", {} limit {} mm missed by {} mm",
+                    violation["bound"].as_str().unwrap_or("?"),
+                    violation["limit_mm"],
+                    violation["shortfall_mm"]
+                )?;
+            }
+            return Ok(());
+        }
         if text("metric") == "travel_clearance_mm" {
             let sample = &r["closest_observed"];
             write!(
@@ -590,6 +609,9 @@ impl Model {
         let name = id(c)?;
         let object = c["ref"].as_str().context("Expected check ref")?;
         let metric = c["metric"].as_str().context("Expected check metric")?;
+        if metric == "tolerance_stack_mm" {
+            return crate::tolerance_stack::report(self, c);
+        }
         let mut check = c.clone();
         if matches!(metric, "axis_angle_deg" | "axis_offset_mm") {
             for (occurrence, point) in [("first", "first_point"), ("second", "second_point")] {

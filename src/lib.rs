@@ -27,6 +27,7 @@ pub mod step;
 pub mod step_import;
 pub mod step_repair;
 mod step_trim;
+mod tolerance_stack;
 mod travel_clearance;
 pub mod viewer;
 pub mod viewer_dimensions;

@@ -44,6 +44,52 @@ Use `expected` with an optional nonnegative `tolerance` for a nominal dimension.
 
 `cadex check-report PROJECT ID` evaluates the named requirement and returns the actual measurement, resolved requirements and a `passed` or `failed` status. For `clearance_mm` it also gives the occurrence paths, closest points on the solids and intersection volume at the authored pose. Validation, edit previews and manufacturing packages enforce these requirements. Their failure envelopes include the evaluated record under `check`. For clearance over a slider's full travel, see `cadex guide assemblies`.
 
+## Worst-case dimensional tolerance stacks
+
+Use a named `tolerance_stack_mm` check to bound a scalar assembly dimension formed by adding or subtracting manufactured lengths and offsets along one axis. The working model provides its nominal geometry. Supply manufacturing deviations from the design or supplier specification for each independent source.
+
+```sh
+cadex example axial-endplay
+cadex check-report examples/axial_endplay.json axial_endplay
+cadex validate examples/axial_endplay.json
+```
+
+The idler example has a yoke opening, a roller and two separately made thrust washers. All four lengths come from pairs of actual planar faces in the installed model.
+
+| Source | Nominal mm | Manufacturing deviations mm | Sign |
+|---|---:|---:|---:|
+| Yoke opening | 30.30 | -0.040 to +0.060 | +1 |
+| Roller width | 28.00 | -0.020 to +0.020 | -1 |
+| Left washer thickness | 1.00 | -0.010 to +0.015 | -1 |
+| Right washer thickness | 1.00 | -0.010 to +0.015 | -1 |
+
+Nominal axial endplay is 0.30 mm. At minimum opening and maximum inserted widths the endplay is 30.26 - 28.02 - 1.015 - 1.015 = 0.21 mm. At the opposite corner it is 30.36 - 27.98 - 0.99 - 0.99 = 0.40 mm. Both fit the specified 0.20 to 0.42 mm limits. FreeCAD with OCCT 7.8.1 reopened the issued component STEP models for this example, measured the four supporting face spans and independently reproduced both extrema by enumerating the 16 endpoint combinations. Increasing the roller nominal to 28.05 mm yields 0.16 to 0.35 mm and misses the lower limit by 0.04 mm.
+
+A shorter check can combine a measured face span with a supplier length.
+
+```json
+{
+  "id": "remaining_length", "metric": "tolerance_stack_mm", "ref": "idler",
+  "axis": [1,0,0], "minimum": 2.20, "maximum": 2.40,
+  "sources": [
+    {"id": "available", "occurrence": "frame",
+     "face_points": [[4,5,10],[{"expr":"4+inside"},5,10]],
+     "deviations_mm": [-0.04,0.06]},
+    {"id": "catalog_roller", "nominal_mm": 28.00, "tolerance_mm": 0.02}
+  ],
+  "terms": [{"source":"available","coefficient":1},{"source":"catalog_roller","coefficient":-1}]
+}
+```
+
+- Set `ref` to the checked assembly or part. `axis` is a nonzero direction in that object's coordinate frame. The report includes the normalized world axis and the mm units. Physical lengths are unsigned. Each term's nonzero signed integer coefficient supplies its direction. Its magnitude and that of the net coefficient for each source must be below 2^53. Specify `minimum`, `maximum` or both. Limits are inclusive.
+- Each source has a unique CADex ID and one nominal definition. `face_points` selects two distinct parallel planar faces on one physical leaf `occurrence`. Give XYZ witnesses in the leaf part's local mm coordinates, in the interior of each trimmed face. For a single checked part, its occurrence path is its ID. `nominal_mm` supplies a nonnegative physical length. `offset_mm` supplies a signed offset or shared process bias that may cross zero. An authored length or offset identifies its origin as authored in the report.
+- The native face pick defaults to 0.001 mm. Change `pick_tolerance_mm` on the check for a different modeling pick distance. A witness must select exactly one trimmed face. Both support normals must align with the stack axis to within 1e-10 in the sine of the angle, in either direction. Face spacing is the absolute projection of the difference of the two native surface witnesses on the first face's unit normal, measured in part coordinates. The report identifies both faces, occurrence, part, input witnesses and installed surface points and normals. Near-coincident supporting planes within 1e-7 mm are rejected.
+- Give exactly one tolerance representation. `tolerance_mm: t` means -t to +t with t nonnegative. `deviations_mm: [lo,hi]` gives signed deviations added to the source nominal. The interval may lie entirely above or below nominal. Its endpoints must be ordered, and a physical length must remain nonnegative. Use an explicit zero tolerance for a fixed length. A source's numerical fields can use `{"expr":"..."}` in the source occurrence's local parameter scope. Sources without an occurrence use the checked object's scope, as do the axis, coefficients, pick distance and functional limits.
+- Distinct source IDs can vary anywhere in their respective intervals. A pair of separately manufactured washers uses two independent occurrences. Repeated terms referring to one source describe the same physical variable on each use. CADex first sums those coefficients, then computes the lower and upper contributions once. The same source added and subtracted cancels. Distinct features with a shared setup error can retain their own nominal and individual tolerance terms and reuse one additional signed `offset_mm` source wherever that error enters. Declare shared behavior only when the process supports the relationship.
+- Each source record reports its manufacturing range, coefficients, net coefficient and nominal and extremal contributions. A failed bound reports the worst result, margin shortfall, whether nominal already misses it, and the sources whose deviations shifted the chain adversely. Use this evidence to evaluate tolerance changes. Several tolerances can jointly consume the margin.
+
+The calculation assumes rigid geometry at the specified pose, a one-dimensional linear chain, and simultaneous attainability of the independent source endpoints. Thermal growth, compliance, angular errors and statistical yield require their own model. Parameter arithmetic and native surface evaluation produce floating-point inputs. The stack converts their shortest round-trip decimal representations into rational numbers for projection, interval arithmetic and the decision at each bound. JSON reports round results to floating-point millimetres. This precision describes the calculation on the nominal CAD geometry.
+
 ## Inspecting installed cylindrical axes
 
 `cadex axes` measures the axes of two actual cylindrical faces on journals, bores or other components. Identify each leaf occurrence by its path from the selected object. Pick an XYZ point on each face in that part's **local millimetre coordinates**. For a single-part comparison, use the part ID for both occurrence arguments and pick two distinct cylindrical faces.
