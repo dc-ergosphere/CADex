@@ -19,6 +19,7 @@ cadex export examples/fixture.json installation_sheet installation.svg
 | `precision` | Decimal places for measured dimensions, from 0 through 6. Defaults to 2. |
 | `notes` | Array of manufacturing instructions. A note can also be a list of text and numeric expressions, e.g. `["Bore to ",{"expr":"pilot_diameter"}," mm."]`. CADex formats each number at the sheet precision when it rebuilds the sheet. Long instructions wrap in the notes area. |
 | `hidden_lines`, `overall_dimensions` | Both default to true. Overall dimensions use the body's bounding extents. Section views suppress hidden lines. |
+| `isometric` | Set to `true` for an upper-right pictorial view, or use `{"corner":"front-left","height_mm":55,"scale":0.5}`. The four corners are front-right (default), front-left, rear-right and rear-left. Choose the paper height and optional independent projection scale. The inset fits the visible outline automatically when you omit the scale. It uses the assembled or exploded model, including when a principal view has a section. |
 | `bore_table` | Set true to tabulate measured axis-aligned cylindrical bore segments. |
 | `section` | Set `{"axis":"y","at":30}` for a section through model Y = 30 mm. X, Y and Z cuts replace the right, front and top view respectively. The adjacent view identifies the plane and direction. `section_y` also accepts a Y coordinate. |
 | `sheet_number`, `sheet_count` | Positive integers for the title block, both defaulting to 1. Define a separate sheet ID for each page. The index must lie within the stated count. |

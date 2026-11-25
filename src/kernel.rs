@@ -99,6 +99,17 @@ impl Shape {
             "top" => (DVec3::Z, DVec3::Y),
             "front" => (-DVec3::Y, DVec3::Z),
             "right" => (DVec3::X, DVec3::Z),
+            "iso-front-right" | "iso-front-left" | "iso-rear-right" | "iso-rear-left" => {
+                let x = if view.ends_with("right") { 1. } else { -1. };
+                let y = if view.starts_with("iso-front") {
+                    -1.
+                } else {
+                    1.
+                };
+                let direction = DVec3::new(x, y, 1.).normalize();
+                let up = (DVec3::Z - direction * direction.z).normalize();
+                (direction, up)
+            }
             _ => return Err(format!("Unknown view {view}")),
         };
         Ok(crate::projection::project(&self.mesh()?, direction, up))

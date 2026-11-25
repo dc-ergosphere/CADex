@@ -99,6 +99,67 @@ fn vertical_dimension_text_uses_the_outside_of_the_part_when_it_fits() {
 }
 
 #[test]
+fn isometric_inset_draws_a_scaled_projection_with_four_selectable_corners() {
+    let shape = drilled_plate();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("part.svg");
+    let mut sheet = json!({"id":"pictorial","ref":"plate","paper":"A3","overall_dimensions":false});
+    let mut outputs = Vec::new();
+    for corner in ["front-right", "front-left", "rear-right", "rear-left"] {
+        sheet["isometric"] = json!({"corner":corner,"height_mm":52,"scale":0.4});
+        export_drawing(&shape, &sheet, &path).unwrap();
+        let svg = std::fs::read_to_string(&path).unwrap();
+        assert!(svg.contains("ISOMETRIC    1:2.5"));
+        let points: Vec<_> = svg
+            .lines()
+            .filter(|line| line.contains("stroke-width=\"0.35\""))
+            .filter_map(|line| line.strip_prefix("<polyline points=\""))
+            .flat_map(|s| s.split('"').next().unwrap().split_whitespace())
+            .map(|s| {
+                let (x, y) = s.split_once(',').unwrap();
+                [x.parse::<f64>().unwrap(), y.parse::<f64>().unwrap()]
+            })
+            .filter(|p| p[0] > 232. && p[1] < 61.)
+            .collect();
+        // A 100 x 60 x 8 box at a true isometric orientation.
+        let expected = [
+            160. / 2_f64.sqrt(),
+            160. / 6_f64.sqrt() + 8. * (2_f64 / 3.).sqrt(),
+        ];
+        for (axis, length) in expected.into_iter().enumerate() {
+            let lo = points.iter().map(|p| p[axis]).fold(f64::INFINITY, f64::min);
+            let hi = points
+                .iter()
+                .map(|p| p[axis])
+                .fold(f64::NEG_INFINITY, f64::max);
+            assert!(
+                (hi - lo - length * 0.4).abs() < 1e-3,
+                "{corner}, axis {axis}, measured {}",
+                hi - lo
+            );
+        }
+        outputs.push(svg);
+    }
+    outputs.sort();
+    outputs.dedup();
+    assert_eq!(
+        outputs.len(),
+        4,
+        "the asymmetric bore must move with the chosen corner"
+    );
+    for (options, field) in [
+        (json!({"height_mm":999}), "height_mm"),
+        (json!({"scale":80}), "scale"),
+        (json!({"corner":"up"}), "corner"),
+        (json!({"height":10}), "unknown field"),
+    ] {
+        sheet["isometric"] = options;
+        let error = cadex::drawings::render(&shape, &sheet).err().unwrap();
+        assert!(error.contains(field), "{error}");
+    }
+}
+
+#[test]
 fn invalid_dimension_reports_editable_model_coordinates() {
     let shape = drilled_plate();
     let mut sheet = spec();

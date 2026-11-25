@@ -1264,7 +1264,7 @@
         {
           "view": "top",
           "bore_center": [-21,0],
-          "offset_mm": [-10,-8],
+          "offset_mm": [10,22],
           "thread": "M4 x 0.7 - 6H",
           "thread_depth": "through"
         }
@@ -1504,6 +1504,7 @@
         "Measure bearing-seat alignment at both ends. At nominal setup verify 5.5 mm return-belt-to-tray clearance and at least 0.30 mm screw-to-slot clearance over full travel.",
         "Assembly BOM gives total quantities. Individual production sheets and fabrication files are identified in the package manifest."
       ],
+      "isometric": {"corner":"front-right","height_mm":61},
       "overall_dimensions": true
     }
   ],

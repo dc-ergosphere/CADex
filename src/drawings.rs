@@ -2,6 +2,7 @@
 mod detail;
 mod dxf_sheet;
 mod inset;
+mod isometric;
 mod model_dimensions;
 mod section;
 use crate::kernel::Shape;
@@ -1001,7 +1002,7 @@ fn layout(
         sheet.centred([view.paper_center[0], bottom - 3.], 2.8, &label);
         views.push(view);
     }
-    let inset_height = inset::add(
+    let detail_height = inset::add(
         &mut sheet,
         &mut views,
         spec,
@@ -1009,8 +1010,15 @@ fn layout(
         hidden_lines,
         section.map(Section::view),
     )?;
+    let inset_height = detail_height
+        + isometric::add(
+            &mut sheet,
+            shape,
+            spec,
+            [split + 2., 9. + detail_height, w - 10., mid - 2.],
+        )?;
     if 10. + 5. * notes.len() as f64 + inset_height > mid - 10. && !notes.is_empty() {
-        return Err("Manufacturing notes exceed sheet area below the detail view".into());
+        return Err("Manufacturing notes exceed sheet area below the inset".into());
     }
     custom_annotations(&mut sheet, spec, &views, decimals, bores, bounds)?;
     detail::annotations(&mut sheet, spec, &views, shape, decimals)?;
