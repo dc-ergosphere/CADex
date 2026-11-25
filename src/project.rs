@@ -370,7 +370,7 @@ impl Model {
                         format!("{:x}", Sha256::digest(&bytes)) == hash,
                         "STEP asset hash mismatch"
                     );
-                    assets.insert(hash.to_owned(), Solid::read_step(&mut bytes.as_slice())?);
+                    assets.insert(hash.to_owned(), crate::step::read_solids(bytes.as_slice())?);
                 }
                 Some(
                     assets[hash]

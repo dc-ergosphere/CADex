@@ -438,7 +438,7 @@ fn structured(
             batch.assembly(name, &p.name, instances);
         } else {
             let bytes = leaf_bytes(file, p)?;
-            let s = Solid::read_step(&mut bytes.as_slice())?;
+            let s = crate::step::read_solids(bytes.as_slice())?;
             ensure!(
                 s.len() == 1,
                 "STEP product {} has {} solids",
@@ -527,7 +527,7 @@ pub fn import(project: &mut Project, name: &str, bytes: &[u8]) -> Result<Value> 
         used.insert(name.to_ascii_lowercase()),
         "Object {name} already exists"
     );
-    let flat = Solid::read_step(&mut &bytes[..])?;
+    let flat = crate::step::read_solids(bytes)?;
     ensure!(!flat.is_empty(), "STEP contains no solids");
     let parsed = records::clean(bytes)
         .and_then(|text| structured(&File::parse(&text)?, name, bytes, &flat, used.clone()));
