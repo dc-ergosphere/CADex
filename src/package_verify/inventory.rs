@@ -14,6 +14,7 @@ pub(super) struct Inventory<'a> {
     pub orders: BTreeMap<&'a str, Quantities<'a>>,
     pub bom_subjects: BTreeSet<&'a str>,
     pub cuts: BTreeMap<&'a str, Quantities<'a>>,
+    pub bends: BTreeSet<&'a str>,
     pub sheets: BTreeMap<&'a str, BTreeSet<&'a str>>,
     pub purchases: BTreeMap<&'a str, Purchase>,
     pub assembly_ids: BTreeSet<&'a str>,
@@ -74,6 +75,7 @@ impl<'a> Inventory<'a> {
         let mut orders = BTreeMap::new();
         let mut flats = BTreeMap::new();
         let mut tubes = BTreeSet::new();
+        let mut bends = BTreeSet::new();
         for (part, _) in ordered_parts(&p.parts)? {
             let name = id(part)?;
             orders.insert(name, Quantities::from([(name, 1)]));
@@ -88,6 +90,12 @@ impl<'a> Inventory<'a> {
                 .unwrap_or_default();
             if features.first().is_some_and(|f| f["op"] == "tube_member") {
                 tubes.insert(name);
+            }
+            if features.first().is_some_and(|f| f["op"] == "bent_tube") {
+                bends.insert(name);
+                tubes.insert(name);
+                required.insert(format!("bends/{name}.csv"));
+                required.insert(format!("bends/{name}.json"));
             }
             if let Some(f) = features
                 .iter()
@@ -202,6 +210,7 @@ impl<'a> Inventory<'a> {
             orders,
             bom_subjects,
             cuts,
+            bends,
             sheets,
             purchases,
             assembly_ids,

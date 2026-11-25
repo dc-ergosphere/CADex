@@ -1,5 +1,7 @@
 # Rectangular tube fabrication
 
+For round stock formed along a 3D path, the `bent_tube` feature and `bend-schedule` command produce tangent runs, bend rotations and developed cut lengths. [Smoothly bent round tube](tube-routing.md)
+
 Use a `tube_member` as the first feature of a part to define a straight rectangular hollow-section saw blank. The tube axis is local +X. The section occupies Y from zero to `width` and Z from zero to `height`. Subsequent features can machine holes, pockets or other details into the blank. Define each cut piece as a part, then place as many occurrences as needed in the assembly.
 
 ```json
