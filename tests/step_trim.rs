@@ -26,6 +26,8 @@ fn cross_drilled_conveyor_roller_exports_alone_and_as_repeated_located_occurrenc
         for id in ["roller_sleeve", "conveyor"] {
             let mut step = Vec::new();
             step::write(&model, id, &mut step).unwrap();
+            // This separate consumer uses cadrum directly after the export completes.
+            // The concurrent import/round-trip tests exercise CADex's shared reader.
             let result = Solid::read_step(&mut step.as_slice()).unwrap();
             let source = &model.shape(id).unwrap().0;
             assert_eq!(result.len(), source.len());
