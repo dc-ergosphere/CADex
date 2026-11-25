@@ -44,6 +44,9 @@ fn thousand_occurrence_panel() {
     let restored = Solid::read_step(&mut std::fs::File::open(path.path()).unwrap()).unwrap();
     assert_eq!(restored.len(), 1024);
     assert!((restored.iter().map(Solid::volume).sum::<f64>() - 204800.).abs() < 1e-5);
+    let mut reopened = cadex::kernel::Shape(restored);
+    reopened.0.reverse();
+    cadex::step::verify_roundtrip(&model, "panel", &reopened).unwrap();
     println!(
         "build {geometry_time:?}, draw {drawing_time:?}, STEP write+read {:?}, {size} bytes",
         t.elapsed()

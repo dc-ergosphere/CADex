@@ -139,14 +139,11 @@ pub fn verify_roundtrip(model: &Model, id: &str, reread: &Shape) -> Result<()> {
                 .map(|(j, _)| name(j))
                 .take(5)
                 .collect();
-            let detail = if candidates.is_empty() {
-                format!("bounds {:?} to {:?} mm", low.to_array(), high.to_array())
-            } else {
-                format!(
-                    "source occurrences with matching bounds: {}",
-                    candidates.join(", ")
-                )
-            };
+            let mut detail = format!("bounds {:?} to {:?} mm", low.to_array(), high.to_array());
+            if !candidates.is_empty() {
+                detail.push_str(", source occurrences with matching bounds: ");
+                detail.push_str(&candidates.join(", "));
+            }
             format!(
                 "Invalid solid in reopened STEP {id}, solid {} of {} ({detail})",
                 i + 1,
