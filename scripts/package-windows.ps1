@@ -25,8 +25,10 @@ try {
     }
     $fixtureDir = [IO.Directory]::CreateDirectory((Join-Path $bundle 'tests\fixtures')).FullName
     $qaDir = [IO.Directory]::CreateDirectory((Join-Path $bundle 'scripts')).FullName
-    foreach ($scriptName in @('qualify-xy-stage.ps1','check-xy-stage-step.py','check-enclosure-fabrication.py','qualify-water-loop.py','qualify-pallet.py','check-pallet-step.py','check-stage-workspace.py','check-pallet-selectors.py','check-pallet-prints.py')) {
-        Copy-Item -LiteralPath (Join-Path "$repo\scripts" $scriptName) -Destination $qaDir
+    foreach ($script in Get-ChildItem -LiteralPath (Join-Path $repo 'scripts') -File) {
+        if ($script.Name -match '^(check-.*\.py|qualify-.*\.(py|ps1))$') {
+            Copy-Item -LiteralPath $script.FullName -Destination $qaDir
+        }
     }
     foreach ($fixture in Get-ChildItem -LiteralPath (Join-Path $repo 'tests\fixtures') -File -Filter '*.step') {
         Copy-Item -LiteralPath $fixture.FullName -Destination $fixtureDir

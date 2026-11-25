@@ -4,6 +4,10 @@ use clap::builder::PossibleValuesParser;
 type Catalog = &'static [(&'static str, &'static str)];
 
 pub const EXAMPLES: Catalog = &[
+    (
+        "curved-linkage",
+        include_str!("../examples/curved-linkage.json"),
+    ),
     ("plate", include_str!("../examples/plate.json")),
     ("fixture", include_str!("../examples/fixture.json")),
     (
@@ -42,6 +46,10 @@ pub const EXAMPLES: Catalog = &[
     ),
 ];
 pub const GUIDES: Catalog = &[
+    (
+        "curved-sketches",
+        include_str!("../docs/curved-sketches.md"),
+    ),
     ("overview", include_str!("../README.md")),
     ("configurations", include_str!("../docs/configurations.md")),
     (
