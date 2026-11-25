@@ -1,0 +1,7 @@
+[
+  {
+    "op": "parameter.set",
+    "name": "pin_pitch",
+    "value": 96
+  }
+]

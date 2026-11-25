@@ -65,7 +65,9 @@ Origins default to `[0,0,0]` and axes default to `[0,0,1]`. Sketch planes can be
 
 ## Dimension-driven sketches
 
-Supply a named point map and geometric constraints to solve a planar polygon. Point coordinates are initial guesses. The loop gives the resulting boundary order. This rectangle changes size when the part's `w` and `h` parameters change.
+Supply a named point map and geometric constraints to solve a planar polygon. Point coordinates are initial guesses. The loop gives the resulting boundary order. For a curved profile, use named lines and radius-driven arcs joined by tangent constraints. [Constrained lines and circular arcs](curved-sketches.md)
+
+This rectangle changes size when the part's `w` and `h` parameters change.
 
 ```json
 {
