@@ -1,5 +1,12 @@
 {
   "format": "cadex-authoring/1",
+  "part_metadata": {
+    "purchase": {
+      "required": ["manufacturer", "part_number", "description"],
+      "optional": ["source_url"],
+      "example": {"manufacturer":"Example Components","part_number":"PIN-4-12","description":"Ground dowel pin, 4 x 12 mm"}
+    }
+  },
   "example_project": {
     "format": "cadex/1",
     "units": "mm",

@@ -80,6 +80,7 @@ struct Object {
 }
 pub struct Model {
     objects: BTreeMap<String, Object>,
+    purchases: BTreeMap<String, crate::purchasing::Purchase>,
 }
 
 pub fn evaluated_spec(project: &Project, spec: &Value) -> Result<Value> {
@@ -231,7 +232,20 @@ impl Model {
         }
         let mut model = Self {
             objects: BTreeMap::new(),
+            purchases: BTreeMap::new(),
         };
+        for part in &p.parts {
+            if let Some(purchase) = crate::purchasing::Purchase::from_part(part)? {
+                model.purchases.insert(id(part)?.to_owned(), purchase);
+            }
+        }
+        for assembly in &p.assemblies {
+            ensure!(
+                assembly.get("purchase").is_none(),
+                "Set purchase metadata on the orderable part definition (found on assembly {})",
+                id(assembly)?
+            );
+        }
         let mut assets = BTreeMap::<String, Vec<Solid>>::new();
         crate::parameters::resolve(
             &Default::default(),
@@ -383,7 +397,22 @@ impl Model {
             .with_context(|| format!("Expected an assembly id, got {name}"))
     }
     pub fn bom(&self, name: &str) -> Result<Value> {
-        Ok(assemblies::bill_of_materials(self.leaves(name)?))
+        if let Some(purchase) = self.purchases.get(name) {
+            return Ok(json!([{"ref":name,"quantity":1,"purchase":purchase}]));
+        }
+        let mut rows = assemblies::bill_of_materials(self.leaves(name)?);
+        for row in rows.as_array_mut().context("Expected BOM rows")? {
+            if let Some(purchase) = self
+                .purchases
+                .get(row["ref"].as_str().context("Missing BOM ref")?)
+            {
+                row["purchase"] = json!(purchase);
+            }
+        }
+        Ok(rows)
+    }
+    pub fn purchases(&self) -> &BTreeMap<String, crate::purchasing::Purchase> {
+        &self.purchases
     }
     pub fn clashes(&self, name: &str) -> Result<Value> {
         assemblies::inspect_interferences(self.leaves(name)?, &self.definitions(), 1e-6)

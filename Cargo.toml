@@ -19,6 +19,7 @@ tempfile = "3"
 sha2 = "0.10"
 fs2 = "0.4"
 serde = {version="1",features=["derive"]}
+uriparse = "0.6.4"
 [build-dependencies]
 cc = "1"
 lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz"] }

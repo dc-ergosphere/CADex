@@ -158,6 +158,9 @@ pub fn cut_list(p: &Project, model: &Model, id: &str) -> Result<Value> {
     }
     let mut rows = Vec::new();
     for (id, qty) in counts {
+        if model.purchases().contains_key(id) {
+            continue;
+        }
         let part = p
             .parts
             .iter()

@@ -188,8 +188,8 @@ enum Command {
         first: String,
         second: String,
     },
-    /// List leaf part counts in an assembly.
-    Bom { project: PathBuf, assembly: String },
+    /// List assembly leaf quantities or the ordering identity of one purchased part.
+    Bom { project: PathBuf, object: String },
     /// Compute actual overlapping volumes in an assembly.
     Interference { project: PathBuf, assembly: String },
     /// Write an object (.step, .glb, .stl, .html) or drawing (.pdf, .svg).
@@ -332,8 +332,8 @@ fn package(
 ) -> Result<Value> {
     ensure!(!out.try_exists()?, "Choose a new package directory");
     ensure!(
-        !p.parts.is_empty() && !p.drawings.is_empty(),
-        "A package requires parts and drawings"
+        !p.parts.is_empty() && (!p.drawings.is_empty() || m.purchases().len() == p.parts.len()),
+        "A package requires parts and drawings unless every part has a purchase specification"
     );
     let validation = json!({"objects":m.ids(),"checks":m.checks(p)?,"drawings":p.drawings.len()});
     fs::create_dir_all(parent(out))?;
@@ -346,20 +346,27 @@ fn package(
         export(p, m, id, &dir.join("models").join(format!("{id}.step")))?;
     }
     let mut views = BTreeMap::new();
+    let mut bom_subjects = Vec::new();
     for id in cadex::design_tree::roots(p)? {
         let relative = format!("views/{id}.html");
         cadex::viewer::write_project(p, m, id, &dir.join(&relative))?;
         views.insert(id, relative);
+        if m.purchases().contains_key(id) {
+            bom_subjects.push(id);
+        }
     }
     let mut flat_patterns = BTreeMap::new();
     for part in &p.parts {
+        let part_id = project::id(part)?;
+        if m.purchases().contains_key(part_id) {
+            continue;
+        }
         let Some(feature) = part["features"]
             .as_array()
             .and_then(|a| a.iter().find(|f| f["op"] == "bent_strip"))
         else {
             continue;
         };
-        let part_id = project::id(part)?;
         if part["features"].as_array().unwrap().len() != 1 || part.get("source").is_some() {
             flat_patterns.insert(
                 part_id,
@@ -399,16 +406,13 @@ fn package(
             fs::create_dir_all(dir.join("cuts"))?;
             cadex::fabrication::write_cut_list(&cuts, &dir.join("cuts").join(format!("{id}.csv")))?;
         }
-        let mut f = File::create(dir.join("bom").join(format!("{id}.csv")))?;
-        writeln!(f, "ref,quantity")?;
-        for row in m.bom(id)?.as_array().context("Expected BOM array")? {
-            writeln!(
-                f,
-                "{},{}",
-                row["ref"].as_str().context("Missing BOM ref")?,
-                row["quantity"]
-            )?;
-        }
+        bom_subjects.push(id);
+    }
+    for id in bom_subjects {
+        cadex::purchasing::write_bom_csv(
+            File::create(dir.join("bom").join(format!("{id}.csv")))?,
+            m.bom(id)?.as_array().context("Expected BOM array")?,
+        )?;
     }
     fs::write(dir.join("design.json"), source_bytes)?;
     let mut files = BTreeMap::new();
@@ -440,7 +444,10 @@ fn package(
             (obj["id"].as_str().unwrap(), ids)
         })
         .collect();
-    let manifest = json!({"cadex_version":env!("CARGO_PKG_VERSION"),"source_revision":revision,"validation":validation,"drawing_coverage":sheets,"views":views,"flat_patterns":flat_patterns,"sha256":files});
+    let mut manifest = json!({"cadex_version":env!("CARGO_PKG_VERSION"),"source_revision":revision,"validation":validation,"drawing_coverage":sheets,"views":views,"flat_patterns":flat_patterns,"sha256":files});
+    if !m.purchases().is_empty() {
+        manifest["purchased_parts"] = json!(m.purchases());
+    }
     fs::write(
         dir.join("manifest.json"),
         serde_json::to_vec_pretty(&manifest)?,
@@ -763,7 +770,7 @@ fn execute(cmd: Command) -> Result<Value> {
             second,
             ..
         } => cadex::inspection::clearance(&m, &assembly, &first, &second),
-        Bom { assembly, .. } => m.bom(&assembly),
+        Bom { object, .. } => m.bom(&object),
         Interference { assembly, .. } => m.clashes(&assembly),
         Export {
             id,

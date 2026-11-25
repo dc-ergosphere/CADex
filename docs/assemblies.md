@@ -71,9 +71,30 @@ cadex interference examples/fixture.json inspection_fixture
 
 The BOM counts leaf part definitions across the complete instance tree. The interference report gives positive overlapping solid volume in mm³ for each pair of leaves. The CLI threshold is 0.000001 mm³. Face contact gives zero intersection volume. Manufacturing fits still depend on the dimensions and tolerances specified for the mating parts.
 
+## Purchased components
+
+A purchased part has a normal feature model or embedded STEP base and one ordering identity. Put the following object on its part definition. The manufacturer, part number and description are required strings. The optional source URL accepts an absolute HTTP or HTTPS address. CADex retains the supplied reference for offline use.
+
+```json
+{
+  "id": "dowel",
+  "purchase": {
+    "manufacturer": "Example Components",
+    "part_number": "PIN-4-12",
+    "description": "Ground dowel pin, 4 x 12 mm",
+    "source_url": "https://catalog.example/pins/PIN-4-12"
+  },
+  "features": [{"id":"pin","op":"cylinder","diameter":4,"length":12}]
+}
+```
+
+`cadex tree` shows the identity on the part. `cadex bom` includes it on the corresponding assembly leaf row. Quantities group by CAD part definition across all installed occurrences, including repeated subassemblies. A derived part can carry its own purchasing identity. An uninstalled reference used as a modelling input contributes zero to the assembly BOM.
+
+A package records purchased definitions in `manifest.json` under `purchased_parts`. The package's `bom/<assembly>.csv` adds manufacturer, part number, description and source URL columns when its assembly contains purchased leaves. Use the CSV for the assembly being ordered. Subassembly CSVs describe their own included quantities. A BOM query on a single purchased part returns one unit. A standalone purchased root receives the same one-unit CSV. An all-purchased project can be packaged without component drawings. Automatic flat patterns and structural cut schedules cover fabricated parts.
+
 ## Assembly sheets
 
-A drawing may select an assembly using `ref`. Enable `parts_list` to show item number, quantity, part number and description. Item numbers follow sorted leaf definition IDs. Part numbers and descriptions come from the first matching component drawing's `number` and `title`. Each falls back to the definition ID when the drawing omits that field.
+A drawing may select an assembly using `ref`. Enable `parts_list` to show item number, quantity, part number and description. Item numbers follow sorted leaf definition IDs. For fabricated parts, numbers and descriptions come from the first matching component drawing's `number` and `title`. Each falls back to the definition ID when the drawing omits that field. A purchased part uses its manufacturer's order number and prints the manufacturer with the description.
 
 Use `exploded` to displace individual occurrences or entire subassemblies in drawing/world axes. The example lifts a group 20 mm and its disc a further 14 mm. The functional assembly's mates, geometry, BOM and interference checks retain their operating positions.
 

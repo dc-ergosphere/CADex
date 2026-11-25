@@ -98,13 +98,28 @@ pub fn prepare(project: &Project, model: &Model, spec: &Value) -> Result<(Shape,
         .enumerate()
     {
         let reference = row["ref"].as_str().context("Missing part reference")?;
-        let drawing = project.drawings.iter().find(|s| s["ref"] == reference);
+        let (number, description) = if let Some(purchase) = model.purchases().get(reference) {
+            (
+                purchase.part_number.as_str(),
+                format!("{} / {}", purchase.manufacturer, purchase.description),
+            )
+        } else {
+            let drawing = project.drawings.iter().find(|s| s["ref"] == reference);
+            (
+                drawing
+                    .and_then(|s| s["number"].as_str())
+                    .unwrap_or(reference),
+                drawing
+                    .and_then(|s| s["title"].as_str())
+                    .unwrap_or(reference)
+                    .to_owned(),
+            )
+        };
         let item = i + 1;
         items.insert(reference.to_string(), item);
         rows.push(
             json!({"item":item,"ref":reference,"quantity":row["quantity"],
-            "number":drawing.and_then(|s|s["number"].as_str()).unwrap_or(reference),
-            "description":drawing.and_then(|s|s["title"].as_str()).unwrap_or(reference)}),
+            "number":number,"description":description}),
         );
     }
     if table {

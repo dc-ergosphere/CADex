@@ -81,7 +81,7 @@ Datum labels use one to three uppercase letters and must be unique on the sheet.
 
 ## Assembly drawings
 
-Use `parts_list:true` to list item number, quantity, part number and description from the assembly and its part drawings. A balloon identifies a leaf occurrence by path and uses the generated item number. Place the anchor on the occurrence surface. Specify `point` in occurrence-local XYZ or `world_point` in assembled XYZ. The assembly renderer checks the anchor against the displayed occurrence and view. `exploded` maps an occurrence or subassembly path to a drawing-only XYZ offset. An ancestor and descendant offset add together.
+Use `parts_list:true` to list item number, quantity, part number and description. Fabricated part entries use their component drawings. Purchased entries use the ordering identity from the part definition. A balloon identifies a leaf occurrence by path and uses the generated item number. Place the anchor on the occurrence surface. Specify `point` in occurrence-local XYZ or `world_point` in assembled XYZ. The assembly renderer checks the anchor against the displayed occurrence and view. `exploded` maps an occurrence or subassembly path to a drawing-only XYZ offset. An ancestor and descendant offset add together.
 
 ```json
 {

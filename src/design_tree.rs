@@ -22,6 +22,7 @@ struct Operation {
 struct Authoring {
     format: String,
     example_project: Value,
+    part_metadata: Value,
     feature_contexts: Value,
     edits: BTreeMap<String, Operation>,
     features: BTreeMap<String, Operation>,
@@ -63,6 +64,7 @@ pub fn catalog() -> Value {
     json!({
         "format":AUTHORING.format,
         "example_project":AUTHORING.example_project,
+        "part_metadata":AUTHORING.part_metadata,
         "feature_contexts":AUTHORING.feature_contexts,
         "edits":operations(&AUTHORING.edits, &["op"]),
         "features":operations(&AUTHORING.features, &["id","op"])
@@ -243,7 +245,7 @@ pub fn tree(p: &Project, model: &Model, selected: Option<&str>) -> Result<Value>
             row["bom"] = model.bom(name)?;
         } else {
             row["features"] = Value::Array(feature_history(&spec));
-            for field in ["material_id", "source"] {
+            for field in ["material_id", "source", "purchase"] {
                 if let Some(value) = spec.get(field) {
                     row[field] = value.clone();
                 }
