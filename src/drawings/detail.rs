@@ -183,6 +183,7 @@ fn radius(
     shape: &Shape,
     decimals: usize,
 ) -> Result<()> {
+    let start = sheet.marks.len();
     let c = point(spec, "center")?;
     let raw = view.snap(point(spec, "anchor")?)?;
     let r = (raw[0] - c[0]).hypot(raw[1] - c[1]);
@@ -206,9 +207,9 @@ fn radius(
     let [r] = radii.as_slice() else {
         return Err("Radial dimension must resolve one analytical cylindrical radius at this anchor and center".into());
     };
-    let mut label = match field(spec, "kind", "radius")? {
-        "radius" => format!("R{r:.decimals$}"),
-        "diameter" => format!("Ø{:.decimals$}", 2. * r),
+    let (kind, value, mut label) = match field(spec, "kind", "radius")? {
+        "radius" => ("radius", *r, format!("R{r:.decimals$}")),
+        "diameter" => ("diameter", 2. * r, format!("Ø{:.decimals$}", 2. * r)),
         _ => return Err("Radial dimension kind must be radius or diameter".into()),
     };
     for key in ["fit", "tolerance"] {
@@ -226,10 +227,12 @@ fn radius(
     )?;
     sheet.leader(p, end)?;
     sheet.text([end[0] + 1., end[1]], 3., label);
+    sheet.record_dimension(view, start, kind, value, &[view.point(c), p]);
     Ok(())
 }
 
 fn angle(sheet: &mut Sheet, view: &View, spec: &Value, decimals: usize) -> Result<()> {
+    let mark_start = sheet.marks.len();
     let center = view.point(view.snap(point(spec, "vertex")?)?);
     let a = view.point(view.snap(point(spec, "a")?)?);
     let b = view.point(view.snap(point(spec, "b")?)?);
@@ -283,6 +286,13 @@ fn angle(sheet: &mut Sheet, view: &View, spec: &Value, decimals: usize) -> Resul
     let width = approx_width(&label, 3.);
     check_box(view, [text[0] - width / 2., text[1] - 3.], width, 3.5)?;
     sheet.centred(text, 3., &label);
+    sheet.record_dimension(
+        view,
+        mark_start,
+        "angular",
+        delta.abs().to_degrees(),
+        &[center, a, b],
+    );
     Ok(())
 }
 

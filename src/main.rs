@@ -319,7 +319,7 @@ fn export(p: &Project, m: &Model, id: &str, path: &Path) -> Result<()> {
             .mesh()
             .map_err(anyhow::Error::msg)?
             .write_stl(&mut File::create(path)?)?),
-        "html" => cadex::viewer::write(m, id, path),
+        "html" => cadex::viewer::write_project(p, m, id, path),
         _ => bail!("Unsupported output extension {ext:?}"),
     }
 }
@@ -348,7 +348,7 @@ fn package(
     let mut views = BTreeMap::new();
     for id in cadex::design_tree::roots(p)? {
         let relative = format!("views/{id}.html");
-        cadex::viewer::write(m, id, &dir.join(&relative))?;
+        cadex::viewer::write_project(p, m, id, &dir.join(&relative))?;
         views.insert(id, relative);
     }
     let mut flat_patterns = BTreeMap::new();

@@ -10,13 +10,21 @@ The viewer follows the interaction model of ATK Mesh. Drag to orbit, right-drag 
 
 Click a surface to pick its occurrence and coordinates in model millimetres. For a live project, the JSON endpoint at `/selection` carries the current pick. The `surface` command resolves the pick against the trimmed solid. The viewer refreshes after a project edit. A saved HTML view embeds the geometry and browser code and opens from disk without a running CADex process.
 
+## Dimensions in the 3D view
+
+Overall X, Y and Z dimensions appear when the viewer opens. They give the visible model's extents along the world axes in millimetres. Isolate an occurrence to see its placed extents. An axis pointing straight at the camera has no visible dimension line in that view. Orbit to see it, or read the three extents in the footer.
+
+In **Dimensions**, choose a drawing sheet to overlay its authored dimensions, tolerances and measured bore callouts. For repeated components, choose the occurrence you want to inspect. The annotations follow the model as you orbit. Linear and angular annotations retain the drawing's projection or section plane. Dimensions from an exploded layout belong to the exploded sheet.
+
+Use the measurement controls to inspect geometry directly, including on imported STEP solids. Click a cylindrical face for its diameter, or select two parallel planar faces for their perpendicular spacing. These values come from the CAD surfaces. For a point-to-point distance, click two locations. Vertex snapping uses CAD vertices. A free surface click uses the displayed triangles and yields an approximate distance. Interactive measurements belong to the current viewer session and clear when the model reloads. For a permanent dimension, add it to a drawing in the project and export the view again.
+
 ```powershell
 .\cadex.exe export examples/fixture.json inspection_fixture fixture.html
 .\cadex.exe capture examples/fixture.json inspection_fixture fixture.png --view iso --mode edges
 .\cadex.exe capture examples/fixture.json inspection_fixture nest.png --occurrence upper --view top
 ```
 
-`capture` renders a PNG directly in Rust using the placed solids, surface normals and CAD edges. Its orthographic views are `iso`, `top`, `bottom`, `front`, `back`, `left` and `right`. The available modes are `shaded`, `edges` and `wireframe`. Set `--width` and `--height` in pixels. For an assembly, `--occurrence` accepts a leaf path or a subassembly path from `tree`. The result records the view, visible occurrences, pixel size and triangle count. Use the native measurement commands for dimensions.
+`capture` renders a PNG directly in Rust using the placed solids, surface normals and CAD edges. Its orthographic views are `iso`, `top`, `bottom`, `front`, `back`, `left` and `right`. The available modes are `shaded`, `edges` and `wireframe`. Set `--width` and `--height` in pixels. For an assembly, `--occurrence` accepts a leaf path or a subassembly path from `tree`. The result records the view, visible occurrences, pixel size and triangle count. Dimension overlays are interactive HTML features. Use the drawing sheets for dimensioned prints.
 
 Every manufacturing package includes a self-contained HTML view for each top-level design. Open the corresponding file listed in the manifest's `views` map.
 

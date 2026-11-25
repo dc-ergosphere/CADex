@@ -146,7 +146,8 @@
             .segmented button {
                 font-size: 12px;
             }
-            #objects-open {
+            #objects-open,
+            #dimensions-open {
                 border: 1px solid var(--line);
                 font-size: 12px;
             }
@@ -166,6 +167,18 @@
             }
             canvas:active {
                 cursor: grabbing;
+            }
+            canvas[data-measuring="true"] {
+                cursor: crosshair;
+            }
+            #dimension-overlay {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+                pointer-events: none;
             }
             .view-controls {
                 position: absolute;
@@ -234,6 +247,7 @@
                 color: color-mix(in srgb, var(--axis), #607078 40%);
             }
             #objects-panel,
+            #dimensions-panel,
             #selection,
             #notice {
                 position: absolute;
@@ -243,7 +257,8 @@
                 border-radius: 8px;
                 box-shadow: 0 10px 30px #0004;
             }
-            #objects-panel {
+            #objects-panel,
+            #dimensions-panel {
                 left: 16px;
                 top: 16px;
                 width: min(300px, calc(100% - 32px));
@@ -252,6 +267,91 @@
                 flex-direction: column;
                 padding: 12px;
                 gap: 10px;
+            }
+            #dimensions-panel {
+                overflow-y: auto;
+                scrollbar-width: thin;
+            }
+            .dimension-field {
+                display: grid;
+                gap: 5px;
+            }
+            .dimension-field select {
+                width: 100%;
+                background: #171e25;
+                border: 1px solid var(--line);
+            }
+            .dimension-check {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                cursor: pointer;
+            }
+            .dimension-check input {
+                accent-color: var(--accent);
+            }
+            .measure-tools {
+                border-top: 1px solid var(--line);
+                padding-top: 10px;
+                display: grid;
+                gap: 8px;
+            }
+            .measure-tools p {
+                color: var(--dim);
+                font-size: 11px;
+                line-height: 1.45;
+                margin: 0;
+            }
+            #measure-results {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                display: grid;
+                gap: 6px;
+            }
+            #measure-results li {
+                border-top: 1px solid var(--line);
+                padding-top: 6px;
+            }
+            #measure-results strong,
+            #measure-results small {
+                display: block;
+            }
+            #measure-results small {
+                color: var(--dim);
+                line-height: 1.4;
+                overflow-wrap: anywhere;
+                margin-top: 2px;
+            }
+            #dimension-warnings {
+                padding: 6px 0;
+                color: #ebc499;
+                font-size: 12px;
+            }
+            #dimension-warnings summary {
+                cursor: pointer;
+            }
+            #dimension-warnings ul {
+                margin: 6px 0 0;
+                padding-left: 18px;
+                overflow-wrap: anywhere;
+            }
+            #measure-clear {
+                justify-self: start;
+            }
+            #measure-active {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                color: #d1e8e5;
+            }
+            #measure-prompt {
+                overflow-wrap: anywhere;
+            }
+            @media (max-width: 620px) {
+                #measure-active {
+                    flex: 1 0 100%;
+                }
             }
             .heading,
             .row,
@@ -396,13 +496,14 @@
                     flex-wrap: wrap;
                 }
                 .identity {
-                    flex: 1 1 calc(100% - 110px);
+                    flex: 1 1 calc(100% - 197px);
                     order: 0;
                 }
                 .segmented {
                     order: 2;
                 }
-                #objects-open {
+                #objects-open,
+                #dimensions-open {
                     order: 1;
                 }
                 .segmented button {
@@ -425,7 +526,8 @@
                     transform: scale(0.84);
                     transform-origin: top right;
                 }
-                #objects-panel {
+                #objects-panel,
+                #dimensions-panel {
                     top: 8px;
                     left: 8px;
                     width: min(300px, calc(100% - 16px));
@@ -436,7 +538,8 @@
                 }
             }
             @media (max-height: 440px) {
-                #viewport {
+                #viewport,
+                #dimension-overlay {
                     height: calc(100% - 48px);
                 }
                 .view-controls {
@@ -449,7 +552,8 @@
                 header {
                     padding-block: 4px;
                 }
-                #objects-panel {
+                #objects-panel,
+                #dimensions-panel {
                     top: 4px;
                     max-height: calc(100% - 10px);
                 }
@@ -473,6 +577,9 @@
                     <button data-render-mode="edges" aria-pressed="true">Solid + edges</button>
                     <button data-render-mode="wireframe" aria-pressed="false">Wireframe</button>
                 </nav>
+                <button id="dimensions-open" aria-expanded="false" aria-controls="dimensions-panel">
+                    Dimensions
+                </button>
                 <button id="objects-open" aria-expanded="false" aria-controls="objects-panel">Occurrences</button>
             </header>
             <section id="stage" aria-label="Model workspace">
@@ -481,6 +588,7 @@
                     tabindex="0"
                     aria-label="3D model. Drag to orbit, right-drag to pan, scroll to zoom. Click a face to inspect it."
                 ></canvas>
+                <svg id="dimension-overlay" aria-hidden="true"></svg>
                 <div id="gizmo" role="group" aria-label="Snap to a camera axis"></div>
                 <nav class="view-controls" aria-label="Camera controls">
                     <select id="view" aria-label="Orientation">
@@ -499,6 +607,45 @@
                     </select>
                     <button id="fit" title="Fit visible geometry (F)">Fit</button>
                 </nav>
+                <aside id="dimensions-panel" aria-label="Model dimensions and measurement" hidden>
+                    <div class="heading">
+                        Dimensions<button id="dimensions-close" aria-label="Close dimensions">Close</button>
+                    </div>
+                    <label class="dimension-check"
+                        ><input type="checkbox" id="dimension-overall" checked /> Overall X, Y, Z</label
+                    >
+                    <label class="dimension-field"
+                        >Drawing dimensions
+                        <select id="dimension-sheet">
+                            <option value="">None</option>
+                        </select>
+                    </label>
+                    <label class="dimension-field" id="dimension-instance-field" hidden
+                        >Drawing occurrence
+                        <select id="dimension-occurrence"></select>
+                    </label>
+                    <details id="dimension-warnings" hidden>
+                        <summary></summary>
+                        <ul></ul>
+                    </details>
+                    <div class="measure-tools">
+                        <label class="dimension-field"
+                            >Measure
+                            <select id="measure-mode">
+                                <option value="off">Off</option>
+                                <option value="distance">Point to point</option>
+                                <option value="diameter">Cylindrical diameter</option>
+                                <option value="parallel">Parallel face spacing</option>
+                            </select>
+                        </label>
+                        <label class="dimension-check" id="measure-snap-field" hidden
+                            ><input type="checkbox" id="measure-snap" checked /> Snap to vertices</label
+                        >
+                        <p id="measure-method" hidden></p>
+                        <ul id="measure-results" aria-label="Measurements"></ul>
+                        <button id="measure-clear" class="small" hidden>Clear measurements</button>
+                    </div>
+                </aside>
                 <aside id="objects-panel" aria-label="Occurrence visibility" hidden>
                     <div class="heading">
                         Occurrences<button id="objects-close" aria-label="Close occurrences">Close</button>
@@ -524,12 +671,26 @@
                 <div id="notice" role="status" hidden></div>
             </section>
             <footer>
-                <div class="metrics"><output id="bounds"></output><span id="statistics"></span></div>
+                <div class="metrics">
+                    <output
+                        id="bounds"
+                        aria-label="Visible X, Y, Z extents"
+                        title="Visible X × Y × Z extents"
+                    ></output
+                    ><span id="statistics"></span>
+                </div>
+                <div id="measure-active" hidden>
+                    <span id="measure-prompt" role="status" aria-live="polite"></span>
+                    <button id="measure-done" class="small">Done</button>
+                </div>
                 <span class="hint">Drag to orbit · Right-drag to pan · Scroll to zoom · Click a face</span>
             </footer>
         </main>
         <!-- prettier-ignore -->
         <script>const data=MODEL_DATA;</script>
+        <script>
+            DIMENSION_RENDERER;
+        </script>
         <script>
             VIEWER_SCRIPT;
         </script>

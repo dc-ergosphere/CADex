@@ -1,7 +1,7 @@
 //! Validate an owned B-rep without relying on the private ABI of cadrum::Solid.
 use anyhow::{Result, bail, ensure};
 use cadrum::Solid;
-use std::ffi::{CStr, c_char};
+use std::ffi::{CStr, c_char, c_void};
 
 unsafe extern "C" {
     fn cadex_check_brep(
@@ -16,6 +16,14 @@ unsafe extern "C" {
         b: *const u8,
         b_len: usize,
         result: *mut f64,
+        message: *mut c_char,
+        capacity: usize,
+    ) -> bool;
+    fn cadex_vertices(
+        bytes: *const u8,
+        length: usize,
+        output: *mut c_void,
+        append: unsafe extern "C" fn(*mut c_void, f64, f64, f64),
         message: *mut c_char,
         capacity: usize,
     ) -> bool;
@@ -49,6 +57,35 @@ pub fn validate(solid: &Solid) -> Result<()> {
         )
     };
     native_result(ok, &message)
+}
+
+pub(crate) fn vertices(solid: &Solid) -> Result<Vec<[f64; 3]>> {
+    unsafe extern "C" fn append(output: *mut c_void, x: f64, y: f64, z: f64) {
+        // The caller keeps the uniquely borrowed vector alive through the synchronous C call.
+        unsafe { &mut *output.cast::<Vec<[f64; 3]>>() }.push([x, y, z]);
+    }
+    let bytes = brep(solid)?;
+    let mut points = Vec::<[f64; 3]>::new();
+    let mut message = [0 as c_char; 256];
+    // No pointer is retained by the kernel after this call returns.
+    let ok = unsafe {
+        cadex_vertices(
+            bytes.as_ptr(),
+            bytes.len(),
+            (&mut points as *mut Vec<_>).cast(),
+            append,
+            message.as_mut_ptr(),
+            message.len(),
+        )
+    };
+    native_result(ok, &message)?;
+    ensure!(
+        points.iter().flatten().all(|n| n.is_finite()),
+        "Invalid B-rep vertex"
+    );
+    points.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap());
+    points.dedup();
+    Ok(points)
 }
 
 pub fn clearance(a: &Solid, b: &Solid) -> Result<(f64, [f64; 3], [f64; 3])> {

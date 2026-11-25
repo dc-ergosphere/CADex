@@ -4,7 +4,7 @@ use cadrum::{DVec3, Solid, SurfaceKind, Tessellation};
 
 pub(super) struct Section {
     axis: usize,
-    at: f64,
+    pub(super) at: f64,
     pub body: Shape,
     faces: Vec<(usize, Vec<[Point; 2]>)>,
 }

@@ -80,8 +80,9 @@ Agent instructions are in .agents\skills\cadex\SKILL.md.
     if ($LASTEXITCODE -ne 0) { throw 'Bundled interactive model export failed' }
     $viewer = [IO.File]::ReadAllText($modelCheck)
     $script = [IO.File]::ReadAllText((Join-Path $repo 'src\viewer.js'))
+    $dimensions = [IO.File]::ReadAllText((Join-Path $repo 'src\viewer-dimensions.js'))
     $template = [IO.File]::ReadAllText((Join-Path $repo 'src\viewer.html'))
-    $split = $template.Replace('VIEWER_SCRIPT',$script).Replace('MODEL_NAME','plate') -csplit 'MODEL_DATA',2
+    $split = $template.Replace('VIEWER_SCRIPT',$script).Replace('DIMENSION_RENDERER',$dimensions).Replace('MODEL_NAME','plate') -csplit 'MODEL_DATA',2
     if ($split.Count -ne 2 -or !$viewer.StartsWith($split[0]) -or !$viewer.EndsWith($split[1])) {
         throw 'Bundled executable contains different viewer assets from this source tree'
     }

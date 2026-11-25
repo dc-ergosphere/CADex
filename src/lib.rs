@@ -21,4 +21,5 @@ pub mod sheet_metal;
 pub mod step;
 pub mod step_import;
 pub mod viewer;
+pub mod viewer_dimensions;
 pub mod watch;

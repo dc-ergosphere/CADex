@@ -98,6 +98,8 @@ let yaw = views.iso[0],
     target = [0, 0, 0],
     halfSpan = 1,
     fitExtents = [1, 1, 0],
+    fitWithDimensions = false,
+    framed = true,
     zoom = 1,
     mode = "edges",
     perspective = false,
@@ -147,25 +149,46 @@ function fit() {
         addToBounds(bbox, o.bounds.slice(3));
     }
     if (!visible.length) return;
+    const witnesses = [];
+    if (el("dimension-overall").checked && dimensionBounds) {
+        for (let mask = 0; mask < 8; mask++) {
+            witnesses.push(local([0, 1, 2].map((k) => dimensionBounds[k + (mask & (1 << k) ? 3 : 0)])));
+        }
+    }
+    for (const row of visibleDrawingRows) {
+        witnesses.push(local(row.labelPoint));
+        for (const line of row.lines) for (const point of line) witnesses.push(local(point));
+    }
+    for (const row of measurements.filter(ownersVisible)) witnesses.push(local(row.start), local(row.end));
+    for (const point of witnesses) addToBounds(bbox, point);
     target = [0, 1, 2].map((k) => (bbox[k] + bbox[k + 3]) / 2);
     const b = basis();
     fitExtents = [0, 0, 0];
+    fitWithDimensions = witnesses.length > 0;
+    framed = true;
+    function extend(point) {
+        const q = sub(point, target);
+        fitExtents[0] = Math.max(fitExtents[0], Math.abs(dot(q, b.right)));
+        fitExtents[1] = Math.max(fitExtents[1], Math.abs(dot(q, b.up)));
+        if (perspective) fitExtents[2] = Math.max(fitExtents[2], dot(q, b.forward) / 2.65);
+    }
     // Save the visible projected extents so rotating a phone can preserve its framing.
     for (const o of visible)
-        for (const r of o.ranges)
-            for (let i = r.start; i < r.end; i++) {
-                const q = sub(vertices[data.indices[i]], target);
-                fitExtents[0] = Math.max(fitExtents[0], Math.abs(dot(q, b.right)));
-                fitExtents[1] = Math.max(fitExtents[1], Math.abs(dot(q, b.up)));
-                if (perspective) fitExtents[2] = Math.max(fitExtents[2], dot(q, b.forward) / 2.65);
-            }
+        for (const r of o.ranges) for (let i = r.start; i < r.end; i++) extend(vertices[data.indices[i]]);
+    for (const point of witnesses) extend(point);
     zoom = 1;
     resize();
 }
 function resize() {
-    const aspect = Math.max(canvas.clientWidth, 1) / Math.max(canvas.clientHeight, 1);
-    const extent = Math.max(fitExtents[0] / aspect, fitExtents[1]) + fitExtents[2];
-    halfSpan = Math.max(1e-7, extent * 1.25);
+    const width = Math.max(canvas.clientWidth, 1);
+    const height = Math.max(canvas.clientHeight, 1);
+    // Dimension text and witnesses have a fixed paper-like screen size at every zoom.
+    const padX = fitWithDimensions ? Math.min(64, width * 0.22) : 0;
+    const padY = fitWithDimensions ? Math.min(68, height * 0.2) : 0;
+    const horizontal =
+        ((fitExtents[0] * height) / width + fitExtents[2]) * Math.max(1.25, width / (width - 2 * padX));
+    const vertical = (fitExtents[1] + fitExtents[2]) * Math.max(1.25, height / (height - 2 * padY));
+    halfSpan = Math.max(1e-7, horizontal, vertical);
     schedule();
 }
 function schedule() {
@@ -181,7 +204,19 @@ function draw() {
         canvas.width = w;
         canvas.height = h;
     }
-    renderer.draw(camera());
+    const c = camera();
+    renderer.draw(c);
+    if (typeof drawDimensionOverlay === "function") {
+        drawDimensionOverlay({
+            svg: el("dimension-overlay"),
+            canvas,
+            projectWorld: (point) => project(local(point), c),
+            bounds: el("dimension-overall").checked ? dimensionBounds : null,
+            authored: visibleDrawingRows,
+            measured: measurements.filter(ownersVisible),
+            pendingPoint: firstPick?.point ?? null,
+        });
+    }
     updateGizmo();
     canvas.dataset.ready = "true";
 }
@@ -189,7 +224,8 @@ function setView(view) {
     if (!views[view]) return;
     [yaw, pitch] = views[view];
     el("view").value = view;
-    schedule();
+    if (framed) fit();
+    else schedule();
 }
 
 function webglRenderer(gl) {
@@ -487,12 +523,7 @@ function initRenderer() {
     renderer = softwareRenderer();
     canvas.dataset.renderer = "canvas2d";
 }
-function pick(clientX, clientY) {
-    const box = canvas.getBoundingClientRect(),
-        x = ((clientX - box.left) * canvas.width) / box.width,
-        y = ((clientY - box.top) * canvas.height) / box.height;
-    const c = camera(),
-        projected = vertices.map((p) => project(p, c));
+function hitAt(x, y, c, projected) {
     let nearest = Infinity,
         hit = null;
     for (let i = 0; i < data.indices.length; i += 3) {
@@ -530,17 +561,36 @@ function pick(clientX, clientY) {
         const z = wa * a[2] + wb * b[2] + wc * d[2];
         if (z >= nearest) continue;
         nearest = z;
-        const point = data.vertices[ia].map((n, k) =>
-            Number((wa * n + wb * data.vertices[ib][k] + wc * data.vertices[ic][k]).toFixed(5)),
+        const point = data.vertices[ia].map(
+            (n, k) => wa * n + wb * data.vertices[ib][k] + wc * data.vertices[ic][k],
         );
-        hit = { face, record: { ...data.faces[face], point_mm: point } };
+        const { occurrence, part, face_index } = data.faces[face];
+        hit = {
+            face,
+            depth: z,
+            point,
+            record: { occurrence, part, face_index, point_mm: point.map((n) => Number(n.toFixed(5))) },
+        };
+    }
+    return hit;
+}
+function pick(clientX, clientY) {
+    const box = canvas.getBoundingClientRect();
+    const x = ((clientX - box.left) * canvas.width) / box.width;
+    const y = ((clientY - box.top) * canvas.height) / box.height;
+    const c = camera();
+    const projected = vertices.map((p) => project(p, c));
+    let hit = hitAt(x, y, c, projected);
+    if (measureMode() === "distance" && el("measure-snap").checked) {
+        hit = nearestVisibleVertex(hit, x, y, c, projected) ?? hit;
     }
     select(hit);
+    if (measureMode() !== "off") measureHit(hit);
 }
 let publish = Promise.resolve();
 function select(hit) {
     selected = hit;
-    el("selection").hidden = !hit;
+    el("selection").hidden = !hit || measureMode() !== "off";
     if (hit) {
         const { occurrence, part, face_index, point_mm } = hit.record;
         el("occurrence").textContent = occurrence === part ? occurrence : occurrence + " · " + part;
@@ -567,6 +617,271 @@ function select(hit) {
             });
     }
     schedule();
+}
+
+const nativeOccurrences = new Map((data.occurrences ?? []).map((item) => [item.path, item]));
+const drawingSheets = new Map();
+for (const row of data.dimensions ?? []) {
+    if (!drawingSheets.has(row.drawing)) drawingSheets.set(row.drawing, new Map());
+    const sheet = drawingSheets.get(row.drawing);
+    if (!sheet.has(row.occurrence)) sheet.set(row.occurrence, []);
+    sheet.get(row.occurrence).push(row);
+}
+let dimensionBounds = data.bounds;
+let visibleDrawingRows = [];
+let measurements = [];
+let firstPick = null;
+function ownersVisible(row) {
+    return (row.owners ?? []).every((path) => occurrences.get(path)?.visible);
+}
+function option(label, value) {
+    const item = document.createElement("option");
+    item.textContent = label;
+    item.value = value;
+    return item;
+}
+function configureDimensions() {
+    const menu = el("dimension-sheet");
+    for (const drawing of drawingSheets.keys()) menu.append(option(drawing, drawing));
+    if (!drawingSheets.size) {
+        menu.options[0].textContent = "No dimensioned drawings";
+        menu.disabled = true;
+    }
+    const warnings = data.dimensionWarnings ?? [];
+    if (warnings.length) {
+        const details = el("dimension-warnings");
+        details.hidden = false;
+        details.querySelector("summary").textContent =
+            "Drawing dimensions unavailable on " +
+            warnings.length +
+            (warnings.length === 1 ? " sheet" : " sheets");
+        for (const warning of warnings) {
+            const item = document.createElement("li");
+            item.textContent = warning.drawing + " · " + warning.message;
+            details.querySelector("ul").append(item);
+        }
+    }
+    updateDrawingChoices();
+    updateMeasureControls();
+}
+function updateDrawingChoices(prefer) {
+    const sheet = drawingSheets.get(el("dimension-sheet").value);
+    const input = el("dimension-occurrence");
+    const want = prefer ?? input.value;
+    const visible = sheet ? Array.from(sheet).filter(([, rows]) => rows.some(ownersVisible)) : [];
+    input.replaceChildren();
+    for (const [path] of visible) input.append(option(path || document.querySelector("h1").textContent, path));
+    if (visible.some(([id]) => id === want)) input.value = want;
+    el("dimension-instance-field").hidden = !sheet || (sheet.size <= 1 && visible.length > 0);
+    if (sheet && visible.length === 0) input.append(option("No visible occurrences", ""));
+    input.disabled = visible.length < 2;
+    visibleDrawingRows = (sheet?.get(input.value) ?? []).filter(ownersVisible);
+    schedule();
+}
+function updateDimensionBounds() {
+    let bounds = newBounds();
+    let count = 0;
+    for (const owner of occurrences.values()) {
+        if (!owner.visible) continue;
+        count++;
+        const native = nativeOccurrences.get(owner.path)?.bounds_mm;
+        if (native) {
+            addToBounds(bounds, native.slice(0, 3));
+            addToBounds(bounds, native.slice(3));
+        } else {
+            const world = owner.bounds.map((x, k) => x * radius + center[k % 3]);
+            addToBounds(bounds, world.slice(0, 3));
+            addToBounds(bounds, world.slice(3));
+        }
+    }
+    dimensionBounds = count === 0 ? null : count === occurrences.size ? data.bounds : bounds;
+    el("bounds").textContent = dimensionBounds
+        ? [0, 1, 2].map((k) => formatViewerMillimetres(dimensionBounds[k + 3] - dimensionBounds[k])).join(" × ") +
+          " mm"
+        : "No visible bounds";
+}
+function dimensionsPanel(open) {
+    el("dimensions-panel").hidden = !open;
+    el("dimensions-open").setAttribute("aria-expanded", String(open));
+    if (open) {
+        el("objects-panel").hidden = true;
+        el("objects-open").setAttribute("aria-expanded", "false");
+        el("dimensions-close").focus();
+    } else {
+        el("dimensions-open").focus();
+    }
+}
+function measureMode() {
+    return el("measure-mode").value;
+}
+function mm(value) {
+    return formatViewerMillimetres(value) + " mm";
+}
+function updateMeasureControls(message) {
+    const mode = measureMode();
+    const active = mode !== "off";
+    canvas.dataset.measuring = String(active);
+    el("selection").hidden = !selected || active;
+    el("measure-active").hidden = !active;
+    el("measure-snap-field").hidden = mode !== "distance";
+    const method = {
+        distance: "Vertices use exact model coordinates. Other surface picks follow the display mesh.",
+        diameter: "Measures the diameter of the native cylindrical surface.",
+        parallel: "Measures perpendicular spacing between the two supporting planes.",
+    };
+    el("measure-method").textContent = method[mode] ?? "";
+    el("measure-method").hidden = !active;
+    const instructions = {
+        distance: firstPick ? "Pick the second point." : "Pick the first point.",
+        diameter: "Pick a cylindrical side face.",
+        parallel: firstPick ? "Pick a second, parallel face." : "Pick the first planar face.",
+    };
+    el("measure-prompt").textContent = message ?? instructions[mode] ?? "";
+    el("measure-clear").hidden = !measurements.length && !firstPick;
+    schedule();
+}
+function renderMeasurements() {
+    const list = el("measure-results");
+    list.replaceChildren();
+    for (const m of measurements) {
+        const row = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = m.name + " · " + m.label;
+        const detail = document.createElement("small");
+        detail.textContent = m.source + (ownersVisible(m) ? "" : " · Geometry hidden");
+        row.append(title, detail);
+        list.append(row);
+    }
+}
+function setMeasureMode(value) {
+    el("measure-mode").value = value;
+    firstPick = null;
+    updateMeasureControls();
+}
+function nearestVisibleVertex(initialHit, x, y, c, projected) {
+    // Only commit native vertices whose screen ray reaches their actual depth.
+    // Occluded back corners can project onto the same pixels as a near face.
+    const snapPixels = (10 * canvas.width) / canvas.clientWidth;
+    const candidates = [];
+    for (const item of nativeOccurrences.values()) {
+        if (!occurrences.get(item.path)?.visible) continue;
+        if (initialHit && initialHit.record.occurrence !== item.path) continue;
+        for (const point of item.vertices_mm) {
+            const screen = project(local(point), c);
+            const d = Math.hypot(screen[0] - x, screen[1] - y);
+            if (d <= snapPixels) candidates.push({ point, screen, path: item.path, d });
+        }
+    }
+    candidates.sort((a, b) => a.d - b.d || a.screen[2] - b.screen[2]);
+    for (const v of candidates) {
+        const surface = hitAt(v.screen[0], v.screen[1], c, projected);
+        if (!surface || surface.record.occurrence !== v.path) continue;
+        if (Math.abs(surface.depth - v.screen[2]) > 1e-6 / radius + 1e-8) continue;
+        return { ...surface, point: v.point, snapped: true, record: { ...surface.record, point_mm: v.point } };
+    }
+    return null;
+}
+function planePoint(point, surface) {
+    const n = unit(surface.normal);
+    const offset = dot(sub(point, surface.origin_mm), n);
+    return point.map((x, k) => x - offset * n[k]);
+}
+function finishMeasurement(name, kind, start, end, value, source, owners, approximate = false) {
+    const prefix = approximate ? "≈" : kind === "diameter" ? "Ø" : "";
+    const label = prefix + mm(value);
+    measurements.push({ name, kind, start, end, label, value_mm: value, source, owners });
+    firstPick = null;
+    renderMeasurements();
+    updateMeasureControls(
+        name + " " + label + ". " + (measureMode() === "diameter" ? "Pick another cylinder." : "Pick a new pair."),
+    );
+}
+function measureHit(hit) {
+    if (!hit) {
+        updateMeasureControls("No visible geometry at that point. Pick again.");
+        return;
+    }
+    const path = hit.record.occurrence;
+    const surface = data.faces[hit.face].surface;
+    switch (measureMode()) {
+        case "distance": {
+            const source = hit.snapped ? "Vertex" : "Mesh surface";
+            if (!firstPick) {
+                firstPick = { point: hit.point, source, path, face: hit.face };
+                updateMeasureControls(source + " selected. Pick the second point.");
+                return;
+            }
+            const delta = sub(hit.point, firstPick.point);
+            const components = ["X", "Y", "Z"].map((k, i) => "Δ" + k + " " + mm(delta[i])).join(" · ");
+            finishMeasurement(
+                "Distance",
+                "linear",
+                firstPick.point,
+                hit.point,
+                Math.hypot(...delta),
+                firstPick.source + " → " + source + " · " + components,
+                [firstPick.path, path],
+                firstPick.source !== "Vertex" || !hit.snapped,
+            );
+            break;
+        }
+        case "diameter": {
+            if (surface?.kind !== "cylinder") {
+                updateMeasureControls("Pick a cylindrical side face to measure its diameter.");
+                return;
+            }
+            const axis = unit(surface.axis);
+            const axial = dot(sub(hit.point, surface.origin_mm), axis);
+            const centre = surface.origin_mm.map((x, k) => x + axial * axis[k]);
+            const radial = unit(sub(hit.point, centre));
+            const r = surface.diameter_mm / 2;
+            const start = centre.map((x, k) => x + r * radial[k]);
+            const end = centre.map((x, k) => x - r * radial[k]);
+            finishMeasurement(
+                "Diameter",
+                "diameter",
+                start,
+                end,
+                surface.diameter_mm,
+                path + " · Native cylindrical surface",
+                [path],
+            );
+            break;
+        }
+        case "parallel": {
+            if (surface?.kind !== "plane") {
+                updateMeasureControls("Pick a planar face.");
+                return;
+            }
+            const point = planePoint(hit.point, surface);
+            if (!firstPick) {
+                firstPick = { point, surface, path, face: hit.face };
+                updateMeasureControls();
+                return;
+            }
+            if (firstPick.face === hit.face) {
+                updateMeasureControls("Pick a different planar face.");
+                return;
+            }
+            const n = unit(firstPick.surface.normal);
+            if (Math.hypot(...cross(n, unit(surface.normal))) > 1e-8) {
+                updateMeasureControls("Plane directions differ. Pick a parallel second face.");
+                return;
+            }
+            const spacing = dot(sub(point, firstPick.point), n);
+            const start = point.map((x, k) => x - spacing * n[k]);
+            finishMeasurement(
+                "Plane spacing",
+                "linear",
+                start,
+                point,
+                Math.abs(spacing),
+                firstPick.path + " → " + path + " · Native supporting planes",
+                [firstPick.path, path],
+            );
+            break;
+        }
+    }
 }
 
 const axes = [
@@ -649,6 +964,13 @@ function syncVisibility() {
     el("objects-show-all").disabled = count === occurrences.size;
     el("fit").disabled = !count;
     if (selected && !occurrences.get(selected.record.occurrence).visible) select(null);
+    if (firstPick && !occurrences.get(firstPick.path)?.visible) {
+        firstPick = null;
+        updateMeasureControls();
+    }
+    updateDimensionBounds();
+    updateDrawingChoices();
+    renderMeasurements();
     schedule();
 }
 function createRows() {
@@ -701,8 +1023,11 @@ function createRows() {
 function panel(open) {
     el("objects-panel").hidden = !open;
     el("objects-open").setAttribute("aria-expanded", String(open));
-    if (open) el("objects-search").focus();
-    else el("objects-open").focus();
+    if (open) {
+        el("dimensions-panel").hidden = true;
+        el("dimensions-open").setAttribute("aria-expanded", "false");
+        el("objects-search").focus();
+    } else el("objects-open").focus();
 }
 function setMode(value) {
     mode = value;
@@ -711,12 +1036,14 @@ function setMode(value) {
     schedule();
 }
 function pan(dx, dy) {
+    framed = false;
     const c = basis(),
         amount = (2 * halfSpan) / zoom / Math.max(1, canvas.clientHeight);
     target = target.map((n, k) => n + amount * (-dx * c.right[k] + dy * c.up[k]));
     schedule();
 }
 function magnify(factor) {
+    framed = false;
     zoom = clamp(zoom * factor, 0.025, 150);
     schedule();
 }
@@ -754,6 +1081,7 @@ function gestures() {
         } else if ((e.buttons & 6) !== 0 || e.shiftKey) {
             pan(dx, dy);
         } else {
+            framed = false;
             yaw -= dx * 0.006;
             pitch = clamp(pitch + dy * 0.006, -halfPi, halfPi);
             el("view").value = "custom";
@@ -799,7 +1127,13 @@ function restore() {
         pitch = clamp(s.pitch, -halfPi, halfPi);
         target = s.target;
         halfSpan = s.halfSpan;
-        if (Array.isArray(s.fitExtents) && s.fitExtents.length === 3 && s.fitExtents.every(n => Number.isFinite(n) && n >= 0)) {
+        fitWithDimensions = Boolean(s.fitWithDimensions);
+        framed = s.framed === true;
+        if (
+            Array.isArray(s.fitExtents) &&
+            s.fitExtents.length === 3 &&
+            s.fitExtents.every((n) => Number.isFinite(n) && n >= 0)
+        ) {
             fitExtents = s.fitExtents;
         }
         zoom = s.zoom;
@@ -809,8 +1143,15 @@ function restore() {
         if (["solid", "edges", "wireframe"].includes(s.mode)) setMode(s.mode);
         const hidden = new Set(Array.isArray(s.hidden) ? s.hidden : []);
         for (const o of occurrences.values()) o.visible = !hidden.has(o.path);
+        if (s.dimensions) {
+            el("dimension-overall").checked = s.dimensions.overall !== false;
+            el("dimension-sheet").value = drawingSheets.has(s.dimensions.sheet) ? s.dimensions.sheet : "";
+            el("measure-snap").checked = s.dimensions.snap !== false;
+        }
         syncVisibility();
-        if (s.panel) panel(true);
+        if (s.dimensions?.occurrence) updateDrawingChoices(s.dimensions.occurrence);
+        if (s.dimensions?.open) dimensionsPanel(true);
+        else if (s.panel) panel(true);
     } catch {
         /* Storage can be disabled in private or sandboxed browser windows. */
     }
@@ -848,11 +1189,20 @@ function live() {
                             zoom,
                             halfSpan,
                             fitExtents,
+                            fitWithDimensions,
+                            framed,
                             view: el("view").value,
                             perspective,
                             mode,
                             hidden,
                             panel: !el("objects-panel").hidden,
+                            dimensions: {
+                                overall: el("dimension-overall").checked,
+                                sheet: el("dimension-sheet").value,
+                                occurrence: el("dimension-occurrence").value,
+                                snap: el("measure-snap").checked,
+                                open: !el("dimensions-panel").hidden,
+                            },
                         }),
                     );
                 } catch {}
@@ -872,9 +1222,36 @@ function live() {
     }
     setTimeout(refresh, 800);
 }
-el("bounds").textContent = size.map((n) => Number(n.toFixed(3))).join(" × ") + " mm";
 el("objects-open").onclick = () => panel(el("objects-panel").hidden);
 el("objects-close").onclick = () => panel(false);
+el("dimensions-open").onclick = () => dimensionsPanel(el("dimensions-panel").hidden);
+el("dimensions-close").onclick = () => dimensionsPanel(false);
+el("dimension-overall").onchange = () => {
+    if (framed) fit();
+    else schedule();
+};
+el("dimension-sheet").onchange = () => {
+    updateDrawingChoices(selected?.record.occurrence);
+    fit();
+};
+el("dimension-occurrence").onchange = () => {
+    updateDrawingChoices(el("dimension-occurrence").value);
+    fit();
+};
+el("measure-mode").onchange = (event) => {
+    setMeasureMode(event.target.value);
+    if (measureMode() !== "off" && matchMedia("(max-width: 620px), (max-height: 440px)").matches) {
+        dimensionsPanel(false);
+        canvas.focus({ preventScroll: true });
+    }
+};
+el("measure-done").onclick = () => setMeasureMode("off");
+el("measure-clear").onclick = () => {
+    measurements = [];
+    firstPick = null;
+    renderMeasurements();
+    updateMeasureControls();
+};
 el("objects-search").oninput = syncVisibility;
 el("objects-show-all").onclick = () => {
     for (const o of occurrences.values()) o.visible = true;
@@ -885,7 +1262,8 @@ for (const button of document.querySelectorAll("[data-render-mode]"))
 el("view").onchange = (e) => setView(e.target.value);
 el("projection").onchange = (e) => {
     perspective = e.target.value === "perspective";
-    schedule();
+    if (framed) fit();
+    else schedule();
 };
 el("fit").onclick = fit;
 el("clear").onclick = () => select(null);
@@ -901,7 +1279,12 @@ el("copy").onclick = async () => {
 };
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-        if (!el("objects-panel").hidden) panel(false);
+        if (firstPick) {
+            firstPick = null;
+            updateMeasureControls();
+        } else if (!el("dimensions-panel").hidden) dimensionsPanel(false);
+        else if (!el("objects-panel").hidden) panel(false);
+        else if (measureMode() !== "off") setMeasureMode("off");
         else select(null);
     } else if (
         e.key.toLowerCase() === "f" &&
@@ -915,6 +1298,7 @@ document.addEventListener("keydown", (e) => {
     }
 });
 initRenderer();
+configureDimensions();
 createRows();
 fit();
 gestures();

@@ -38,6 +38,8 @@ The 1.0.1 viewer was exercised in Chrome with both WebGL2 and the Canvas 2D soft
 
 A gear-train capture exposed a face-identity error where patterned teeth shared the kernel's underlying face pointer across distinct placements. The corrected scene retains all 687 placed faces across seven components, 55,958 triangles and 1,995 topological edges. In Chrome, a pick on an isolated input gear resolved to tooth flank 85 within 0.0022 mm of the native surface. Browser checks can be repeated with `CADEX_VIEWER_RENDERER=webgl2` or `canvas2d`. Set `CADEX_SCREENSHOTS` to keep the images and measurements.
 
+The dimension tests exercise the fixture's repeated pins, a drilled plate, and a nested STEP assembly. They check that a drawing tolerance follows the selected pin, a picked stem measures Ø5.98 mm, opposite plate faces measure 8 mm apart, and two snapped vertices measure 100 mm apart. Changing the plate width to 140 mm refreshes the overall dimension and clears measurements from the earlier revision. Imported components can be measured with no drawing sheets. The same browser checks run against WebGL2 and Canvas 2D.
+
 ## Project and CLI integrity
 
 The CLI checks revision hashes against the exact source bytes. A package preserves those bytes in `design.json`, including any UTF-8 BOM, so its SHA-256 matches `manifest.source_revision`. A packaged design can be inspected and edited against the revision recorded in its manifest.

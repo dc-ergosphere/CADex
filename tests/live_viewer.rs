@@ -27,6 +27,18 @@ fn request(host: &str, method: &str, path: &str, body: &str) -> String {
 fn json_body(response: String) -> Value {
     serde_json::from_str(response.split_once("\r\n\r\n").unwrap().1).unwrap()
 }
+
+fn live_scene(host: &str) -> Value {
+    let html = request(host, "GET", "/", "");
+    let document = html
+        .split_once("const data=")
+        .unwrap()
+        .1
+        .split_once(";</script>")
+        .unwrap()
+        .0;
+    serde_json::from_str(document).unwrap()
+}
 #[test]
 fn view_opens_the_main_assembly_and_exposes_a_local_url_for_automation() {
     let temp = tempfile::tempdir().unwrap();
@@ -80,6 +92,17 @@ fn selection_expires_on_rebuild_and_last_good_view_survives_an_invalid_edit() {
         .strip_prefix("http://")
         .unwrap();
     let rev = &start["result"]["revision"];
+    let scene = live_scene(host);
+    assert_eq!(scene["revision"], *rev);
+    assert!(
+        scene["dimensions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["kind"] == "diameter"
+                && d["value"].as_f64().is_some_and(|v| (v - 6.6).abs() < 1e-8))
+    );
+    assert_eq!(scene["occurrences"][0]["path"], "plate");
     let selection = json!({"part":"plate","occurrence":"plate","face_index":0,"point_mm":[0,20,3]});
     let body = json!({"revision":rev,"selection":selection}).to_string();
     assert!(request(host, "POST", "/selection", &body).starts_with("HTTP/1.0 200"));
@@ -158,4 +181,59 @@ fn selection_expires_on_rebuild_and_last_good_view_survives_an_invalid_edit() {
             .contains("Duplicate JSON key")
     );
     assert_eq!(invalid["revision"], restored["revision"]);
+}
+
+#[test]
+fn watch_opens_a_partial_drawing_revision_and_recovers_its_dimensions() {
+    let tmp = tempfile::tempdir().unwrap();
+    let file = tmp.path().join("unfinished.json");
+    let mut project: Value =
+        serde_json::from_slice(include_bytes!("../examples/plate.json")).unwrap();
+    project["drawings"].as_array_mut().unwrap().push(json!({
+        "id":"edge_measure","title":"Overall width","ref":"plate",
+        "dimensions":[{"view":"top","axis":"z","from":[0,0],"to":[100,0],"at":-4}]
+    }));
+    fs::write(&file, serde_json::to_vec(&project).unwrap()).unwrap();
+    let mut child = Running(
+        Command::new(env!("CARGO_BIN_EXE_cadex"))
+            .arg("watch")
+            .arg(&file)
+            .args(["plate", "--port", "0"])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut line = String::new();
+    BufReader::new(child.0.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let start: Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(start["ok"], true, "{line}");
+    let host = start["result"]["url"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("http://")
+        .unwrap();
+    let initial = live_scene(host);
+    assert_eq!(initial["dimensionWarnings"][0]["drawing"], "edge_measure");
+    assert!(
+        initial["dimensions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["drawing"] == "plate_detail")
+    );
+    assert!(json_body(request(host, "GET", "/status", ""))["error"].is_null());
+    project["drawings"][1]["dimensions"][0]["axis"] = json!("x");
+    fs::write(&file, serde_json::to_vec(&project).unwrap()).unwrap();
+    let updated = live_scene(host);
+    assert_ne!(updated["revision"], initial["revision"]);
+    assert_eq!(updated["dimensionWarnings"], json!([]));
+    assert!(
+        updated["dimensions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["drawing"] == "edge_measure" && d["value"] == 100.)
+    );
 }

@@ -272,6 +272,21 @@ try {
         const visible = await center("#objects-panel");
         if (Boolean(visible) !== open) await click("#objects-open");
     }
+    async function dimensionPanel(open) {
+        const visible = await center("#dimensions-panel");
+        if (Boolean(visible) !== open) await click("#dimensions-open");
+    }
+    async function dimensionLabels(source) {
+        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
+        return evaluate(`[...document.querySelectorAll('.cad-dimension[data-source="${source}"]')].map(e => e.dataset.label)`);
+    }
+    async function worldPoint(point) {
+        return evaluate(`(() => {
+            const c = document.querySelector('#viewport'), b = c.getBoundingClientRect();
+            const p = project(local(${JSON.stringify(point)}), camera());
+            return {x: b.x + p[0] * b.width / c.width, y: b.y + p[1] * b.height / c.height};
+        })()`);
+    }
     async function mode(value) {
         const id = "[data-render-mode='" + value + "']";
         await click(id);
@@ -327,6 +342,33 @@ try {
     await mode("solid");
     await select("#view", "iso");
     await click("#fit");
+    const sizes = await dimensionLabels("overall");
+    assert.equal(sizes.length, 3);
+    assert.ok(sizes.includes("X 100 mm") && sizes.includes("Y 60 mm"));
+    const position = () => evaluate("document.querySelector('.dimension-label text').getAttribute('x')");
+    const isoPosition = await position();
+    await drag(await center("#viewport"), 61, 17);
+    assert.deepEqual(await dimensionLabels("overall"), sizes, "Orbit changed the measured dimensions");
+    assert.notEqual(await position(), isoPosition, "Orbit left dimensions fixed to the screen");
+    await select("#view", "iso");
+    await click("#fit");
+    await dimensionPanel(true);
+    await select("#dimension-sheet", "pin_sheet");
+    await select("#dimension-occurrence", "pin_R");
+    const drawingLabels = await dimensionLabels("drawing");
+    assert.ok(drawingLabels.some(text => /1\.90?.*0\.02/.test(text)), "Head thickness or its tolerance is missing");
+    await screenshot("fixture-drawing-dimensions");
+    await panel(true);
+    await click("[data-visible='pin_R']");
+    assert.equal(await evaluate("document.querySelector('#dimension-occurrence').value"), "pin_L");
+    await click("[data-visible='pin_L']");
+    assert.deepEqual(await dimensionLabels("drawing"), [], "Hidden instances retained their drawing dimensions");
+    await click("#objects-show-all");
+    await dimensionPanel(true);
+    await select("#dimension-sheet", "");
+    if (await evaluate("document.querySelector('#dimension-overall').checked")) await click("#dimension-overall");
+    await dimensionPanel(false);
+    assert.deepEqual(await dimensionLabels("overall"), []);
     const shaded = await screenshot("fixture-shaded");
     const pt = await center("#viewport");
     await drag(pt, 95, 40);
@@ -439,6 +481,19 @@ try {
         };
         await screenshot("gear-tooth-pick");
     }
+    const imported = join(workspace, "imported.json"), importedView = join(workspace, "imported.html");
+    await cli(["init", imported]);
+    await cli(["import-step", imported, "jig", "tests/fixtures/freecad-nested.step"]);
+    await cli(["export", imported, "jig", importedView]);
+    await navigate(pathToFileURL(importedView).href);
+    assert.equal((await dimensionLabels("overall")).length, 3);
+    assert.equal(await evaluate("document.querySelector('#dimension-sheet').disabled"), true);
+    await panel(true);
+    await click("[data-isolate='Front/Left']");
+    await panel(false);
+    await click("#fit");
+    const leafExtents = await dimensionLabels("overall");
+    assert.deepEqual(leafExtents.map(text => Number(text.split(" ")[1])).sort((a, b) => a - b), [2, 3, 7]);
     assert.deepEqual(offlineRequests, [], "Static export attempted external requests while offline");
     offline = false;
     await call("Network.emulateNetworkConditions", {
@@ -467,6 +522,12 @@ try {
     assert.ok(pin.face.distance_mm <= 0.025);
     results.perspective_pick = { ...pin.record, native_distance_mm: pin.face.distance_mm };
     await screenshot("live-perspective-pin");
+    await dimensionPanel(true);
+    await select("#measure-mode", "diameter");
+    await dimensionPanel(false);
+    await clickAt(pinCenter);
+    assert.ok((await dimensionLabels("measure")).some(text => /5\.98/.test(text)), "Cylindrical measurement missed the pin stem");
+    await screenshot("live-pin-diameter");
 
     // Keep the original live regression: a picked point resolves on the native
     // solid, and a changed width clears the stale pick and refreshes the model.
@@ -476,6 +537,40 @@ try {
     const { url, revision } = await live(project, "plate");
     await panel(false);
     await select("#view", "top");
+    await dimensionPanel(true);
+    await select("#dimension-sheet", "plate_detail");
+    assert.ok((await dimensionLabels("drawing")).some(text => /6\.60?/.test(text)), "Sheet bore diameter missing");
+    await select("#dimension-sheet", "");
+    await select("#measure-mode", "parallel");
+    await dimensionPanel(false);
+    await clickAt(await center("#viewport"));
+    await select("#view", "bottom");
+    await dimensionLabels("overall");
+    await clickAt(await center("#viewport"));
+    assert.ok((await dimensionLabels("measure")).some(text => /\b8(?:\.0+)? mm/.test(text)), "Plane spacing should equal plate thickness");
+    await dimensionPanel(true);
+    await select("#measure-mode", "distance");
+    assert.equal(await evaluate("document.querySelector('#measure-snap').checked"), true);
+    await dimensionPanel(false);
+    await select("#view", "top");
+    await click("#fit");
+    await dimensionLabels("overall");
+    // Pick two points just inside the plate so each ray resolves on the face
+    // within the screen-space snap radius of its CAD vertex.
+    await clickAt(await worldPoint([0.15, 0.15, 8]));
+    await clickAt(await worldPoint([99.85, 0.15, 8]));
+    assert.ok((await dimensionLabels("measure")).some(text => /\b100(?:\.0+)? mm/.test(text)), "Vertex-to-vertex span should be 100 mm");
+    await dimensionPanel(true);
+    await click("#measure-clear");
+    assert.deepEqual(await dimensionLabels("measure"), []);
+    await click("#measure-snap");
+    await dimensionPanel(false);
+    await clickAt(await worldPoint([25, 30, 8]));
+    await clickAt(await worldPoint([32, 30, 8]));
+    assert.ok((await dimensionLabels("measure")).some(text => text.startsWith("≈")), "Surface picks should report approximate distance");
+    await dimensionPanel(true);
+    await select("#measure-mode", "off");
+    await dimensionPanel(false);
     const { record: selection, face } = await nativePick(project, "plate", url, await center("#viewport"));
     assert.equal(selection.part, "plate");
     assert.equal(selection.occurrence, "plate");
@@ -493,6 +588,8 @@ try {
     const refreshed = await (await fetch(url + "/selection")).json();
     assert.notEqual(refreshed.revision, revision);
     assert.equal(refreshed.selection, null);
+    assert.deepEqual(await dimensionLabels("measure"), [], "Model reload retained stale manual dimensions");
+    assert.ok((await dimensionLabels("overall")).includes("X 140 mm"));
     compare("live_revision", before, await screenshot("live-revised-plate"), 1000);
     await call("Emulation.setDeviceMetricsOverride", { width: 820, height: 640, deviceScaleFactor: 2, mobile: false });
     await select("#view", "top");
@@ -507,6 +604,12 @@ try {
             hidpi.face.distance_mm <= 1e-4,
     );
     results.hidpi_pick_mm = hidpi.record.point_mm;
+    assert.ok((await dimensionLabels("overall")).includes("X 140 mm"));
+    const overlaySize = await evaluate(`(() => {
+        const c = document.querySelector('#viewport'), s = document.querySelector('#dimension-overlay');
+        return [c.clientWidth, c.clientHeight, s.viewBox.baseVal.width, s.viewBox.baseVal.height];
+    })()`);
+    assert.deepEqual(overlaySize.slice(2), overlaySize.slice(0, 2), "HiDPI overlay does not match the viewport");
     assert.deepEqual(exceptions, [], "Uncaught browser exceptions");
     if (captures) await writeFile(join(captures, "measurements.json"), JSON.stringify(results, null, 2));
     console.log(JSON.stringify(results, null, 2));

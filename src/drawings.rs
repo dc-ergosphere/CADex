@@ -2,8 +2,10 @@
 mod detail;
 mod dxf_sheet;
 mod inset;
+mod model_dimensions;
 mod section;
 use crate::kernel::Shape;
+use model_dimensions::DimensionCapture;
 use section::Section;
 use serde_json::Value;
 use std::fmt::Write as _;
@@ -24,6 +26,7 @@ enum Mark {
 struct Sheet {
     size: Point,
     marks: Vec<Mark>,
+    dimension_capture: Option<DimensionCapture>,
 }
 
 fn num(x: f64) -> String {
@@ -388,6 +391,7 @@ fn custom_annotations(
             .as_array()
             .ok_or_else(|| format!("drawing.{name} must be an array"))?;
         for item in items {
+            let start = sheet.marks.len();
             let view_name = field(item, "view", "top")?;
             let view = views
                 .iter()
@@ -424,8 +428,16 @@ fn custom_annotations(
                     return Err(format!("{view_name} dimension falls outside its view"));
                 }
                 sheet.dimension(view.point(a), view.point(b), axis, line_at, &label);
+                sheet.record_dimension(
+                    view,
+                    start,
+                    "linear",
+                    length,
+                    &[view.point(a), view.point(b)],
+                );
             } else {
                 let offset = point(item, "offset_mm")?;
+                let mut diameter = None;
                 let (target, label) = if item.get("bore_center").is_some() {
                     if item.get("text").is_some() || item.get("anchor").is_some() {
                         return Err(
@@ -510,6 +522,9 @@ fn custom_annotations(
                     }
                     let r = b.diameter * view.scale / 2.;
                     let target = [pc[0] + r * offset[0] / len, pc[1] + r * offset[1] / len];
+                    if item.get("thread").is_none() {
+                        diameter = Some((b.diameter, pc));
+                    }
                     sheet.line([pc[0] - r - 1., pc[1]], [pc[0] + r + 1., pc[1]], 0.13);
                     sheet.line([pc[0], pc[1] - r - 1.], [pc[0], pc[1] + r + 1.], 0.13);
                     (target, label)
@@ -529,6 +544,9 @@ fn custom_annotations(
                 }
                 sheet.leader(target, end)?;
                 sheet.field([end[0] + 1., end[1]], 3., &label, right - end[0] - 3.)?;
+                if let Some((value, center)) = diameter {
+                    sheet.record_dimension(view, start, "diameter", value, &[center, target]);
+                }
             }
         }
     }
@@ -817,7 +835,13 @@ fn bore_table(
     Ok(())
 }
 
-fn layout(shape: &Shape, bores: &[Bore], section: Option<&Section>, spec: &Value) -> Result<Sheet> {
+fn layout(
+    shape: &Shape,
+    bores: &[Bore],
+    section: Option<&Section>,
+    spec: &Value,
+    collect_dimensions: bool,
+) -> Result<Sheet> {
     let [w, h] = match field(spec, "paper", "A3")? {
         "A3" => [420., 297.],
         "A4" => [297., 210.],
@@ -830,11 +854,12 @@ fn layout(shape: &Shape, bores: &[Bore], section: Option<&Section>, spec: &Value
             .filter(|v| *v <= 6)
             .ok_or("Drawing precision must be 0 to 6 decimal places")? as usize,
     };
+    let bounds = shape.bounds();
     let mut sheet = Sheet {
         size: [w, h],
         marks: vec![],
+        dimension_capture: collect_dimensions.then(|| DimensionCapture::new(bounds, section)),
     };
-    let bounds = shape.bounds();
     let [x, y, z, x2, y2, z2] = bounds;
     let (sx, sy, sz) = (x2 - x, y2 - y, z2 - z);
     if ![sx, sy, sz].iter().all(|v| v.is_finite() && *v > 0.) {
@@ -1066,7 +1091,7 @@ fn scale_label(scale: f64) -> String {
     }
 }
 
-pub fn render(shape: &Shape, spec: &Value) -> Result<PreparedSheet> {
+fn prepare_layout(shape: &Shape, spec: &Value, collect_dimensions: bool) -> Result<Sheet> {
     let bounds = shape.bounds();
     let bore_leaders = spec["callouts"]
         .as_array()
@@ -1101,7 +1126,21 @@ pub fn render(shape: &Shape, spec: &Value) -> Result<PreparedSheet> {
         )?),
         _ => None,
     };
-    let sheet = layout(shape, &bores, section.as_ref(), spec)?;
+    layout(shape, &bores, section.as_ref(), spec, collect_dimensions)
+}
+
+pub(crate) fn model_dimensions(
+    shape: &Shape,
+    spec: &Value,
+) -> Result<Vec<crate::viewer_dimensions::LocalDimension>> {
+    Ok(prepare_layout(shape, spec, true)?
+        .dimension_capture
+        .expect("requested dimension capture")
+        .dimensions)
+}
+
+pub fn render(shape: &Shape, spec: &Value) -> Result<PreparedSheet> {
+    let sheet = prepare_layout(shape, spec, false)?;
     Ok(PreparedSheet {
         svg: svg(&sheet),
         pdf: pdf(&sheet),

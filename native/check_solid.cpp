@@ -89,3 +89,17 @@ extern "C" bool cadex_distance(const unsigned char* a, std::size_t a_len,
         q.Coord(result[4], result[5], result[6]);
     });
 }
+
+// Curve endpoints and mesh vertices can differ from the toleranced topological
+// vertex on imported B-reps. Return the actual OCCT vertex location.
+extern "C" bool cadex_vertices(const unsigned char* bytes, std::size_t length,
+                              void* output, void (*append)(void*, double, double, double),
+                              char* message, std::size_t capacity) noexcept {
+    return run_occt(message, capacity, [&] {
+        const TopoDS_Solid solid = read_solid(bytes, length);
+        for (TopExp_Explorer it(solid, TopAbs_VERTEX); it.More(); it.Next()) {
+            const gp_Pnt p = BRep_Tool::Pnt(TopoDS::Vertex(it.Current()));
+            append(output, p.X(), p.Y(), p.Z());
+        }
+    });
+}

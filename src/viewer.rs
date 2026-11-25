@@ -1,6 +1,10 @@
-use crate::{kernel::Shape, project::Model};
+use crate::{
+    kernel::Shape,
+    project::{Model, Project},
+    viewer_dimensions::DimensionReport,
+};
 use anyhow::{Context, Result, ensure};
-use cadrum::{DMat3, DVec3, Mesh};
+use cadrum::{DMat3, DVec3, Face, Mesh, SurfaceKind};
 use serde::Serialize;
 use std::{
     collections::{HashMap, hash_map::Entry},
@@ -14,6 +18,77 @@ pub(crate) struct FaceRecord {
     pub(crate) occurrence: String,
     pub(crate) part: String,
     pub(crate) face_index: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    surface: Option<FaceSurface>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+enum FaceSurface {
+    Cylinder {
+        origin_mm: [f64; 3],
+        axis: [f64; 3],
+        diameter_mm: f64,
+    },
+    Plane {
+        origin_mm: [f64; 3],
+        normal: [f64; 3],
+    },
+}
+
+impl FaceSurface {
+    fn from_face(face: &Face) -> Option<Self> {
+        let s = face.surface()?;
+        let origin_mm = s.origin.to_array();
+        match s.kind {
+            SurfaceKind::Cylinder { radius } => Some(Self::Cylinder {
+                origin_mm,
+                axis: s.axis_z.to_array(),
+                diameter_mm: 2. * radius,
+            }),
+            SurfaceKind::Plane => {
+                let outward = face.project(face.center()).1;
+                let normal = if outward.dot(s.axis_z) < 0. {
+                    -s.axis_z
+                } else {
+                    s.axis_z
+                };
+                Some(Self::Plane {
+                    origin_mm,
+                    normal: normal.to_array(),
+                })
+            }
+            _ => None,
+        }
+    }
+
+    fn placed(&self, rotation: DMat3, translation: DVec3) -> Self {
+        let point = |p| (rotation * DVec3::from_array(p) + translation).to_array();
+        let direction = |v| (rotation * DVec3::from_array(v)).to_array();
+        match *self {
+            Self::Cylinder {
+                origin_mm,
+                axis,
+                diameter_mm,
+            } => Self::Cylinder {
+                origin_mm: point(origin_mm),
+                axis: direction(axis),
+                diameter_mm,
+            },
+            Self::Plane { origin_mm, normal } => Self::Plane {
+                origin_mm: point(origin_mm),
+                normal: direction(normal),
+            },
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct SceneOccurrence {
+    path: String,
+    part: String,
+    bounds_mm: [f64; 6],
+    vertices_mm: Vec<[f64; 3]>,
 }
 
 #[derive(Serialize)]
@@ -32,12 +107,14 @@ pub(crate) struct Scene {
     pub(crate) faces: Vec<FaceRecord>,
     pub(crate) edges: Vec<SceneEdge>,
     pub(crate) bounds: [f64; 6],
+    occurrences: Vec<SceneOccurrence>,
 }
 
 struct DefinitionMesh {
     mesh: Mesh,
     face_indices: Vec<usize>,
-    face_count: usize,
+    surfaces: Vec<Option<FaceSurface>>,
+    vertices: Vec<[f64; 3]>,
 }
 
 impl DefinitionMesh {
@@ -48,16 +125,22 @@ impl DefinitionMesh {
                 && mesh.indices.len() == 3 * mesh.face_ids.len(),
             "Incomplete tessellation"
         );
-        let face_ids: Vec<_> = shape
+        let (face_ids, surfaces): (Vec<_>, Vec<_>) = shape
             .0
             .iter()
-            .flat_map(|s| s.iter_face().map(|f| f.id()))
-            .collect();
+            .flat_map(|s| s.iter_face())
+            .map(|face| (face.id(), FaceSurface::from_face(face)))
+            .unzip();
         let face_indices = triangle_faces(&face_ids, &mesh.face_ids)?;
+        let mut vertices = Vec::new();
+        for solid in &shape.0 {
+            vertices.extend(crate::integrity::vertices(solid)?);
+        }
         Ok(Self {
             mesh,
             face_indices,
-            face_count: face_ids.len(),
+            surfaces,
+            vertices,
         })
     }
 }
@@ -98,7 +181,14 @@ fn triangle_faces(faces: &[u64], triangles: &[u64]) -> Result<Vec<usize>> {
 }
 
 impl Scene {
-    fn append(&mut self, geometry: &DefinitionMesh, path: &str, part: &str, transform: [f64; 16]) {
+    fn append(
+        &mut self,
+        geometry: &DefinitionMesh,
+        path: &str,
+        part: &str,
+        transform: [f64; 16],
+        bounds_mm: [f64; 6],
+    ) {
         let m = transform;
         let rotation = DMat3::from_cols(
             DVec3::new(m[0], m[4], m[8]),
@@ -108,6 +198,16 @@ impl Scene {
         let translation = DVec3::new(m[3], m[7], m[11]);
         let position = |p: &DVec3| (rotation * *p + translation).to_array();
         let mesh = &geometry.mesh;
+        self.occurrences.push(SceneOccurrence {
+            path: path.to_owned(),
+            part: part.to_owned(),
+            bounds_mm,
+            vertices_mm: geometry
+                .vertices
+                .iter()
+                .map(|p| position(&DVec3::from_array(*p)))
+                .collect(),
+        });
         let vertex_offset = self.vertices.len();
         self.vertices.extend(mesh.vertices.iter().map(position));
         self.normals
@@ -117,12 +217,18 @@ impl Scene {
         let face_offset = self.faces.len();
         self.face_indices
             .extend(geometry.face_indices.iter().map(|i| i + face_offset));
-        self.faces
-            .extend((0..geometry.face_count).map(|face_index| FaceRecord {
-                occurrence: path.to_owned(),
-                part: part.to_owned(),
-                face_index,
-            }));
+        self.faces.extend(
+            geometry
+                .surfaces
+                .iter()
+                .enumerate()
+                .map(|(face_index, surface)| FaceRecord {
+                    occurrence: path.to_owned(),
+                    part: part.to_owned(),
+                    face_index,
+                    surface: surface.as_ref().map(|s| s.placed(rotation, translation)),
+                }),
+        );
         // The kernel samples each distinct topological edge on its original
         // curve. NaNs separate adjacent polylines in the native mesh.
         self.edges.extend(
@@ -147,20 +253,33 @@ pub(crate) fn scene(model: &Model, id: &str) -> Result<Scene> {
     };
     if let Ok(leaves) = model.leaves(id) {
         let mut meshes = HashMap::new();
-        for leaf in leaves {
+        // Assemblies concatenate child solids in their leaf traversal order;
+        // each part is one solid. Reuse their existing world-space B-reps.
+        ensure!(
+            leaves.len() == root.0.len(),
+            "Assembly leaf count differs from its placed solids"
+        );
+        for (leaf, solid) in leaves.iter().zip(&root.0) {
             let mesh = match meshes.entry(leaf.reference.as_str()) {
                 Entry::Occupied(entry) => entry.into_mut(),
                 Entry::Vacant(entry) => {
                     entry.insert(DefinitionMesh::new(model.shape(&leaf.reference)?)?)
                 }
             };
-            scene.append(mesh, &leaf.path, &leaf.reference, leaf.transform);
+            let [lo, hi] = solid.bounding_box();
+            scene.append(
+                mesh,
+                &leaf.path,
+                &leaf.reference,
+                leaf.transform,
+                [lo.x, lo.y, lo.z, hi.x, hi.y, hi.z],
+            );
         }
     } else {
         let identity = [
             1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.,
         ];
-        scene.append(&DefinitionMesh::new(root)?, id, id, identity);
+        scene.append(&DefinitionMesh::new(root)?, id, id, identity, scene.bounds);
     }
     ensure!(
         scene.face_indices.iter().all(|&i| i < scene.faces.len())
@@ -175,6 +294,8 @@ struct SceneDocument<'a> {
     #[serde(flatten)]
     scene: &'a Scene,
     revision: Option<&'a str>,
+    #[serde(flatten)]
+    drawing_report: &'a DimensionReport,
 }
 
 // Part and occurrence names can contain closing script tags. Escape '<' while
@@ -196,17 +317,29 @@ impl serde_json::ser::Formatter for ScriptFormatter {
     }
 }
 
-fn write_html(scene: &Scene, id: &str, revision: Option<&str>, mut out: impl Write) -> Result<()> {
+fn write_html(
+    scene: &Scene,
+    drawing_report: &DimensionReport,
+    id: &str,
+    revision: Option<&str>,
+    mut out: impl Write,
+) -> Result<()> {
     let (before, after) = include_str!("viewer.html")
         .split_once("MODEL_DATA")
         .context("Missing viewer scene placeholder")?;
     let expand = |template: &str| {
         template
             .replace("VIEWER_SCRIPT", include_str!("viewer.js"))
+            .replace("DIMENSION_RENDERER", include_str!("viewer-dimensions.js"))
             .replace("MODEL_NAME", id)
     };
     out.write_all(expand(before).as_bytes())?;
-    SceneDocument { scene, revision }.serialize(&mut serde_json::Serializer::with_formatter(
+    SceneDocument {
+        scene,
+        revision,
+        drawing_report,
+    }
+    .serialize(&mut serde_json::Serializer::with_formatter(
         &mut out,
         ScriptFormatter,
     ))?;
@@ -217,11 +350,49 @@ fn write_html(scene: &Scene, id: &str, revision: Option<&str>, mut out: impl Wri
 
 pub fn write(model: &Model, id: &str, path: &Path) -> Result<()> {
     let scene = scene(model, id)?;
-    write_html(&scene, id, None, BufWriter::new(File::create(path)?))
+    write_html(
+        &scene,
+        &DimensionReport::default(),
+        id,
+        None,
+        BufWriter::new(File::create(path)?),
+    )
 }
 
 pub fn html(model: &Model, id: &str, revision: Option<&str>) -> Result<String> {
     let mut bytes = vec![];
-    write_html(&scene(model, id)?, id, revision, &mut bytes)?;
+    write_html(
+        &scene(model, id)?,
+        &DimensionReport::default(),
+        id,
+        revision,
+        &mut bytes,
+    )?;
+    Ok(String::from_utf8(bytes)?)
+}
+
+/// Export the world-space solid and resolved project drawing dimensions together.
+pub fn write_project(project: &Project, model: &Model, id: &str, path: &Path) -> Result<()> {
+    let scene = scene(model, id)?;
+    let dimensions = crate::viewer_dimensions::report(project, model, id)?;
+    write_html(
+        &scene,
+        &dimensions,
+        id,
+        None,
+        BufWriter::new(File::create(path)?),
+    )
+}
+
+pub fn project_html(
+    project: &Project,
+    model: &Model,
+    id: &str,
+    revision: Option<&str>,
+) -> Result<String> {
+    let scene = scene(model, id)?;
+    let dimensions = crate::viewer_dimensions::report(project, model, id)?;
+    let mut bytes = Vec::new();
+    write_html(&scene, &dimensions, id, revision, &mut bytes)?;
     Ok(String::from_utf8(bytes)?)
 }

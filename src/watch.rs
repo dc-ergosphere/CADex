@@ -48,7 +48,7 @@ impl State {
                         .context("The project has no part or assembly to view")?
                 }
             };
-            self.html = crate::viewer::html(&model, id, Some(&revision))?;
+            self.html = crate::viewer::project_html(&project, &model, id, Some(&revision))?;
             self.id = id.to_owned();
             self.model = Some(model);
             self.revision = revision;
