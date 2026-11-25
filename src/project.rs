@@ -131,6 +131,23 @@ impl std::fmt::Display for CheckFailure {
             }
             return Ok(());
         }
+        if text("metric") == "workspace_clearance_mm" {
+            let sample = &r["closest_observed"];
+            return write!(
+                f,
+                "Check {name} {} for {} and {} under sliders {}. Observed {} mm at {} mm, required {} mm. Workspace lower bound {} mm, least proven rectangle {} mm ({})",
+                text("status"),
+                text("first"),
+                text("second"),
+                r["sliders"],
+                sample["distance_mm"],
+                sample["positions_mm"],
+                r["minimum_mm"],
+                r["lower_bound_mm"],
+                r["least_proven_rectangle_mm"],
+                text("reason")
+            );
+        }
         if text("metric") == "travel_clearance_mm" {
             let sample = &r["closest_observed"];
             write!(
@@ -682,6 +699,9 @@ impl Model {
         let c = crate::parameters::substitute(&check, self.parameters(object)?)?;
         if metric == "travel_clearance_mm" {
             return crate::travel_clearance::report(p, self, &c);
+        }
+        if metric == "workspace_clearance_mm" {
+            return crate::travel_clearance::workspace_report(p, self, &c);
         }
         let mut report = json!({"id":name,"metric":metric,"ref":object});
         let shape = self.shape(object)?;
