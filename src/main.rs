@@ -284,23 +284,9 @@ fn validate(p: &Project, m: &Model) -> Result<Value> {
     Ok(json!({"objects":m.ids(),"checks":checks,"drawings":p.drawings.len()}))
 }
 fn step(model: &Model, id: &str, path: &Path) -> Result<()> {
-    let shape = model.shape(id)?;
     cadex::step::write(model, id, File::create(path)?)?;
     let reread = Shape(Solid::read_step(&mut File::open(path)?)?);
-    for solid in &reread.0 {
-        cadex::integrity::validate(solid).context("Invalid solid in reopened STEP")?;
-    }
-    ensure!(
-        reread.0.len() == shape.0.len()
-            && (reread.volume() - shape.volume()).abs() <= 1e-5 + shape.volume().abs() * 1e-7
-            && shape
-                .bounds()
-                .iter()
-                .zip(reread.bounds())
-                .all(|(a, b)| (a - b).abs() < 1e-4),
-        "STEP round-trip geometry mismatch"
-    );
-    Ok(())
+    cadex::step::verify_roundtrip(model, id, &reread)
 }
 fn export(p: &Project, m: &Model, id: &str, path: &Path) -> Result<()> {
     let ext = path

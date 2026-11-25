@@ -1,5 +1,6 @@
 //! Assemble kernel-generated AP214 part representations into a product tree.
 //! B-rep geometry remains verbatim apart from renumbering STEP entity references.
+mod verification;
 use crate::{assemblies::Occurrence, project::Model};
 use anyhow::{Context, Result, ensure};
 use cadrum::Solid;
@@ -8,6 +9,8 @@ use std::{
     fmt::Write as _,
     io::Write,
 };
+pub(crate) use verification::Signature;
+pub use verification::verify_roundtrip;
 
 #[derive(Clone, Copy)]
 struct Product {

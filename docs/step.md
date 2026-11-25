@@ -32,6 +32,8 @@ The supported subset includes rigid placements, SI length units and conversion-b
 
 ## Qualification
 
+`cadex export` reopens the STEP it writes and validates every recovered solid. For assemblies it matches each placed leaf to one recovered solid by volume, surface area, center of mass and bounds. This catches a missing, duplicated or shifted internal component even when the outer envelope and total volume still agree. An invalid recovered solid is reported with its bounds and any source occurrences at that location.
+
 FreeCAD 1.0 with Open CASCADE 7.8 exported the same nested jig using AP203 `CONFIG_CONTROL_DESIGN` and AP214 `AUTOMOTIVE_DESIGN`. A 7 × 3 × 2 mm bar occurs twice in a cradle, and that cradle occurs twice in the jig. The two root occurrences rotate around different axes. Both inputs produce one part definition, two assembly definitions and four leaf occurrences.
 
 | Occurrence | FreeCAD center of mass in mm |

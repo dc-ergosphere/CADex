@@ -1,6 +1,7 @@
 //! Reconstruct named product usage and rigid STEP assembly placements.
 mod records;
 use crate::project::{self, Project};
+use crate::step::Signature;
 use anyhow::{Context, Result, bail, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use cadrum::Solid;
@@ -462,34 +463,6 @@ fn structured(
     }
     verify(&children, &solids, root, flat)?;
     Ok((batch, "preserved"))
-}
-
-struct Signature {
-    center: DVec3,
-    volume: f64,
-    area: f64,
-    low: DVec3,
-    high: DVec3,
-}
-impl Signature {
-    fn from(s: &Solid) -> Self {
-        let [lo, hi] = s.bounding_box();
-        Self {
-            center: DVec3::from_array(s.center().to_array()),
-            volume: s.volume(),
-            area: s.area(),
-            low: DVec3::from_array(lo.to_array()),
-            high: DVec3::from_array(hi.to_array()),
-        }
-    }
-    fn matches(&self, r: &Self) -> bool {
-        let tol = 2e-5 + (self.high - self.low).length() * 1e-8;
-        self.center.distance(r.center) < tol
-            && self.low.distance(r.low) < tol
-            && self.high.distance(r.high) < tol
-            && (self.volume - r.volume).abs() < 1e-6 + self.volume.abs() * 1e-8
-            && (self.area - r.area).abs() < 1e-6 + self.area.abs() * 1e-8
-    }
 }
 
 fn verify(
