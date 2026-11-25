@@ -1,6 +1,8 @@
 //! Read-only verification of a manufacturing package against its bundled source.
+mod family;
 mod inventory;
 mod manufacturing;
+pub use family::verify_family;
 
 use anyhow::{Context, Result, ensure};
 use cap_std::{
@@ -133,6 +135,13 @@ fn hash_string(v: &Value) -> Option<&str> {
 }
 
 pub fn verify(dir: &Path, manufacturing: bool) -> Report {
+    verify_open(
+        Dir::open_ambient_dir(dir, ambient_authority()).context("Open package directory"),
+        manufacturing,
+    )
+}
+
+fn verify_open(dir: Result<Dir>, manufacturing: bool) -> Report {
     let mut report = Report {
         passed: false,
         source_revision: None,
@@ -145,7 +154,7 @@ pub fn verify(dir: &Path, manufacturing: bool) -> Report {
             "not_requested"
         }),
     };
-    if let Err(e) = inspect(dir, manufacturing, &mut report) {
+    if let Err(e) = dir.and_then(|dir| inspect(dir, manufacturing, &mut report)) {
         report
             .integrity
             .issue("inventory_unavailable", "package", format!("{e:#}"));
@@ -155,8 +164,7 @@ pub fn verify(dir: &Path, manufacturing: bool) -> Report {
     report
 }
 
-fn inspect(path: &Path, manufacturing: bool, report: &mut Report) -> Result<()> {
-    let dir = Dir::open_ambient_dir(path, ambient_authority()).context("Open package directory")?;
+fn inspect(dir: Dir, manufacturing: bool, report: &mut Report) -> Result<()> {
     let manifest =
         crate::json_io::value(&read_file(&dir, "manifest.json").context("Read manifest.json")?)
             .context("Parse manifest.json")?;

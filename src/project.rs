@@ -21,6 +21,8 @@ pub struct Project {
     pub materials: BTreeMap<String, crate::mass::Material>,
     #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
     pub parameters: serde_json::Map<String, Value>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub configurations: BTreeMap<String, crate::configurations::Configuration>,
     /// Embedded, content-addressed STEP masters keep projects portable.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub step_assets: BTreeMap<String, String>,
@@ -42,6 +44,7 @@ pub fn empty() -> Project {
         units: "mm".into(),
         materials: Default::default(),
         parameters: Default::default(),
+        configurations: Default::default(),
         step_assets: BTreeMap::new(),
         parts: vec![],
         assemblies: vec![],
@@ -57,6 +60,11 @@ pub fn import_step(p: &mut Project, name: &str, bytes: &[u8]) -> Result<Value> {
 
 pub fn id(v: &Value) -> Result<&str> {
     let s = v["id"].as_str().context("Expected an id string")?;
+    validate_id(s)?;
+    Ok(s)
+}
+
+pub(crate) fn validate_id(s: &str) -> Result<()> {
     ensure!(
         s.len() <= 64
             && s.starts_with(|c: char| c.is_ascii_alphabetic())
@@ -72,7 +80,7 @@ pub fn id(v: &Value) -> Result<&str> {
                 && u.as_bytes()[3].is_ascii_digit()),
         "Reserved id {s}"
     );
-    Ok(s)
+    Ok(())
 }
 struct Object {
     step_product_name: String,
@@ -405,6 +413,7 @@ impl Model {
             p.format == "cadex/1" && p.units == "mm",
             "Expected cadex/1 format and mm units"
         );
+        crate::configurations::catalog(p)?;
         crate::mass::validate(p)?;
         for list in [
             p.parts.iter().chain(&p.assemblies).collect::<Vec<_>>(),
@@ -809,6 +818,22 @@ fn edit(p: &mut Project, cmd: &Value) -> Result<()> {
         );
     }
     match op {
+        "configuration.put" | "configuration.remove" => {
+            let name = cmd["name"]
+                .as_str()
+                .context("Expected configuration name")?;
+            validate_id(name)?;
+            if op == "configuration.put" {
+                p.configurations.insert(
+                    name.into(),
+                    serde_json::from_value(cmd["configuration"].clone())?,
+                );
+            } else {
+                p.configurations
+                    .remove(name)
+                    .with_context(|| format!("Unknown configuration {name}"))?;
+            }
+        }
         "material.put" | "material.remove" => {
             let key = cmd["name"].as_str().context("Expected material name")?;
             if op == "material.put" {

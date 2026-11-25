@@ -1,0 +1,4 @@
+[
+  {"op":"configuration.put","name":"W100","configuration":{"parameters":{"belt_width":100}}},
+  {"op":"configuration.put","name":"W150","configuration":{"extends":"W100","parameters":{"belt_width":150}}}
+]

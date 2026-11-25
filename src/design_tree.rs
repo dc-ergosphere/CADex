@@ -321,8 +321,10 @@ pub fn tree(p: &Project, model: &Model, selected: Option<&str>) -> Result<Value>
         }
         objects[name] = row;
     }
-    Ok(
-        json!({"format":"cadex-tree/1", "units":p.units, "roots":roots, "parameters":globals,
-              "parameter_definitions":p.parameters, "objects":objects, "drawing_number_used_by":citations}),
-    )
+    let mut report = json!({"format":"cadex-tree/1", "units":p.units, "roots":roots, "parameters":globals,
+              "parameter_definitions":p.parameters, "objects":objects, "drawing_number_used_by":citations});
+    if !p.configurations.is_empty() {
+        report["configurations"] = serde_json::to_value(&p.configurations)?;
+    }
+    Ok(report)
 }

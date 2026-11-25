@@ -11,6 +11,7 @@
     "format": "cadex/1",
     "units": "mm",
     "parameters": {"gauge":8,"allowance":0.25},
+    "configurations": {"standard":{}},
     "materials": {"aluminum":{"name":"Aluminium","density_kg_m3":2700}},
     "parts": [{"id":"plate","features":[
       {"id":"stock","op":"box","size":[30,20,"gauge"]},
@@ -27,6 +28,8 @@
     ]
   },
   "edits": {
+    "configuration.put": {"inputs":["name","configuration"],"example":{"name":"heavy","configuration":{"parameters":{"gauge":12}}}},
+    "configuration.remove": {"inputs":["name"],"example":{"name":"standard"}},
     "put": {"inputs":["kind","item"],"example":{"kind":"part","item":{"id":"pin","features":[{"id":"turned","op":"cylinder","diameter":4,"length":12}]}}},
     "remove": {"inputs":["kind","id"],"example":{"kind":"drawing","id":"plate_sheet"}},
     "material.put": {"inputs":["name","material"],"example":{"name":"steel","material":{"name":"Steel","density_kg_m3":7850}}},
