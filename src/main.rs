@@ -190,6 +190,19 @@ enum Command {
         first: String,
         second: String,
     },
+    /// Inspect cylinder axes. Each pick point uses its leaf's part-local XYZ coordinates in mm.
+    Axes {
+        project: PathBuf,
+        object: String,
+        first: String,
+        second: String,
+        #[arg(long, num_args = 3, allow_hyphen_values = true, required = true)]
+        first_point: Vec<f64>,
+        #[arg(long, num_args = 3, allow_hyphen_values = true, required = true)]
+        second_point: Vec<f64>,
+        #[arg(long, default_value_t = cadex::axes::DEFAULT_PICK_MM)]
+        pick_tolerance: f64,
+    },
     /// List assembly leaf quantities or the ordering identity of one purchased part.
     Bom { project: PathBuf, object: String },
     /// Compute actual overlapping volumes in an assembly.
@@ -556,6 +569,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | CutList { project, .. }
         | Surface { project, .. }
         | CheckReport { project, .. }
+        | Axes { project, .. }
         | Clearance { project, .. } => project,
         Inspect { project }
         | Apply { project, .. }
@@ -774,6 +788,29 @@ fn execute(cmd: Command) -> Result<Value> {
             second,
             ..
         } => cadex::inspection::clearance(&m, &assembly, &first, &second),
+        Axes {
+            object,
+            first,
+            second,
+            first_point,
+            second_point,
+            pick_tolerance,
+            ..
+        } => {
+            let first_point = first_point
+                .try_into()
+                .map_err(|_| anyhow::anyhow!("Expected three first-point coordinates"))?;
+            let second_point = second_point
+                .try_into()
+                .map_err(|_| anyhow::anyhow!("Expected three second-point coordinates"))?;
+            cadex::axes::inspect(
+                &m,
+                &object,
+                (&first, first_point),
+                (&second, second_point),
+                pick_tolerance,
+            )
+        }
         Bom { object, .. } => m.bom(&object),
         Interference { assembly, .. } => m.clashes(&assembly),
         Export {

@@ -41,3 +41,39 @@ Use `expected` with an optional nonnegative `tolerance` for a nominal dimension.
 ```
 
 `cadex check-report PROJECT ID` evaluates the named requirement and returns the actual measurement, resolved requirements and a `passed` or `failed` status. For `clearance_mm` it also gives the occurrence paths, closest points on the solids and intersection volume at the authored pose. Validation, edit previews and manufacturing packages enforce these requirements. Their failure envelopes include the evaluated record under `check`. For clearance over a slider's full travel, see `cadex guide assemblies`.
+
+## Inspecting installed cylindrical axes
+
+`cadex axes` measures the axes of two actual cylindrical faces on journals, bores or other components. Identify each leaf occurrence by its path from the selected object. Pick an XYZ point on each face in that part's **local millimetre coordinates**. For a single-part comparison, use the part ID for both occurrence arguments and pick two distinct cylindrical faces.
+
+```sh
+cadex axes conveyor.json conveyor mechanism/drive/shaft mechanism/drive/block_L --first-point 6 0 -9 --second-point 14 4 29
+```
+
+The example compares a Ø12 journal with the Ø28 housing counterbore that locates its bearing. Picks must fall within 0.001 mm of exactly one trimmed cylindrical face. Set the distance explicitly with `--pick-tolerance MM` or a check's `pick_tolerance_mm`. Place the witness inside the axial and circumferential boundaries of the desired face. For example, a witness beyond a counterbore's shoulder can lie on the extended mathematical cylinder while missing the machined face. Ambiguous picks report candidate faces and diameters. Face indices in the results describe the current revision. The saved selection uses the local point.
+
+The result reports each selected diameter, the snapped world-space surface point, a unit axis and a `station_world_mm`. A station is the projection of the selected surface point onto its own axis. The two scalar metrics describe different installation requirements.
+
+| Metric | Definition |
+| --- | --- |
+| `axis_angle_deg` | Acute angle between the supporting lines, from 0° to 90°. Opposite axis vectors give 0°. Use a maximum angle for roller parallelism. |
+| `axis_offset_mm` | Larger of the two perpendicular distances from each selected station to the other supporting line. Parallel lines give their centre spacing. For tilted or skew lines the value depends on the selected stations. |
+
+For coaxial journals and housings, check both angle and offset. For parallel rollers with a specified centre distance, check the angle and use `expected` plus `tolerance` for the offset. On skew axes the report includes both individual station offsets and the corresponding world-space points on the opposite axis. These values describe nominal CAD geometry. The limits for machining or assembly come from the design.
+
+```json
+[
+  {
+    "id":"left_housing_offset","ref":"conveyor","metric":"axis_offset_mm",
+    "first":"mechanism/drive/shaft","first_point":[6,0,-9],
+    "second":"mechanism/drive/block_L","second_point":[14,4,29],"maximum":0.02
+  },
+  {
+    "id":"roller_parallelism","ref":"conveyor","metric":"axis_angle_deg",
+    "first":"mechanism/drive/shaft","first_point":[6,0,{"expr":"roller_face+9"}],
+    "second":"mechanism/takeup/shaft","second_point":[6,0,{"expr":"roller_face+9"}],"maximum":0.05
+  }
+]
+```
+
+A witness coordinate expression reads the selected leaf part's parameters and the project parameters visible to that part. This lets an end journal's witness move with its shoulder after a width edit. The requirement limits and pick tolerance use the checked object's parameter scope. `check-report` includes the full axis measurement under `geometry`, including for a failed requirement.
