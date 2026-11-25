@@ -21,7 +21,11 @@ impl Shape {
             return Err("Expected a rigid right-handed transform".into());
         }
         let rotation = DQuat::from_mat3(&cadrum::DMat3::from_cols(x, y, z)).normalize();
-        let (axis, angle) = rotation.to_axis_angle();
+        // A sub-microradian rotation of a distant solid can move it by
+        // millimetres. Preserve it together with the matrix translation.
+        let vector = DVec3::new(rotation.x, rotation.y, rotation.z);
+        let sine = vector.length();
+        let axis_angle = (sine > 0.).then(|| (vector / sine, 2. * sine.atan2(rotation.w)));
         let translation = DVec3::new(m[3], m[7], m[11]);
         for coordinate in translation.to_array() {
             crate::parts::geometric_number(coordinate).map_err(|e| e.to_string())?;
@@ -31,7 +35,7 @@ impl Shape {
             .iter()
             .cloned()
             .map(|solid| {
-                let placed = if angle.abs() > 1e-12 {
+                let placed = if let Some((axis, angle)) = axis_angle {
                     solid.rotate(DVec3::ZERO, axis, angle)
                 } else {
                     solid

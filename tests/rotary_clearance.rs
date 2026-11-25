@@ -2,7 +2,7 @@ use cadex::{
     inspection,
     project::{Model, Project},
 };
-use glam::{DQuat, DVec3};
+use glam::{DMat4, DQuat, DVec3};
 use serde_json::{Value, json};
 
 fn fixture() -> Project {
@@ -118,4 +118,70 @@ fn validates_physical_dependencies_budget_and_existing_mate_limits() {
     let mut p = fixture();
     req(&mut p, [-721., 45.], 4);
     assert!(format!("{:#}", report(&p).unwrap_err()).contains("outside joint limits"));
+}
+
+#[test]
+fn tiny_sectors_of_distant_stations_match_freshly_rebuilt_poses() {
+    for x in [1_000_031., -999_969.] {
+        let mut p = fixture();
+        let root = p
+            .assemblies
+            .iter_mut()
+            .find(|a| a["id"] == "index_fixture")
+            .unwrap();
+        root["instances"][0]["translation"][0] = json!(x);
+        for offset in [0.0000008, -0.0000008] {
+            let angle = 7.5 + offset;
+            let c = req(&mut p, [angle, angle + 1e-12], 2);
+            c["minimum_mm"] = json!(15.8);
+            let r = report(&p).unwrap();
+            assert_eq!(r["status"], "failed");
+            let mut posed = p.clone();
+            let station = posed
+                .assemblies
+                .iter_mut()
+                .find(|a| a["id"] == "index_station")
+                .unwrap();
+            station["parameters"]["angle_deg"] = json!(angle);
+            let native = inspection::clearance(
+                &Model::build(&posed).unwrap(),
+                "index_fixture",
+                "left/arm/blade",
+                "left/post",
+            )
+            .unwrap();
+            let expected = 24. * angle.to_radians().cos() - 8.;
+            near(n(&native["distance_mm"]), expected, 1e-7);
+            for s in r["samples"].as_array().unwrap() {
+                near(n(&s["distance_mm"]), n(&native["distance_mm"]), 1e-7);
+            }
+        }
+    }
+}
+
+#[test]
+fn rigid_placements_preserve_small_signed_and_half_turn_rotations() {
+    let center = DVec3::new(1e6, -2e6, 3e6);
+    let delta = DVec3::new(2., 3., 4.);
+    let shape = cadex::kernel::Shape(vec![cadrum::Solid::cube(
+        cadrum::DVec3::from_array((center - delta).to_array()),
+        cadrum::DVec3::from_array((center + delta).to_array()),
+    )]);
+    let axis = DVec3::new(1., 2., -3.).normalize();
+    for angle in [
+        0.,
+        1.4e-8,
+        -1.4e-8,
+        8e-13,
+        -8e-13,
+        std::f64::consts::PI - 1e-8,
+        std::f64::consts::PI,
+        std::f64::consts::PI + 1e-8,
+    ] {
+        let m =
+            DMat4::from_translation(DVec3::new(3., -8., 19.)) * DMat4::from_axis_angle(axis, angle);
+        let placed = shape.transformed(m.transpose().to_cols_array()).unwrap();
+        let actual = DVec3::from_array(placed.0[0].center().to_array());
+        near(actual.distance(m.transform_point3(center)), 0., 3e-8);
+    }
 }
