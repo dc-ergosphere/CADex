@@ -16,6 +16,7 @@ use std::{
 use tempfile::{Builder, NamedTempFile};
 mod bundled;
 mod family_cli;
+mod motion_export_cli;
 
 #[derive(Parser)]
 #[command(
@@ -382,6 +383,15 @@ enum Command {
         project: PathBuf,
         id: String,
         output: PathBuf,
+    },
+    /// Export a mechanism and its geometry for a native motion interoperability test.
+    ExportMotion {
+        project: PathBuf,
+        assembly: String,
+        /// New directory for the STEP and any required companion files.
+        directory: PathBuf,
+        #[arg(long, value_enum)]
+        target: motion_export_cli::Target,
     },
     /// Write an ordered vector PDF book from the project's factory drawings.
     DrawingBook {
@@ -948,6 +958,7 @@ fn execute(cmd: Command) -> Result<Value> {
         | Bom { project, .. }
         | Interference { project, .. }
         | Export { project, .. }
+        | ExportMotion { project, .. }
         | DrawingBook { project, .. }
         | Package { project, .. } => project,
     };
@@ -1394,6 +1405,12 @@ fn execute(cmd: Command) -> Result<Value> {
             file.persist(&output)?;
             Ok(json!({"output":output,"id":id,"revision":rev}))
         }
+        ExportMotion {
+            assembly,
+            directory,
+            target,
+            ..
+        } => motion_export_cli::write(&p, &m, &assembly, &directory, target, &rev),
         DrawingBook {
             project,
             output,

@@ -1,9 +1,11 @@
-//! Assemble kernel-generated AP214 part representations into a product tree.
+//! Assemble kernel-generated part representations into a STEP product tree.
 //! B-rep geometry remains verbatim apart from renumbering STEP entity references.
+mod kinematics;
 mod verification;
 use crate::{assemblies::Occurrence, project::Model};
 use anyhow::{Context, Result, ensure};
 use cadrum::Solid;
+pub use kinematics::write_ap242_motion;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write as _,
@@ -43,6 +45,9 @@ struct Product {
 struct File {
     header: String,
     records: Vec<String>,
+    ap242: bool,
+    // A local usage is keyed by its parent product definition and occurrence name.
+    usages: BTreeMap<(usize, String), usize>,
 }
 
 /// Scan only outside STEP string literals. Two apostrophes encode an apostrophe.
@@ -88,7 +93,9 @@ impl File {
         let (header, data) = text
             .split_once("DATA;")
             .context("STEP writer omitted DATA section")?;
-        if self.header.is_empty() {
+        if self.header.is_empty() && self.ap242 {
+            self.header = kinematics::HEADER.to_string();
+        } else if self.header.is_empty() {
             self.header = header.to_owned();
         }
         let (data, _) = data
@@ -137,6 +144,15 @@ impl File {
                     "PRODUCT({0},{0},'',(#{c}))",
                     quote(model.product_name(name)?)
                 );
+            }
+            if self.ap242 && typ == "APPLICATION_PROTOCOL_DEFINITION" {
+                let context = refs.first().context("Missing application context")?;
+                rewritten = format!(
+                    "APPLICATION_PROTOCOL_DEFINITION('international standard','ap242_managed_model_based_3d_engineering_mim_lf',2020,#{context})"
+                );
+            }
+            if self.ap242 && typ == "APPLICATION_CONTEXT" {
+                rewritten = "APPLICATION_CONTEXT('managed model based 3d engineering')".into();
             }
             let global = self.add(rewritten);
             if matches!(
@@ -201,13 +217,22 @@ impl File {
             .iter()
             .map(|c| self.axis(c.transform))
             .collect::<Vec<_>>();
-        let mut positions = format!("#{}", common.origin);
+        // A transformed relation requires two distinct representation contexts.
+        let (context, origin) = if self.ap242 {
+            (
+                self.add(self.records[common.context - 1].clone()),
+                self.axis(glam::DMat4::IDENTITY.to_cols_array()),
+            )
+        } else {
+            (common.context, common.origin)
+        };
+        let mut positions = format!("#{origin}");
         for axis in &axes {
             write!(positions, ",#{axis}").unwrap();
         }
         let representation = self.add(format!(
             "SHAPE_REPRESENTATION('',({positions}),#{})",
-            common.context
+            context
         ));
         self.add(format!(
             "SHAPE_DEFINITION_REPRESENTATION(#{shape},#{representation})"
@@ -223,6 +248,10 @@ impl File {
                 quote(&instance.path),
                 child.definition
             ));
+            if self.ap242 {
+                self.usages
+                    .insert((definition, instance.path.clone()), usage);
+            }
             let placement = self.add(format!("PRODUCT_DEFINITION_SHAPE('Placement','',#{usage})"));
             let transform = self.add(format!(
                 "ITEM_DEFINED_TRANSFORMATION('','',#{},#{axis})",
@@ -236,6 +265,8 @@ impl File {
         Product {
             definition,
             representation,
+            origin,
+            context,
             ..common
         }
     }
@@ -243,7 +274,16 @@ impl File {
 
 /// Emit each referenced definition once. Positioned instances retain their names
 /// and local rigid placements, including through nested subassemblies.
-pub fn write(model: &Model, root: &str, mut out: impl Write) -> Result<()> {
+pub fn write(model: &Model, root: &str, out: impl Write) -> Result<()> {
+    let (file, _) = product_tree(model, root, false)?;
+    file.emit(out)
+}
+
+fn product_tree(
+    model: &Model,
+    root: &str,
+    ap242: bool,
+) -> Result<(File, BTreeMap<String, Product>)> {
     let mut todo = vec![root.to_owned()];
     let mut needed = BTreeSet::new();
     while let Some(name) = todo.pop() {
@@ -251,7 +291,10 @@ pub fn write(model: &Model, root: &str, mut out: impl Write) -> Result<()> {
             todo.extend(model.children(&name)?.iter().map(|c| c.reference.clone()));
         }
     }
-    let mut file = File::default();
+    let mut file = File {
+        ap242,
+        ..Default::default()
+    };
     let mut defs = BTreeMap::new();
     while !needed.is_empty() {
         let count = needed.len();
@@ -270,12 +313,18 @@ pub fn write(model: &Model, root: &str, mut out: impl Write) -> Result<()> {
         }
         ensure!(needed.len() < count, "Cyclic STEP product definitions");
     }
-    let mut out = std::io::BufWriter::new(&mut out);
-    writeln!(out, "{}DATA;", file.header)?;
-    for (i, record) in file.records.iter().enumerate() {
-        writeln!(out, "#{} = {record};", i + 1)?;
+    Ok((file, defs))
+}
+
+impl File {
+    fn emit(&self, out: impl Write) -> Result<()> {
+        let mut out = std::io::BufWriter::new(out);
+        writeln!(out, "{}DATA;", self.header)?;
+        for (i, record) in self.records.iter().enumerate() {
+            writeln!(out, "#{} = {record};", i + 1)?;
+        }
+        writeln!(out, "ENDSEC;\nEND-ISO-10303-21;")?;
+        out.flush()?;
+        Ok(())
     }
-    writeln!(out, "ENDSEC;\nEND-ISO-10303-21;")?;
-    out.flush()?;
-    Ok(())
 }

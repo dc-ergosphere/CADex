@@ -1,0 +1,453 @@
+﻿' CADex / Inventor 2024 external iLogic rule
+' Open geometry.step with Convert Model, Assembly, and save all imported files.
+' Run this external rule on the saved top-level assembly. NativeMotion.iam is
+' created beside it in a new directory and references the imported native parts.
+Option Explicit On
+Option Strict On
+Option Infer On
+Imports System.Collections.Generic
+Imports System.Globalization
+Imports System.IO
+Imports System.Security.Cryptography
+
+Class ThisRule
+    Private Class RigidLink
+        Public Label As String
+        Public Doc As AssemblyDocument
+        Public Occ As ComponentOccurrence
+    End Class
+    Private Class LeafInfo
+        Public Link As Integer
+        Public Path As String
+        Public Product As String
+        Public Volume As Double
+        Public Center As Double()
+        Public Native As ComponentOccurrence
+        Public Installed As Matrix
+    End Class
+    Private Class JointInfo
+        Public Label As String
+        Public Slider As Boolean
+        Public Parent As Integer
+        Public Child As Integer
+        Public ParentFrame As Double()
+        Public ChildFrame As Double()
+        Public Home As Double
+        Public Low As Double
+        Public High As Double
+        Public MotionAxis As WorkAxisProxy
+        Public Travel As FlushConstraint
+        Public StationParent As WorkPlaneProxy
+        Public StationChild As WorkPlaneProxy
+        Public Spin As AssemblyJoint
+    End Class
+    Private Class DriveInfo
+        Public Slider As Integer
+        Public Rotor As Integer
+        Public Lead As Double
+        Public Probe As Double
+        Public FullTravel As Double
+        Public Expected As New List(Of Double())
+    End Class
+
+    Private links As New List(Of RigidLink)
+    Private leaves As New List(Of LeafInfo)
+    Private plan As New List(Of JointInfo)
+    Private drives As New List(Of DriveInfo)
+    Private lastDrive As DriveInfo
+    Private stepHash As String
+    Private native As AssemblyDocument
+    Private tg As TransientGeometry
+    Private asmTemplate As String
+    Private runDir As String
+    Private phase As String
+    Private log As New System.Text.StringBuilder
+
+    Sub Main()
+        Dim imported = TryCast(ThisApplication.ActiveDocument, AssemblyDocument)
+        If imported Is Nothing OrElse Not File.Exists(imported.FullFileName) Then
+            Throw New InvalidOperationException("Open geometry.step with Convert Model / Assembly, then save the top-level IAM and its components before running this rule.")
+        End If
+        tg = ThisApplication.TransientGeometry
+        asmTemplate = ThisApplication.FileManager.GetTemplateFile(DocumentTypeEnum.kAssemblyDocumentObject)
+        LoadPlan()
+        Dim folder = System.IO.Path.GetDirectoryName(imported.FullFileName)
+        phase = "Verify the selected STEP"
+        Try
+            VerifySource(folder)
+            phase = "Identify placed part definitions"
+            MatchImport(imported)
+            runDir = System.IO.Path.Combine(folder, "CADex-motion-" & Guid.NewGuid().ToString("N").Substring(0, 10))
+            Directory.CreateDirectory(runDir)
+            log.AppendLine("STEP SHA-256 " & stepHash)
+            phase = "Build native rigid links"
+            native = NewAssembly(True)
+            For i As Integer = 0 To links.Count - 1
+                Dim link = links(i)
+                link.Doc = NewAssembly(False)
+                For Each leaf In leaves
+                    If leaf.Link <> i Then Continue For
+                    Dim original As ComponentOccurrence = leaf.Native
+                    Dim placed = link.Doc.ComponentDefinition.Occurrences.Add(CType(original.Definition.Document, PartDocument).FullFileName, leaf.Installed)
+                    placed.Grounded = False
+                    placed.Transformation = leaf.Installed
+                    placed.Name = "Part " & leaves.IndexOf(leaf) & " " & SafeName(leaf.Path)
+                    placed.Grounded = True
+                    If Not SamePlacement(placed.Transformation, leaf.Installed) Then Throw New InvalidOperationException("Source placement shifted inside link for " & leaf.Path)
+                Next
+                link.Doc.SaveAs(System.IO.Path.Combine(runDir, "Link-" & i.ToString("D3") & ".iam"), False)
+                link.Occ = native.ComponentDefinition.Occurrences.Add(link.Doc.FullFileName, tg.CreateMatrix())
+                link.Occ.Name = "L" & i.ToString("D3") & " " & SafeName(link.Label)
+                link.Occ.Grounded = (i = 0)
+            Next
+            For i As Integer = 0 To plan.Count - 1
+                Dim j = plan(i)
+                phase = "Create " & j.Label
+                If j.Slider Then
+                    MakeSlider(j, i)
+                Else
+                    MakeRotor(j, i)
+                End If
+            Next
+            For Each drive In drives
+                Dim r = plan(drive.Rotor)
+                Dim s = plan(drive.Slider)
+                phase = "Couple " & r.Label & " to " & s.Label
+                Dim coupling = native.ComponentDefinition.Constraints.AddRotateTranslateConstraint(r.MotionAxis, s.MotionAxis, Math.Abs(drive.Lead) / 10.0, drive.Lead > 0.0)
+                coupling.Name = "Screw lead " & SafeName(r.Label)
+                log.AppendLine(coupling.Name & " signed mm/revolution " & Number(drive.Lead))
+            Next
+            phase = "Verify issued placement"
+            UpdateAndCheck()
+            If Not MatchesPose(Nothing) Then Throw New InvalidOperationException("Solving changed the incoming link placements.")
+            native.Activate()
+            For Each drive In drives
+                phase = "Prove signed partial-turn motion for " & plan(drive.Rotor).Label
+                TestDrive(drive)
+            Next
+            For Each link In links
+                link.Doc.Save()
+            Next
+            native.SaveAs(System.IO.Path.Combine(runDir, "NativeMotion.iam"), False)
+            native.Activate()
+            ThisApplication.ActiveView.Fit()
+            log.AppendLine("Built, solved, tested and restored the issued pose.")
+            File.WriteAllText(System.IO.Path.Combine(runDir, "Build-result.txt"), log.ToString())
+            System.Windows.Forms.MessageBox.Show("Open Relationships. Right-click a Spindle relationship and choose Drive. Its preset advances the corresponding carriage. See Build-result.txt for signs and starting positions." & vbCrLf & native.FullFileName, "CADex motion comparison")
+        Catch ex As Exception
+            Dim message = phase & ": " & ex.Message
+            If runDir IsNot Nothing Then
+                log.AppendLine("FAILED " & message)
+                File.WriteAllText(System.IO.Path.Combine(runDir, "Build-result.txt"), log.ToString())
+            End If
+            If native IsNot Nothing Then native.Close(True)
+            For Each link In links
+                If link.Doc IsNot Nothing Then
+                    Try
+                        link.Doc.Close(True)
+                    Catch
+                        ' Root close can release an invisible referenced document.
+                    End Try
+                End If
+            Next
+            imported.Activate()
+            Throw New InvalidOperationException(message & System.Environment.NewLine & runDir, ex)
+        End Try
+    End Sub
+
+    Private Sub LoadPlan()
+' GENERATED_PLAN
+    End Sub
+
+    Private Function DecodeLabel(encoded As String) As String
+        Return System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(encoded))
+    End Function
+    Private Function SafeName(value As String) As String
+        If value = "/" Then Return "Ground"
+        Return value.Replace("/", " - ").Replace(":", "_")
+    End Function
+    Private Function Number(value As Double) As String
+        Return value.ToString("G15", CultureInfo.CurrentCulture)
+    End Function
+    Private Sub AddLink(label As String)
+        links.Add(New RigidLink With {.Label = label})
+    End Sub
+    Private Sub AddLeaf(link As Integer, path As String, product As String, volume As Double, center As Double())
+        leaves.Add(New LeafInfo With {.Link=link, .Path=path, .Product=product, .Volume=volume, .Center=center})
+    End Sub
+    Private Sub AddJoint(label As String, slider As Boolean, parent As Integer, child As Integer, pf As Double(), cf As Double(), home As Double, low As Double, high As Double)
+        plan.Add(New JointInfo With {.Label=label, .Slider=slider, .Parent=parent, .Child=child, .ParentFrame=pf, .ChildFrame=cf, .Home=home, .Low=low, .High=high})
+    End Sub
+    Private Sub AddDrive(slider As Integer, rotor As Integer, lead As Double, probe As Double, full As Double)
+        lastDrive = New DriveInfo With {.Slider=slider, .Rotor=rotor, .Lead=lead, .Probe=probe, .FullTravel=full}
+        drives.Add(lastDrive)
+    End Sub
+
+    Private Sub VerifySource(folder As String)
+        Dim fileName = System.IO.Path.Combine(folder, "geometry.step")
+        If Not File.Exists(fileName) Then
+            Using dlg As New System.Windows.Forms.OpenFileDialog()
+                dlg.Title = "Locate the B geometry.step paired with this rule"
+                dlg.InitialDirectory = folder
+                dlg.Filter = "STEP files|*.step;*.stp"
+                If dlg.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Throw New InvalidOperationException("STEP selection cancelled.")
+                fileName = dlg.FileName
+            End Using
+        End If
+        Using hash = SHA256.Create()
+            Using stream = File.OpenRead(fileName)
+                Dim digest = BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "")
+                If digest <> stepHash Then Throw New InvalidOperationException("STEP checksum differs from the paired B file.")
+            End Using
+        End Using
+    End Sub
+
+    Private Sub MatchImport(imported As AssemblyDocument)
+        MatchChildren(imported.ComponentDefinition, tg.CreateMatrix())
+        For Each expected In leaves
+            If expected.Native Is Nothing Then Throw New InvalidOperationException("Missing imported part at " & expected.Path)
+        Next
+    End Sub
+    Private Sub MatchChildren(assembly As AssemblyComponentDefinition, parentPose As Matrix)
+        ' Traverse definitions, whose occurrences have parent-local matrices.
+        ' Repeated installations of a subassembly acquire distinct world poses.
+        For Each occ As ComponentOccurrence In assembly.Occurrences
+            If occ.Suppressed Then Throw New InvalidOperationException("Suppressed occurrence in the source assembly: " & occ.Name)
+            Dim installed = Compose(parentPose, occ.Transformation)
+            Dim nested = TryCast(occ.Definition, AssemblyComponentDefinition)
+            If nested IsNot Nothing Then
+                MatchChildren(nested, installed)
+                Continue For
+            End If
+            Dim p = TryCast(occ.Definition, PartComponentDefinition)
+            If p Is Nothing OrElse Not File.Exists(CType(p.Document, PartDocument).FullFileName) Then Throw New InvalidOperationException("Save every imported part as an IPT before running the rule.")
+            Dim props = p.MassProperties
+            props.CacheResultsOnCompute = False
+            props.Accuracy = MassPropertiesAccuracyEnum.k_High
+            Dim vol As Double = props.Volume * 1000.0
+            Dim center = props.CenterOfMass
+            center.TransformBy(installed)
+            Dim matches As New List(Of LeafInfo)
+            For Each expected In leaves
+                If Math.Abs(vol - expected.Volume) > Math.Max(0.05, 0.002 * expected.Volume) Then Continue For
+                Dim dist = center.DistanceTo(tg.CreatePoint(expected.Center(0)/10.0, expected.Center(1)/10.0, expected.Center(2)/10.0))
+                If dist < 0.01 Then matches.Add(expected)
+            Next
+            If matches.Count <> 1 Then Throw New InvalidOperationException("Cannot map " & occ.Name & " uniquely using geometry at the supplied pose. Candidates " & matches.Count & ", volume " & Number(vol) & " mm^3.")
+            Dim leaf = matches(0)
+            If leaf.Native IsNot Nothing Then Throw New InvalidOperationException("Repeated match for " & leaf.Path)
+            leaf.Native = occ
+            leaf.Installed = installed
+        Next
+    End Sub
+    Private Function Compose(parentPose As Matrix, local As Matrix) As Matrix
+        Dim combined = tg.CreateMatrix()
+        For row As Integer = 1 To 3
+            For col As Integer = 1 To 4
+                Dim value As Double = 0.0
+                For k As Integer = 1 To 4
+                    value += parentPose.Cell(row,k)*local.Cell(k,col)
+                Next
+                combined.Cell(row,col) = value
+            Next
+        Next
+        Return combined
+    End Function
+
+    Private Function NewAssembly(visible As Boolean) As AssemblyDocument
+        Return CType(ThisApplication.Documents.Add(DocumentTypeEnum.kAssemblyDocumentObject, asmTemplate, visible), AssemblyDocument)
+    End Function
+    Private Function SamePlacement(a As Matrix, b As Matrix) As Boolean
+        For row As Integer = 1 To 3
+            For col As Integer = 1 To 4
+                If Math.Abs(a.Cell(row,col)-b.Cell(row,col)) > 0.00001 Then Return False
+            Next
+        Next
+        Return True
+    End Function
+    Private Function Direction(frame As Double(), column As Integer) As UnitVector
+        Return tg.CreateUnitVector(frame(column), frame(4+column), frame(8+column))
+    End Function
+    Private Function Origin(frame As Double()) As Inventor.Point
+        Return tg.CreatePoint(frame(3)/10.0, frame(7)/10.0, frame(11)/10.0)
+    End Function
+    Private Function WorkPlaneOn(link As RigidLink, frame As Double(), normal As Integer) As WorkPlane
+        Dim plane = link.Doc.ComponentDefinition.WorkPlanes.AddFixed(Origin(frame), Direction(frame,(normal+1) Mod 3), Direction(frame,(normal+2) Mod 3))
+        plane.Visible = False
+        Return plane
+    End Function
+    Private Function Proxy(link As RigidLink, entity As Object) As Object
+        Dim projected As Object = Nothing
+        link.Occ.CreateGeometryProxy(entity, projected)
+        Return projected
+    End Function
+    Private Function PlaneProxy(link As RigidLink, f As Double(), normal As Integer) As WorkPlaneProxy
+        Return CType(Proxy(link, WorkPlaneOn(link, f, normal)), WorkPlaneProxy)
+    End Function
+    Private Function AxisProxy(link As RigidLink, f As Double(), col As Integer) As WorkAxisProxy
+        Dim axis = link.Doc.ComponentDefinition.WorkAxes.AddFixed(Origin(f), Direction(f,col))
+        axis.Visible = False
+        Return CType(Proxy(link, axis), WorkAxisProxy)
+    End Function
+    Private Function CircleIntent(link As RigidLink, f As Double()) As GeometryIntent
+        Dim sk = link.Doc.ComponentDefinition.Sketches.Add(WorkPlaneOn(link, f, 2))
+        Dim circle = sk.SketchCircles.AddByCenterRadius(sk.ModelToSketchSpace(Origin(f)), 0.1)
+        circle.Construction = True
+        sk.Visible = False
+        Return native.ComponentDefinition.CreateGeometryIntent(Proxy(link, circle), PointIntentEnum.kCenterPointIntent)
+    End Function
+    Private Sub UpdateAndCheck()
+        If Not native.Update2(False) Then Throw New InvalidOperationException("Inventor reported a solve failure.")
+    End Sub
+
+    Private Sub MakeRotor(j As JointInfo, index As Integer)
+        Dim parentLink = links(j.Parent)
+        Dim childLink = links(j.Child)
+        ' Both link files use issued world coordinates. Datum zero for the
+        ' spindle dial is the issued angular phase, including a partial turn.
+        Dim f = j.ChildFrame
+        Dim moving = CircleIntent(childLink, f)
+        Dim fixedIntent = CircleIntent(parentLink, f)
+        Dim align1 = AxisProxy(childLink, f, 0)
+        Dim align2 = AxisProxy(parentLink, f, 0)
+        j.MotionAxis = AxisProxy(childLink, f, 2)
+        Dim joints = native.ComponentDefinition.Joints
+        Dim reason As String = ""
+        For Each flipOrigin As Boolean In New Boolean() {True, False}
+            For Each flipAlign As Boolean In New Boolean() {False, True}
+                Dim candidate As AssemblyJoint = Nothing
+                Try
+                    Dim def = joints.CreateAssemblyJointDefinition(AssemblyJointTypeEnum.kRotationalJointType, moving, fixedIntent)
+                    def.AlignmentOne = align1
+                    def.AlignmentTwo = align2
+                    def.FlipOriginDirection = flipOrigin
+                    def.FlipAlignmentDirection = flipAlign
+                    def.AngularPosition = 0.0
+                    candidate = joints.Add(def)
+                    candidate.Name = "Spindle " & index & " " & SafeName(j.Label)
+                    candidate.Visible = False
+                    UpdateAndCheck()
+                    If MatchesPose(Nothing) Then
+                        j.Spin = candidate
+                        Return
+                    End If
+                    reason = "Joint changed the issued placement"
+                Catch ex As Exception
+                    reason = ex.Message
+                End Try
+                If candidate IsNot Nothing Then candidate.Delete()
+                childLink.Occ.Transformation = tg.CreateMatrix()
+            Next
+        Next
+        Throw New InvalidOperationException("Could not orient native rotor " & j.Label & ". " & reason)
+    End Sub
+
+    Private Sub MakeSlider(j As JointInfo, index As Integer)
+        Dim parentLink = links(j.Parent)
+        Dim childLink = links(j.Child)
+        Dim mates = native.ComponentDefinition.Constraints
+        For axis As Integer = 0 To 1
+            Dim guide = mates.AddFlushConstraint(PlaneProxy(parentLink,j.ParentFrame,axis), PlaneProxy(childLink,j.ChildFrame,axis), 0.0)
+            guide.Name = "Guide " & index & "." & axis & " " & SafeName(j.Label)
+        Next
+        Dim p = PlaneProxy(parentLink,j.ParentFrame,2)
+        Dim c = PlaneProxy(childLink,j.ChildFrame,2)
+        j.StationParent = p
+        j.StationChild = c
+        j.MotionAxis = AxisProxy(childLink,j.ChildFrame,2)
+        ' Measure a small displacement to resolve the host's offset sign.
+        Dim hint = If(j.Home < j.High, 0.01, -0.01)
+        Dim sample = j.Home + hint
+        Dim offset = mates.AddFlushConstraint(p, c, sample/10.0)
+        UpdateAndCheck()
+        If Math.Abs(Station(p,c) - sample) > 0.001 Then
+            offset.Delete()
+            offset = mates.AddFlushConstraint(c, p, sample/10.0)
+            UpdateAndCheck()
+            If Math.Abs(Station(p,c) - sample) > 0.001 Then Throw New InvalidOperationException("Could not establish signed travel for " & j.Label)
+        End If
+        offset.Offset.Value = j.Home/10.0
+        offset.Name = "Travel " & index & " " & SafeName(j.Label)
+        UpdateAndCheck()
+        Dim limits = offset.ConstraintLimits
+        limits.MaximumEnabled = True
+        limits.Maximum.Value = j.High/10.0
+        limits.MinimumEnabled = True
+        limits.Minimum.Value = j.Low/10.0
+        limits.RestingPositionEnabled = False
+        j.Travel = offset
+    End Sub
+    Private Function Station(p As WorkPlaneProxy, c As WorkPlaneProxy) As Double
+        Dim delta = p.Plane.RootPoint.VectorTo(c.Plane.RootPoint)
+        Return 10.0 * delta.DotProduct(p.Plane.Normal.AsVector())
+    End Function
+
+    Private Function MatchesPose(expected As List(Of Double())) As Boolean
+        For i As Integer = 0 To links.Count - 1
+            Dim m = links(i).Occ.Transformation
+            For row As Integer = 1 To 3
+                For col As Integer = 1 To 4
+                    Dim target As Double = If(row = col, 1.0, 0.0)
+                    If expected IsNot Nothing Then target = expected(i)((row-1)*4+col-1)
+                    Dim got = m.Cell(row,col)
+                    If col = 4 Then got *= 10.0
+                    If Math.Abs(got - target) > If(col = 4, 0.02, 0.0002) Then Return False
+                Next
+            Next
+        Next
+        Return True
+    End Function
+    Private Sub TestDrive(d As DriveInfo)
+        Dim r = plan(d.Rotor)
+        Dim s = plan(d.Slider)
+        Dim setting = r.Spin.DriveSettings
+        Dim checkAngle = 360.0 * d.Probe / d.Lead
+        Dim wentCorrectly As Boolean = False
+        Dim sign As Double = 1.0
+        For Each trial As Double In New Double() {1.0, -1.0}
+            setting.StartValue = "0 deg"
+            setting.EndValue = Number(trial * checkAngle) & " deg"
+            setting.GoToStart()
+            Try
+                setting.GoToEnd()
+                UpdateAndCheck()
+                wentCorrectly = MatchesPose(d.Expected)
+            Catch ex As Exception
+                wentCorrectly = False
+                log.AppendLine("Drive sense trial " & Number(trial) & ": " & ex.Message)
+            End Try
+            setting.GoToStart()
+            UpdateAndCheck()
+            If Not MatchesPose(Nothing) Then Throw New InvalidOperationException("Return stroke missed the original pose for " & r.Label)
+            If wentCorrectly Then
+                sign = trial
+                Exit For
+            End If
+        Next
+        If Not wentCorrectly Then Throw New InvalidOperationException("Partial-turn measurement disagrees with CADex for " & r.Label & ".")
+        Dim degrees = sign * 360.0 * d.FullTravel / d.Lead
+        setting.StartValue = "0 deg"
+        setting.EndValue = Number(degrees) & " deg"
+        setting.SetIncrement(IncrementTypeEnum.kNumberOfStepsIncrement, "36")
+        ' A full revolution returns the rotor to the same orientation. Walk
+        ' the angle in steps so that the solver sees the intervening turns.
+        setting.GoToStart()
+        For increment As Integer = 1 To 36
+            setting.StepForward()
+        Next
+        UpdateAndCheck()
+        Dim finalStation = Station(s.StationParent, s.StationChild)
+        If Math.Abs(finalStation-(s.Home+d.FullTravel)) > 0.02 Then Throw New InvalidOperationException("Spindle drive ended at " & Number(finalStation) & " mm; expected " & Number(s.Home+d.FullTravel) & " mm.")
+        For increment As Integer = 1 To 36
+            setting.StepReverse()
+        Next
+        UpdateAndCheck()
+        If Not MatchesPose(Nothing) Then Throw New InvalidOperationException("Full return stroke missed the supplied pose for " & r.Label)
+        s.Travel.DriveSettings.StartValue = Number(s.Home) & " mm"
+        s.Travel.DriveSettings.EndValue = Number(s.Home+d.FullTravel) & " mm"
+        s.Travel.DriveSettings.SetIncrement(IncrementTypeEnum.kNumberOfStepsIncrement, "36")
+        log.AppendLine("Verified " & r.Spin.Name & ": " & Number(sign*checkAngle) & " dial deg moves " & s.Travel.Name & " by " & Number(d.Probe) & " mm. Driving " & Number(degrees) & " deg in 36 increments reached " & Number(finalStation) & " mm. Restored " & Number(s.Home) & " mm. Stops " & Number(s.Low) & " to " & Number(s.High) & " mm.")
+    End Sub
+End Class
+
+

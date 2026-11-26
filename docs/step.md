@@ -1,5 +1,20 @@
 # STEP exchange
 
+## Exchange a moving assembly
+
+`export-motion` resolves fixed part groups, installed slider and revolute datums, absolute positions and reachable ranges from the CADex project. It recognises a slider and rotary follower that share a bounded parameter and derives their signed travel per revolution. Each target writes a new directory and checks the STEP solids against the source assembly at its exported pose.
+
+```sh
+cadex export-motion examples/xy-stage-threaded.json xy_stage A-standard --target ap242
+cadex export-motion examples/xy-stage-threaded.json xy_stage B-inventor --target inventor
+```
+
+**AP242.** Open `A-standard/mechanism.step` directly. This is a single ISO 10303-21 file using the AP242 Edition 2 MIM schema. It carries the assembly B-reps, installed product occurrences, a kinematic topology, link frames, fixed connections, bounded motion and the initial mechanism state. Coaxial screw rotation and translation are coupled with a screw pair. The receiving application determines which of these entities it exposes to its solver and assembly browser. This profile exercises the Part 21 representation. AP242 Domain Model XML is a separate exchange route. [Published EXPRESS schemas](https://www.mbx-if.org/home/mbx/resources/express-schemas/) · [ISO kinematic pair definitions](https://ap238.org/SMRL_v8_final/data/resource_docs/kinematics/sys/6_schema.htm)
+
+**Inventor.** Extract the complete B directory. Open `geometry.step` using Convert Model as an assembly and save the converted assembly and its component files. With that top-level assembly active, run `Build mechanism.iLogicVb` as an external iLogic rule. Keep the STEP available for its SHA-256 check. The rule uses the converted part files to construct a separate `NativeMotion.iam`. It builds rigid component groups, travel constraints and coupled spindle joints, and measures a partial-turn displacement before saving the result. Keep the imported parts and the generated subassemblies together when moving the native assembly. The native build log records the tested direction and travel preset. This route targets a screw-driven axis with bounded linear travel. [Inventor rotation–translation constraints](https://help.autodesk.com/cloudhelp/2024/ENU/Inventor-API/files/AssemblyConstraints_AddRotateTranslateConstraint.htm)
+
+Ordinary `export PROJECT ASSEMBLY file.step` and manufacturing packages continue to issue the positioned geometry exchange. Use the motion command on the authored CADex mechanism. A source STEP containing only solids and placements supplies insufficient information to reconstruct a drive.
+
 ## Diagnose and repair trim errors
 
 `diagnose-step` reads the incoming STEP and reports strict native B-rep validity, indexed topology failures and measured edge-to-face-trim discrepancies for each translated solid. Read `result.valid` to distinguish a completed diagnosis from a valid shape. Each index refers to the original solid's one-based OCCT topology traversal. STEP entity labels use a separate numbering scheme.

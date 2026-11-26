@@ -12,35 +12,39 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Serialize)]
 pub(crate) struct Report {
-    controls: Vec<Control>,
-    joints: Vec<Joint>,
+    pub(crate) controls: Vec<Control>,
+    pub(crate) joints: Vec<Joint>,
     rest: BTreeMap<String, [f64; 16]>,
 }
 
 #[derive(Serialize)]
-struct Control {
-    id: String,
+pub(crate) struct Control {
+    pub(crate) id: String,
     label: String,
     unit: &'static str,
-    value: f64,
-    min: f64,
-    max: f64,
+    pub(crate) value: f64,
+    pub(crate) min: f64,
+    pub(crate) max: f64,
 }
 
 #[derive(Serialize)]
-struct Term {
-    control: String,
-    scale: f64,
+pub(crate) struct Term {
+    pub(crate) control: String,
+    pub(crate) scale: f64,
 }
 
 #[derive(Serialize)]
-struct Joint {
-    path: String,
+pub(crate) struct Joint {
+    pub(crate) path: String,
     kind: &'static str,
     axis: [f64; 3],
     origin: [f64; 3],
-    leaves: Vec<String>,
-    terms: Vec<Term>,
+    pub(crate) leaves: Vec<String>,
+    pub(crate) terms: Vec<Term>,
+    #[serde(skip)]
+    pub(crate) home: f64,
+    #[serde(skip)]
+    pub(crate) limits: Option<[f64; 2]>,
 }
 
 fn expression(v: &Value) -> &Value {
@@ -275,6 +279,8 @@ pub(crate) fn report(project: &Project, model: &Model, root: &str) -> Result<Opt
             .collect();
         joints.push(Joint {
             path,
+            home: current,
+            limits,
             kind: if kind == "slider" {
                 "slider"
             } else {
