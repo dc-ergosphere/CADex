@@ -48,7 +48,7 @@ fn rejects_collapsed_flanks_and_ambiguous_clocking_before_construction() {
         ("crest_width", json!(0.75), "flanks"),
         ("phase_direction", json!([1, 1, 0]), "perpendicular"),
         ("hand", json!("either"), "hand must be"),
-        ("major_diameter", json!(1e90), "coordinate precision"),
+        ("major_diameter", json!(1e90), "floating-point resolution"),
     ] {
         let mut form = thread();
         form[field] = invalid;
