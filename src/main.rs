@@ -1309,8 +1309,20 @@ fn execute(cmd: Command) -> Result<Value> {
             tolerance,
             ..
         } => cadex::inspection::surface(&m, &object, occurrence.as_deref(), [x, y, z], tolerance),
-        MaterialLine { assembly, first, second, from, to, .. } =>
-            cadex::material_line::inspect(&m, &assembly, [&first,&second], triple(from)?, triple(to)?),
+        MaterialLine {
+            assembly,
+            first,
+            second,
+            from,
+            to,
+            ..
+        } => cadex::material_line::inspect(
+            &m,
+            &assembly,
+            [&first, &second],
+            triple(from)?,
+            triple(to)?,
+        ),
         Measure { object, .. } => Ok(m.shape(&object)?.measurements()),
         Mass { object, .. } => cadex::mass::properties(&p, &m, &object),
         CutList { assembly, .. } => cadex::fabrication::cut_list(&p, &m, &assembly),

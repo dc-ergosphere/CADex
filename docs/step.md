@@ -15,6 +15,8 @@ cadex export-motion examples/xy-stage-threaded.json xy_stage B-inventor --target
 
 Ordinary `export PROJECT ASSEMBLY file.step` and manufacturing packages continue to issue the positioned geometry exchange. Use the motion command on the authored CADex mechanism. A source STEP containing only solids and placements supplies insufficient information to reconstruct a drive.
 
+CADex checks the exported geometry and kinematic data. Executing the generated rule and exercising native motion in Inventor still require a recipient-side test.
+
 ## Diagnose and repair trim errors
 
 `diagnose-step` reads the incoming STEP and reports strict native B-rep validity, indexed topology failures and measured edge-to-face-trim discrepancies for each translated solid. Read `result.valid` to distinguish a completed diagnosis from a valid shape. Each index refers to the original solid's one-based OCCT topology traversal. STEP entity labels use a separate numbering scheme.

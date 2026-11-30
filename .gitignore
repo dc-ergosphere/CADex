@@ -1,4 +1,6 @@
 /target/
 /out/
+/inputs/
+/projects/
 *.cadex-lock
 *.cadex-history/

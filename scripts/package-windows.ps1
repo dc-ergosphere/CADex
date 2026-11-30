@@ -20,7 +20,7 @@ $stage = [IO.Directory]::CreateDirectory((Join-Path $out ('.stage-'+[Guid]::NewG
 try {
     $bundle = [IO.Directory]::CreateDirectory((Join-Path $stage $base)).FullName
     Copy-Item -LiteralPath (Join-Path $TargetDir 'release\cadex.exe') -Destination $bundle
-    foreach ($item in @('README.md','docs','examples','.agents')) {
+    foreach ($item in @('README.md','LICENSE','CHANGELOG.md','docs','examples','.agents')) {
         Copy-Item -LiteralPath (Join-Path $repo $item) -Destination $bundle -Recurse
     }
     $fixtureDir = [IO.Directory]::CreateDirectory((Join-Path $bundle 'tests\fixtures')).FullName
@@ -108,7 +108,7 @@ Agent instructions are in .agents\skills\cadex\SKILL.md.
     $opened = [IO.Compression.ZipFile]::OpenRead($tempZip)
     try {
         $entries = @($opened.Entries | ForEach-Object { $_.FullName.Replace('\','/') })
-        foreach ($entry in @('cadex.exe','START-HERE.txt','.agents/skills/cadex/SKILL.md','examples/fixture.json','examples/drill-inspection.json','examples/drill-inspection-synthetic-A.csv','docs/first-article.md','scripts/qualify-first-article.py','docs/step.md','docs/viewer.md','tests/fixtures/freecad-nested.step','third-party/OCCT_LGPL_EXCEPTION.txt','third-party/atk-mesh-LICENSE.txt')) {
+        foreach ($entry in @('cadex.exe','LICENSE','CHANGELOG.md','START-HERE.txt','.agents/skills/cadex/SKILL.md','examples/fixture.json','examples/drill-inspection.json','examples/drill-inspection-synthetic-A.csv','docs/first-article.md','scripts/qualify-first-article.py','docs/step.md','docs/viewer.md','tests/fixtures/freecad-nested.step','third-party/LICENSE_LGPL_21.txt','third-party/OCCT_LGPL_EXCEPTION.txt','third-party/atk-mesh-LICENSE.txt')) {
             if ($entries -cnotcontains "$base/$entry") { throw "Release archive missing $entry" }
         }
     } finally { $opened.Dispose() }
