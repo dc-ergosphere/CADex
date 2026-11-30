@@ -4,6 +4,13 @@ use cadrum::Solid;
 use std::ffi::{CStr, c_char, c_void};
 
 unsafe extern "C" {
+    fn cadex_exchange_properties(
+        bytes: *const u8,
+        length: usize,
+        result: *mut f64,
+        message: *mut c_char,
+        capacity: usize,
+    ) -> bool;
     fn cadex_optimal_bounds(
         bytes: *const u8,
         length: usize,
@@ -41,6 +48,28 @@ unsafe extern "C" {
         message: *mut c_char,
         capacity: usize,
     ) -> bool;
+}
+
+pub(crate) fn exchange_properties(solid: &Solid) -> Result<(f64, f64, cadrum::DVec3)> {
+    let bytes = brep(solid)?;
+    let mut result = [f64::NAN; 5];
+    let mut message = [0 as c_char; 256];
+    let ok = unsafe {
+        cadex_exchange_properties(
+            bytes.as_ptr(),
+            bytes.len(),
+            result.as_mut_ptr(),
+            message.as_mut_ptr(),
+            message.len(),
+        )
+    };
+    native_result(ok, &message)?;
+    ensure!(
+        result.iter().all(|v| v.is_finite()),
+        "Non-finite STEP comparison properties"
+    );
+    let [volume, area, x, y, z] = result;
+    Ok((volume, area, cadrum::DVec3::new(x, y, z)))
 }
 
 /// Non-triangulated OCCT extrema, without adding the body's topological tolerances.

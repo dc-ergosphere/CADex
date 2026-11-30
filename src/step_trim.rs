@@ -1,7 +1,6 @@
-//! Preserve the same 3D model when a STEP reader reconstructs a lower edge
-//! tolerance for a spline at the intersection of cylindrical faces.
-use crate::integrity;
-use anyhow::{Context, Result, ensure};
+//! Rebuild trim representations on an export copy when STEP readback fails.
+use crate::{integrity, kernel::Shape};
+use anyhow::{Context, Result, bail, ensure};
 use cadrum::Solid;
 use std::ffi::{CStr, c_char, c_void};
 
@@ -9,6 +8,7 @@ unsafe extern "C" {
     fn cadex_step_trim_copy(
         bytes: *const u8,
         len: usize,
+        method: u8,
         output: *mut c_void,
         append: unsafe extern "C" fn(*mut c_void, *const u8, usize),
         message: *mut c_char,
@@ -16,7 +16,15 @@ unsafe extern "C" {
     ) -> bool;
 }
 
-fn copy_with_refined_trims(solid: &Solid) -> Result<Solid> {
+#[derive(Clone, Copy, Debug)]
+#[repr(u8)]
+enum TrimMethod {
+    ProjectAnalyticTrims,
+    RebuildParameters,
+    IntersectCylinders,
+}
+
+fn copy_with_refined_trims(solid: &Solid, method: TrimMethod) -> Result<Solid> {
     unsafe extern "C" fn append(ctx: *mut c_void, bytes: *const u8, len: usize) {
         // The foreign buffer remains live while we copy it into the Rust-owned vector.
         unsafe {
@@ -32,6 +40,7 @@ fn copy_with_refined_trims(solid: &Solid) -> Result<Solid> {
         cadex_step_trim_copy(
             src.as_ptr(),
             src.len(),
+            method as u8,
             (&mut out as *mut Vec<u8>).cast(),
             append,
             message.as_mut_ptr(),
@@ -62,28 +71,45 @@ fn verify(bytes: &[u8]) -> Result<()> {
 pub(crate) fn write_part(solids: &[Solid]) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
     crate::step::write_solids(solids, &mut bytes)?;
-    // Only these native entity types can participate in this approximation.
-    // Every final exported assembly/part still goes through the whole-file verifier.
+    // Analytic plane and circle boundaries do not need a spline or conic trim retry.
+    // The assembled exchange still goes through the whole-file verification.
     let data = std::str::from_utf8(&bytes)?;
     if solids.len() != 1
-        || !data.contains("CYLINDRICAL_SURFACE(")
-        || !data.contains("B_SPLINE_CURVE_WITH_KNOTS(")
+        || !(data.contains("B_SPLINE_CURVE_WITH_KNOTS")
+            || data.contains("ELLIPSE(")
+            || data.contains("B_SPLINE_SURFACE_WITH_KNOTS"))
     {
         return Ok(bytes);
     }
-    if let Err(original) = verify(&bytes) {
+    let Err(original) = verify(&bytes) else {
+        return Ok(bytes);
+    };
+    integrity::validate(&solids[0]).context("Source solid failed validation")?;
+    let source = Shape(vec![solids[0].clone()]);
+    let mut failures = Vec::new();
+    for method in [
+        TrimMethod::ProjectAnalyticTrims,
+        TrimMethod::RebuildParameters,
+        TrimMethod::IntersectCylinders,
+    ] {
         let retry = || -> Result<Vec<u8>> {
-            integrity::validate(&solids[0]).context("Source solid failed validation")?;
-            let fixed = copy_with_refined_trims(&solids[0])?;
+            let fixed = copy_with_refined_trims(&solids[0], method)?;
             integrity::validate(&fixed).context("Invalid trim representation")?;
             let mut next = Vec::new();
             crate::step::write_solids(std::slice::from_ref(&fixed), &mut next)?;
-            verify(&next)?;
+            let reopened = Shape(crate::step::read_solids(&next)?);
+            crate::step::verify_shapes("trimmed part", &source, &reopened, None)?;
             Ok(next)
         };
-        return retry().with_context(|| format!("Original STEP readback failed: {original:#}"));
+        match retry() {
+            Ok(next) => return Ok(next),
+            Err(err) => failures.push(format!("{method:?}: {err:#}")),
+        }
     }
-    Ok(bytes)
+    bail!(
+        "Original STEP readback failed: {original:#}. {}",
+        failures.join(". ")
+    )
 }
 
 #[cfg(test)]
@@ -103,7 +129,7 @@ mod tests {
         }))
         .unwrap()
         .color("red");
-        let copy = copy_with_refined_trims(&sleeve).unwrap();
+        let copy = copy_with_refined_trims(&sleeve, TrimMethod::ProjectAnalyticTrims).unwrap();
         assert_eq!(copy.iter_face().count(), sleeve.iter_face().count());
         assert_eq!(copy.iter_edge().count(), sleeve.iter_edge().count());
         assert_eq!(
@@ -125,6 +151,6 @@ mod tests {
         assert!((sleeve.volume() - copy.volume()).abs() < 1e-5);
         assert!((sleeve.area() - copy.area()).abs() < 1e-5);
         let box_solid = Solid::cube(DVec3::ZERO, DVec3::ONE);
-        assert!(copy_with_refined_trims(&box_solid).is_err());
+        assert!(copy_with_refined_trims(&box_solid, TrimMethod::ProjectAnalyticTrims).is_err());
     }
 }

@@ -11,6 +11,7 @@ struct TrimEvidence {
 };
 
 using TrimObserver = void (*)(void *, const TrimEvidence *);
+bool cadex_refine_spline_intersections(const TopoDS_Shape &);
 
 void cadex_analyse_trims(const TopoDS_Shape &, bool repair, double max_drift, void *context,
                          TrimObserver report);
