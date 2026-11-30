@@ -5,6 +5,7 @@ edition = "2024"
 description = "Agent-native mechanical CAD with parametric solids, assemblies and factory drawings"
 readme = "README.md"
 license = "MIT"
+repository = "https://github.com/dc-ergosphere/CADex"
 include = ["/Cargo.toml", "/Cargo.lock", "/build.rs", "/README.md", "/LICENSE", "/CHANGELOG.md", "/src/**", "/native/**", "/third-party/**", "/docs/*.md", "/examples/*.json", "/examples/*.csv", "/tests/**/*.rs", "/tests/fixtures/*.step", "/tests/*.mjs", "/scripts/package-windows.ps1", "/scripts/qualify-*.ps1", "/scripts/qualify-*.py", "/scripts/check-*.py", "/.agents/skills/cadex/SKILL.md"]
 [dependencies]
 png = "0.17.16"

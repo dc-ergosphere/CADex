@@ -14,24 +14,28 @@ $out = [IO.Directory]::CreateDirectory($OutputDir).FullName
 $base = "cadex-$version-windows-x86_64"
 $archive = Join-Path $out "$base.zip"
 if (Test-Path -LiteralPath $archive) { throw "Archive exists: $archive. Choose a new output directory." }
+if (Test-Path -LiteralPath (Join-Path $repo '.git')) {
+    $sourcePaths = & git -C $repo ls-tree -r --name-only HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot list tracked release files' }
+} else {
+    # The Cargo source archive carries the same input files without Git metadata.
+    $sourcePaths = & cargo package --locked --list --allow-dirty --manifest-path $manifest
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot list release files in the source archive' }
+}
+$sourcePaths = @($sourcePaths -replace '\\','/')
+$bundlePaths = $sourcePaths | Where-Object {
+    $_ -cmatch '^(LICENSE|README\.md|CHANGELOG\.md|native/README\.md|\.agents/skills/cadex/SKILL\.md|docs/[^/]+\.md|examples/[^/]+\.(json|csv)|tests/fixtures/[^/]+\.step|scripts/(check-[^/]+\.py|qualify-[^/]+\.(py|ps1)))$'
+}
 & cargo build --locked --release -j 1 --manifest-path $manifest --target-dir $TargetDir
 if ($LASTEXITCODE -ne 0) { throw 'Release build failed' }
 $stage = [IO.Directory]::CreateDirectory((Join-Path $out ('.stage-'+[Guid]::NewGuid().ToString('N')))).FullName
 try {
     $bundle = [IO.Directory]::CreateDirectory((Join-Path $stage $base)).FullName
     Copy-Item -LiteralPath (Join-Path $TargetDir 'release\cadex.exe') -Destination $bundle
-    foreach ($item in @('README.md','LICENSE','CHANGELOG.md','docs','examples','.agents')) {
-        Copy-Item -LiteralPath (Join-Path $repo $item) -Destination $bundle -Recurse
-    }
-    $fixtureDir = [IO.Directory]::CreateDirectory((Join-Path $bundle 'tests\fixtures')).FullName
-    $qaDir = [IO.Directory]::CreateDirectory((Join-Path $bundle 'scripts')).FullName
-    foreach ($script in Get-ChildItem -LiteralPath (Join-Path $repo 'scripts') -File) {
-        if ($script.Name -match '^(check-.*\.py|qualify-.*\.(py|ps1))$') {
-            Copy-Item -LiteralPath $script.FullName -Destination $qaDir
-        }
-    }
-    foreach ($fixture in Get-ChildItem -LiteralPath (Join-Path $repo 'tests\fixtures') -File -Filter '*.step') {
-        Copy-Item -LiteralPath $fixture.FullName -Destination $fixtureDir
+    foreach ($path in $bundlePaths) {
+        $destination = Join-Path $bundle $path
+        [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination)) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $repo $path) -Destination $destination
     }
     $notice = [IO.Directory]::CreateDirectory((Join-Path $bundle 'third-party')).FullName
     Copy-Item -LiteralPath (Join-Path $repo 'third-party\atk-mesh-LICENSE.txt') -Destination $notice
@@ -108,7 +112,7 @@ Agent instructions are in .agents\skills\cadex\SKILL.md.
     $opened = [IO.Compression.ZipFile]::OpenRead($tempZip)
     try {
         $entries = @($opened.Entries | ForEach-Object { $_.FullName.Replace('\','/') })
-        foreach ($entry in @('cadex.exe','LICENSE','CHANGELOG.md','START-HERE.txt','.agents/skills/cadex/SKILL.md','examples/fixture.json','examples/drill-inspection.json','examples/drill-inspection-synthetic-A.csv','docs/first-article.md','scripts/qualify-first-article.py','docs/step.md','docs/viewer.md','tests/fixtures/freecad-nested.step','third-party/LICENSE_LGPL_21.txt','third-party/OCCT_LGPL_EXCEPTION.txt','third-party/atk-mesh-LICENSE.txt')) {
+        foreach ($entry in @('cadex.exe','LICENSE','CHANGELOG.md','START-HERE.txt','native/README.md','.agents/skills/cadex/SKILL.md','examples/fixture.json','examples/drill-inspection.json','examples/drill-inspection-synthetic-A.csv','docs/first-article.md','scripts/qualify-first-article.py','docs/step.md','docs/viewer.md','tests/fixtures/freecad-nested.step','third-party/LICENSE_LGPL_21.txt','third-party/OCCT_LGPL_EXCEPTION.txt','third-party/atk-mesh-LICENSE.txt')) {
             if ($entries -cnotcontains "$base/$entry") { throw "Release archive missing $entry" }
         }
     } finally { $opened.Dispose() }

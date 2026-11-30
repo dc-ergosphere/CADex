@@ -16,7 +16,7 @@ The Windows binary uses the Microsoft Visual C++ x64 runtime. Run `scripts/packa
 
 For an end-to-end demo, open `examples/xy-stage-threaded.json` in the viewer. The editable X/Y stage shows the installed screw drives, dimensions and motion. The stage guide covers the assembly and its manufacturing package. [X/Y stage](docs/xy-stage.md) · [Release notes](CHANGELOG.md)
 
-Build release artifacts from a clean checkout. Local work belongs in `inputs/`, `projects/` and `out/`, which Git ignores.
+Build release artifacts from a clean checkout. The portable packager copies its documentation, examples and test fixtures from tracked release paths. Local work belongs in `inputs/`, `projects/` and `out/`, which Git ignores.
 
 ```powershell
 cargo build --locked
