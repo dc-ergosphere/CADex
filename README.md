@@ -14,6 +14,10 @@ For the Windows x86-64 release, extract the ZIP and run `.\cadex.exe --help` fro
 
 The Windows binary uses the Microsoft Visual C++ x64 runtime. Run `scripts/package-windows.ps1` to build and smoke-test a portable release archive. A packaged executable includes the command guides. The distribution also includes the CADex agent skill. [Agent skill](.agents/skills/cadex/SKILL.md)
 
+For an end-to-end demo, open `examples/xy-stage-threaded.json` in the viewer. The editable X/Y stage shows the installed screw drives, dimensions and motion. The stage guide covers the assembly and its manufacturing package. [X/Y stage](docs/xy-stage.md) · [Release notes](CHANGELOG.md)
+
+Build release artifacts from a clean checkout. The portable packager copies its documentation, examples and test fixtures from tracked release paths. Local work belongs in `inputs/`, `projects/` and `out/`, which Git ignores.
+
 ```powershell
 cargo build --locked
 cargo test --locked
@@ -94,3 +98,7 @@ The qualification cases cover machined and turned parts, formed sheet, welded tu
 | Release qualification | Exercise installation, malformed edits, concurrent revisions, interchange and performance on representative assemblies. Preserve reproducible cases for every defect found during review. |
 
 Drawing silhouettes use tessellation, the sketch constraint solver works in a plane, and motion studies sample prescribed poses. Each drawing definition describes one sheet. Vendor feature histories and product manufacturing information (PMI) require separate authoring. The tested designs establish coverage for the processes and geometries above. Load ratings, material selection and functional tolerances require engineering decisions for the intended service.
+
+## License
+
+CADex is distributed under the [MIT License](LICENSE). The adapted ATK Mesh viewer and the Open CASCADE kernel carry their own notices. [ATK Mesh notice](third-party/atk-mesh-LICENSE.txt) · [Open CASCADE provenance](native/README.md)

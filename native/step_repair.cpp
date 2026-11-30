@@ -105,10 +105,11 @@ CurveUV parameter(const Side &side, const CurvePoint &sample, double t) {
              sample.derivative.Dot(dv) / dv.SquareMagnitude()}};
 }
 
-double repair_cubic(const TopoDS_Edge &edge, int index, std::array<Side, 2> &sides, double cap) {
+double repair_cubic(const TopoDS_Edge &edge, int index, std::array<Side, 2> &sides, double cap,
+                    bool higher_degrees = false) {
     double lo, hi;
     const auto old = Spline::DownCast(BRep_Tool::Curve(edge, lo, hi));
-    if (old.IsNull() || old->IsRational() || old->Degree() > 3 || old->IsPeriodic() ||
+    if (old.IsNull() || old->IsRational() || (!higher_degrees && old->Degree() > 3) || old->IsPeriodic() ||
         !edge.Location().IsIdentity() || !(lo < hi))
         reject(index, "requires a nonperiodic polynomial cubic or lower-degree 3D spline");
     // The first/last knots delimit the polynomial domain, not interior breaks.
@@ -197,7 +198,9 @@ double repair_cubic(const TopoDS_Edge &edge, int index, std::array<Side, 2> &sid
             before->Segment((a - origin) / width, (b - origin) / width);
             if (before->Degree() < 3)
                 before->Increase(3);
-            for (int h = 1; h <= 4; ++h) {
+            if (after->Degree() < before->Degree())
+                after->Increase(before->Degree());
+            for (int h = 1; h <= before->NbPoles(); ++h) {
                 const auto p = before->Pole(h), q = after->Pole(h);
                 const double scale = 1. + p.XYZ().Modulus() + q.XYZ().Modulus();
                 bound = std::max(bound, p.Distance(q) +
@@ -222,6 +225,42 @@ double repair_cubic(const TopoDS_Edge &edge, int index, std::array<Side, 2> &sid
     reject(index, "no cubic solution within the drift cap and original tolerances");
 }
 } // namespace
+
+bool cadex_refine_spline_intersections(const TopoDS_Shape &shape) {
+    NCollection_IndexedDataMap<TopoDS_Shape, NCollection_List<TopoDS_Shape>, TopTools_ShapeMapHasher>
+        edges;
+    TopExp::MapShapesAndAncestors(shape, TopAbs_EDGE, TopAbs_FACE, edges);
+    bool changed = false;
+    for (int i = 1; i <= edges.Extent(); ++i) {
+        const auto edge = TopoDS::Edge(edges.FindKey(i));
+        double first, last;
+        const auto curve = Spline::DownCast(BRep_Tool::Curve(edge, first, last));
+        if (curve.IsNull() || !BRep_Tool::SameParameter(edge) || !BRep_Tool::SameRange(edge))
+            continue;
+        std::vector<Side> sides;
+        for (const auto &ancestor : edges.FindFromIndex(i)) {
+            const auto face = TopoDS::Face(ancestor);
+            const BRepAdaptor_Surface surface(face);
+            if (surface.GetType() != GeomAbs_Cylinder || BRep_Tool::IsClosed(edge, face))
+                continue;
+            double a, b;
+            const auto uv = BRep_Tool::CurveOnSurface(edge, face, a, b);
+            if (!uv.IsNull() && a == first && b == last)
+                sides.push_back({face, 0, surface.Cylinder(), uv, cadex_trim_discrepancy(edge,face)});
+        }
+        if (sides.size() != 2 || sides[0].face.IsSame(sides[1].face))
+            continue;
+        std::array<Side, 2> pair{sides[0], sides[1]};
+        try {
+            repair_cubic(edge, i, pair, BRep_Tool::Tolerance(edge), true);
+            changed = true;
+        } catch (const std::runtime_error &) {
+            // An unrepresentable crossing keeps its original edge. No approximation
+            // is accepted until the complete, reopened STEP passes verification.
+        }
+    }
+    return changed;
+}
 
 void cadex_analyse_trims(const TopoDS_Shape &shape, bool repair, double cap, void *ctx,
                          TrimObserver report) {

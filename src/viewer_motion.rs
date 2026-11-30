@@ -5,8 +5,8 @@ use crate::{
     installed_joint,
     project::{Model, Project, evaluated_spec},
 };
-use anyhow::{Context, Result};
-use serde::Serialize;
+use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -15,6 +15,95 @@ pub(crate) struct Report {
     pub(crate) controls: Vec<Control>,
     pub(crate) joints: Vec<Joint>,
     rest: BTreeMap<String, [f64; 16]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tracks: Option<TrackTable>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct TrackTable {
+    control: String,
+    positions: Vec<f64>,
+    tracks: Vec<Track>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Track {
+    path: String,
+    pivot: [f64; 3],
+    poses: Vec<[f64; 7]>,
+}
+
+fn tracked(path: &str, prefix: &str) -> bool {
+    path == prefix
+        || path
+            .strip_prefix(prefix)
+            .is_some_and(|tail| tail.starts_with('/'))
+}
+
+impl TrackTable {
+    fn validate(
+        &mut self,
+        controls: &BTreeMap<String, Control>,
+        joints: &[Joint],
+        leaves: &[crate::assemblies::Occurrence],
+    ) -> Result<()> {
+        let c = controls
+            .get(&self.control)
+            .with_context(|| format!("Unknown motion_tracks control {}", self.control))?;
+        let p = &self.positions;
+        ensure!(
+            p.len() >= 2
+                && p.windows(2).all(|w| w[0] < w[1])
+                && p[0] <= c.min
+                && p[p.len() - 1] >= c.max,
+            "motion_tracks positions must increase and cover the control range"
+        );
+        let home = p
+            .iter()
+            .position(|&v| v == c.value)
+            .context("motion_tracks needs a sample at the authored control value")?;
+        ensure!(
+            !self.tracks.is_empty(),
+            "motion_tracks needs at least one path"
+        );
+        let mut seen = BTreeSet::new();
+        for track in &self.tracks {
+            let path = track.path.as_str();
+            ensure!(
+                seen.insert(path) && leaves.iter().any(|leaf| tracked(&leaf.path, path)),
+                "Unknown or duplicate motion_tracks path {path}"
+            );
+            ensure!(
+                track.poses.len() == p.len(),
+                "motion_tracks {path} needs a pose for every position"
+            );
+            for (i, pose) in track.poses.iter().enumerate() {
+                let norm_sq: f64 = pose[3..].iter().map(|q| q * q).sum();
+                ensure!(
+                    (norm_sq - 1.).abs() <= 1e-5,
+                    "motion_tracks {path} sample {i} needs a unit quaternion"
+                );
+            }
+            let h = &track.poses[home];
+            ensure!(
+                h[..6].iter().all(|n| n.abs() <= 1e-7),
+                "motion_tracks {path} needs an identity delta at the authored control value"
+            );
+            ensure!(
+                !joints
+                    .iter()
+                    .any(|j| j.terms.iter().any(|t| t.control != self.control)
+                        && j.leaves.iter().any(|leaf| tracked(leaf, path))),
+                "motion_tracks {path} overlaps a joint driven by another control"
+            );
+        }
+        // A more specific track overrides the motion of its enclosing assembly.
+        self.tracks
+            .sort_by_key(|track| track.path.matches('/').count());
+        Ok(())
+    }
 }
 
 #[derive(Serialize)]
@@ -101,7 +190,7 @@ fn fixed_definition_uses(def: &Value, excluded: &mut BTreeSet<String>) {
                     }
                 }
             }
-        } else {
+        } else if k != "motion_tracks" {
             fixed_uses(v, def, excluded);
         }
     }
@@ -157,6 +246,10 @@ pub(crate) fn report(project: &Project, model: &Model, root: &str) -> Result<Opt
         .iter()
         .map(|d| (d["id"].as_str().unwrap(), d))
         .collect();
+    let mut tracks: Option<TrackTable> = defs[root]
+        .get("motion_tracks")
+        .map(|v| serde_json::from_value(v.clone()).context("Invalid motion_tracks"))
+        .transpose()?;
     let mut pending = vec![(root, String::new())];
     let mut evals = BTreeMap::new();
     let mut rows = Vec::new();
@@ -220,6 +313,10 @@ pub(crate) fn report(project: &Project, model: &Model, root: &str) -> Result<Opt
         }
     }
     if controls.is_empty() {
+        ensure!(
+            tracks.is_none(),
+            "motion_tracks requires a bounded joint control"
+        );
         return Ok(None);
     }
     for v in project.parameters.values() {
@@ -298,12 +395,20 @@ pub(crate) fn report(project: &Project, model: &Model, root: &str) -> Result<Opt
     controls.retain(|k, _| !excluded.contains(k));
     joints.retain(|j| controls.contains_key(&j.terms[0].control));
     if joints.is_empty() {
+        ensure!(
+            tracks.is_none(),
+            "motion_tracks requires an enabled joint control"
+        );
         return Ok(None);
     }
     // A parent joint's moving set contains its follower's entire moving set
     // plus the follower's fixed target. Disjoint sets commute per occurrence.
     joints.sort_by_key(|j| std::cmp::Reverse(j.leaves.len()));
+    if let Some(t) = &mut tracks {
+        t.validate(&controls, &joints, leaves)?;
+    }
     Ok(Some(Report {
+        tracks,
         controls: controls.into_values().collect(),
         joints,
         rest: leaves
@@ -374,5 +479,34 @@ mod tests {
         p.assemblies[0]["instances"][2]["mate"]["joint"] =
             json!({"kind":"revolute","position":"2*travel","limits":[0,10]});
         assert!(motion(&p).is_none());
+    }
+
+    #[test]
+    fn exports_sampled_subtrees_and_checks_their_reference_pose() {
+        let mut p = fixture();
+        p.assemblies.push(json!({"id":"vehicle","instances":[{"id":"axle","ref":"fixture"}],
+            "motion_tracks":{"control":"travel","positions":[0,3,8],"tracks":[
+                {"path":"axle/fixed","pivot":[120,-50,30],"poses":[[0,1,0,0,0,0,1],[0,0,0,0,0,0,-1],[1,0,0,0,0,1,0]]},
+                {"path":"axle","pivot":[0,0,0],"poses":[[-3,0,0,0,0,0,1],[0,0,0,0,0,0,1],[5,0,0,0,0,0,1]]}
+            ]}}));
+        let model = Model::build(&p).unwrap();
+        let table = report(&p, &model, "vehicle")
+            .unwrap()
+            .unwrap()
+            .tracks
+            .unwrap();
+        assert_eq!(table.tracks[0].path, "axle");
+        assert_eq!(table.tracks[1].path, "axle/fixed");
+        assert_eq!(table.positions, [0., 3., 8.]);
+        for (field, bad) in [
+            ("path", json!("ax")),
+            ("poses", json!([[0, 0, 0, 0, 0, 0, 1]])),
+        ] {
+            let mut invalid = p.clone();
+            invalid.assemblies[1]["motion_tracks"]["tracks"][0][field] = bad;
+            assert!(report(&invalid, &model, "vehicle").is_err());
+        }
+        p.assemblies[1]["motion_tracks"]["tracks"][0]["poses"][1][0] = json!(0.25);
+        assert!(report(&p, &model, "vehicle").is_err());
     }
 }

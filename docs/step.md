@@ -15,6 +15,8 @@ cadex export-motion examples/xy-stage-threaded.json xy_stage B-inventor --target
 
 Ordinary `export PROJECT ASSEMBLY file.step` and manufacturing packages continue to issue the positioned geometry exchange. Use the motion command on the authored CADex mechanism. A source STEP containing only solids and placements supplies insufficient information to reconstruct a drive.
 
+CADex checks the exported geometry and kinematic data. Executing the generated rule and exercising native motion in Inventor still require a recipient-side test.
+
 ## Diagnose and repair trim errors
 
 `diagnose-step` reads the incoming STEP and reports strict native B-rep validity, indexed topology failures and measured edge-to-face-trim discrepancies for each translated solid. Read `result.valid` to distinguish a completed diagnosis from a valid shape. Each index refers to the original solid's one-based OCCT topology traversal. STEP entity labels use a separate numbering scheme.
@@ -84,7 +86,7 @@ Concurrent Rust callers can read an in-memory STEP document through `cadex::step
 
 `cadex export` reopens the STEP it writes and validates every recovered solid. For assemblies it matches each placed leaf to one recovered solid by volume, surface area, center of mass and bounds. This catches a missing, duplicated or shifted internal component even when the outer envelope and total volume still agree. An invalid recovered solid is reported with its bounds and any source occurrences at that location.
 
-At a cross-drilled hole, the intersection edge has a 3D curve and a 2D representation on each cylindrical surface. A STEP reader can reconstruct a tighter tolerance than the source kernel assigned to that edge. If a part definition fails readback, CADex can project the original 3D spline onto the original cylinder and encode a more accurate 2D trim in an export copy. The kernel verifies the maximum discrepancy before accepting the trim. The copied solid and its STEP readback then pass the same topology and self-intersection checks. Preserving the original 3D curve also preserves its mechanical dimensions.
+At an oblique tube cut or a hole through a curved face, an edge has a 3D curve and a 2D trim on each adjoining surface. A STEP reader can reconstruct tighter tolerances or approximate the trim differently. When a definition fails readback, CADex works on a private export copy. It can project the existing ellipse or spline onto its cylindrical, conical or toroidal support. It can also rebuild the correspondence between edge and face parameters, checking each original topology tolerance. For notches between two cylinders, it can fit their mathematical intersection if the entire replacement curve stays within the original edge tolerance. Bézier control points bound the deviation over each span. Each accepted STEP copy must reopen with valid topology, pass the self-intersection check and match the source mass properties and extents.
 
 The fast bounding box encloses the solid and can depend on how a trim is represented. When centroid, volume and area agree but those boxes differ, CADex compares non-triangulated surface extrema with the same dimensional tolerance. The conveyor regression covers sleeves of diameter 40 mm, bore 18 mm and a 3 mm transverse pin hole at two roller widths. It verifies individual parts and installed pairs and rejects a 0.001 mm placement error. [Regression tests](../tests/step_trim.rs)
 

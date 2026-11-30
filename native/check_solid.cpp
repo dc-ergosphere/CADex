@@ -23,6 +23,7 @@
 #include "step_repair.hxx"
 
 extern "C" bool cadex_step_trim_copy(const unsigned char* bytes, std::size_t length,
+                                    unsigned char method,
                                     void* output, void (*append)(void*, const char*, std::size_t),
                                     char* message, std::size_t capacity) noexcept {
     return run_occt(message, capacity, [&] {
@@ -30,8 +31,15 @@ extern "C" bool cadex_step_trim_copy(const unsigned char* bytes, std::size_t len
                                  std::ios::in | std::ios::binary);
         TopoDS_Shape shape;
         BinTools::Read(shape, input);
-        if (shape.IsNull() || !cadex_refine_cylindrical_trims(shape))
-            throw std::runtime_error("No cylindrical trim could be re-expressed within its original tolerance");
+        if (shape.IsNull()) throw std::runtime_error("Empty B-rep");
+        if (method == 1)
+            cadex_rebuild_same_parameter(shape);
+        else if (method == 2) {
+            cadex_refine_export_trims(shape);
+            if (!cadex_refine_spline_intersections(shape))
+                throw std::runtime_error("No cylinder intersection could be bounded within its source tolerance");
+        } else if (!cadex_refine_export_trims(shape))
+            throw std::runtime_error("No supported trim could be re-expressed within its original tolerance");
         std::ostringstream result(std::ios::out | std::ios::binary);
         BinTools::Write(shape, result);
         // The compound, its traversal order and all solid / face topology are
@@ -171,6 +179,21 @@ extern "C" bool cadex_topology_tolerance(const unsigned char* bytes, std::size_t
         *tolerance = std::max({BRep_Tool::MaxTolerance(solid, TopAbs_VERTEX),
                                BRep_Tool::MaxTolerance(solid, TopAbs_EDGE),
                                BRep_Tool::MaxTolerance(solid, TopAbs_FACE)});
+    });
+}
+
+extern "C" bool cadex_exchange_properties(const unsigned char* bytes, std::size_t length,
+        double* result, char* message, std::size_t capacity) noexcept {
+    return run_occt(message, capacity, [&] {
+        const TopoDS_Solid solid = read_solid(bytes, length);
+        GProp_GProps volume, area;
+        // Use adaptive integration for trimmed faces whose parameterisation changes
+        // in STEP. The ordinary quadrature estimates depend on that parameterisation.
+        BRepGProp::VolumeProperties(solid, volume, 1e-10);
+        BRepGProp::SurfaceProperties(solid, area, 1e-10);
+        const gp_Pnt centre = volume.CentreOfMass();
+        result[0]=volume.Mass(); result[1]=area.Mass();
+        centre.Coord(result[2], result[3], result[4]);
     });
 }
 

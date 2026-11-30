@@ -1,6 +1,7 @@
 // Rust supplies joint frames in the authored world pose, ordered from parent to child.
 const motionIdentity = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
 const motionInputs = new Map();
+const motionTrackLeaves = new Map();
 let motionActive = false;
 function motionProduct(a,b) {
     const m = motionIdentity.slice();
@@ -28,6 +29,54 @@ function motionPoses() {
         return [path,delta ? motionProduct(delta,rest) : rest];
     }));
 }
+// A track is an absolute rigid delta from the installed world pose. Its first
+// three components move the pivot, and its quaternion is ordered x,y,z,w.
+function sampledTrackDelta(track, index, fraction) {
+    const a = track.poses[index], b = track.poses[index+1];
+    const qa = a.slice(3), qb = b.slice(3);
+    let dot = qa.reduce((sum, value, k) => sum + value*qb[k], 0);
+    if (dot < 0) {
+        for (let k=0; k<4; k++) qb[k] = -qb[k];
+        dot = -dot;
+    }
+    let wa = 1-fraction, wb = fraction;
+    if (dot < 0.9995) {
+        const angle = Math.acos(Math.min(1,dot)), sin = Math.sin(angle);
+        wa = Math.sin((1-fraction)*angle)/sin;
+        wb = Math.sin(fraction*angle)/sin;
+    }
+    const q = qa.map((v,k) => wa*v+wb*qb[k]);
+    const length = Math.hypot(...q);
+    const [x,y,z,w] = q.map(v=>v/length);
+    const delta = [
+        1-2*(y*y+z*z), 2*(x*y-w*z), 2*(x*z+w*y), 0,
+        2*(x*y+w*z), 1-2*(x*x+z*z), 2*(y*z-w*x), 0,
+        2*(x*z-w*y), 2*(y*z+w*x), 1-2*(x*x+y*y), 0,
+        0,0,0,1
+    ];
+    const rotated = motionPoint(delta,track.pivot,false);
+    for (let k=0; k<3; k++) {
+        delta[4*k+3] = track.pivot[k] - rotated[k] + a[k] + fraction*(b[k]-a[k]);
+    }
+    return delta;
+}
+function applySampledTracks(transforms) {
+    const table = data.motion.tracks;
+    if (!table) return;
+    const input = motionInputs.get(table.control);
+    if (input.value === input.control.value) return;
+    const p = table.positions;
+    let lo = 0, hi = p.length-1;
+    while (hi-lo > 1) {
+        const mid = Math.floor((lo+hi)/2);
+        if (input.value < p[mid]) hi=mid; else lo=mid;
+    }
+    const fraction = (input.value-p[lo])/(p[hi]-p[lo]);
+    for (const track of table.tracks) {
+        const delta = sampledTrackDelta(track,lo,fraction);
+        for (const path of motionTrackLeaves.get(track.path)) transforms.set(path,delta);
+    }
+}
 function poseGeometry() {
     const transforms = new Map();
     for (const joint of data.motion.joints) {
@@ -40,6 +89,7 @@ function poseGeometry() {
         const delta=jointDelta(joint,q);
         for (const path of joint.leaves) transforms.set(path,motionProduct(transforms.get(path) ?? motionIdentity,delta));
     }
+    applySampledTracks(transforms);
     const bounds=newBounds();
     for (const o of occurrences.values()) {
         const delta=transforms.get(o.path);
@@ -146,6 +196,10 @@ function addTurnControls(row, state) {
 }
 function configureMotion() {
     if (!data.motion?.controls?.length) return;
+    for (const track of data.motion.tracks?.tracks ?? []) {
+        const prefix = track.path + "/";
+        motionTrackLeaves.set(track.path, Array.from(occurrences.keys()).filter(path=>path===track.path || path.startsWith(prefix)));
+    }
     el("motion-open").hidden=false;
     el("motion-open").onclick=()=>setPanelVisibility("motion",el("motion-panel").hidden);
     el("motion-close").onclick=()=>{setPanelVisibility("motion",false);el("motion-open").focus();};

@@ -156,7 +156,7 @@ pub(crate) fn verify_shapes(
         source.0.len(),
         reread.0.len()
     );
-    let expected: Vec<_> = source.0.iter().map(Signature::from).collect();
+    let mut expected: Vec<_> = source.0.iter().map(Signature::from).collect();
     let name = |i: usize| match leaves.and_then(|items| items.get(i)) {
         Some(leaf) => format!("{} ({})", leaf.path, leaf.reference),
         None => id.to_owned(),
@@ -185,26 +185,36 @@ pub(crate) fn verify_shapes(
             )
         })?;
     }
-    let actual: Vec<_> = reread.0.iter().map(Signature::from).collect();
+    let mut actual: Vec<_> = reread.0.iter().map(Signature::from).collect();
     // OCCT's fast enclosing box can be inflated by the knot spacing of a
     // surface trim. Resolve only cases whose centroid, volume and area agree
     // but whose conservative boxes differ. Every solid is measured at most once.
     let mut source_bounds = vec![None; expected.len()];
     let mut read_bounds = vec![None; actual.len()];
-    let tight = |i: usize, j: usize| -> Result<bool> {
+    let mut tight = |i: usize, j: usize| -> Result<bool> {
         let a = precise_bounds(&source.0[i], &mut source_bounds[i])?;
         let b = precise_bounds(&reread.0[j], &mut read_bounds[j])?;
         Ok(a[0].distance(b[0]) < EXCHANGE_LENGTH && a[1].distance(b[1]) < EXCHANGE_LENGTH)
     };
-    if let Some(i) = unmatched_occurrence(&expected, &actual, tight)? {
-        let s = &expected[i];
-        bail!(
-            "STEP round-trip for {id}: no one-to-one geometry match for {} at centre {:?} mm, volume {:.6} mm³ and area {:.6} mm²",
-            name(i),
-            s.center.to_array(),
-            s.volume,
-            s.area
-        );
+    if unmatched_occurrence(&expected, &actual, &mut tight)?.is_some() {
+        // A STEP reader can reparameterise an unchanged trimmed face. Retry
+        // with adaptive integration under the same geometry tolerances.
+        for (signatures, solids) in [(&mut expected, &source.0), (&mut actual, &reread.0)] {
+            for (signature, solid) in signatures.iter_mut().zip(solids) {
+                (signature.volume, signature.area, signature.center) =
+                    integrity::exchange_properties(solid)?;
+            }
+        }
+        if let Some(i) = unmatched_occurrence(&expected, &actual, tight)? {
+            let s = &expected[i];
+            bail!(
+                "STEP round-trip for {id}: no one-to-one geometry match for {} at centre {:?} mm, volume {:.6} mm³ and area {:.6} mm²",
+                name(i),
+                s.center.to_array(),
+                s.volume,
+                s.area
+            );
+        }
     }
     let source_volume: f64 = expected.iter().map(|s| s.volume).sum();
     let read_volume: f64 = actual.iter().map(|s| s.volume).sum();
